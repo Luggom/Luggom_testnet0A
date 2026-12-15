@@ -79,7 +79,8 @@ var (
 		{Account: nft.ModuleName},
 		{Account: ibctransfertypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner}},
 		{Account: icatypes.ModuleName},
-		{Account: luggommoduletypes.ModuleName, Permissions: []string{authtypes.Minter}},
+		// 0A: +burner para a queima do Redemption (LUG entregue é destruído).
+		{Account: luggommoduletypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner}},
 		{Account: luggommoduletypes.PoolTreasuryModuleName},
 		{Account: luggommoduletypes.PreSaleModuleName},
 		{Account: luggommoduletypes.AtomReservoirModuleName},
@@ -87,7 +88,9 @@ var (
 		{Account: luggommoduletypes.GovReserveModuleName},     // Tesouraria (§13.153/§13.154). Só gasta por voto
 		{Account: luggommoduletypes.NotaryReserveModuleName},  // 0,5% do notariado — conta separada, NÃO votável
 		{Account: luggommoduletypes.OtcVaultModuleName},       // OTC LOCKED — cofre do OTC (§13.117)
-		{Account: luggommoduletypes.FounderVestingModuleName}, // 5% do Fundador retido ate ao cliff de 24 m (§13.171)
+		{Account: luggommoduletypes.FounderVestingModuleName}, // 3% do Fundador retido ate ao cliff de 24 m (§13.171, 0A)
+		// N-01: tesouraria do protocolo p/ contrapartida do gate — separada do escrow compartilhado.
+		{Account: luggommoduletypes.ReserveTreasuryModuleName, Permissions: []string{authtypes.Burner}},
 		// this line is used by starport scaffolding # stargate/app/maccPerms
 	}
 

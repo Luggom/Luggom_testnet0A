@@ -109,7 +109,9 @@ func TestFormatos_SaoExtraidosPeloExtratorReal(t *testing.T) {
 			txID: "E82639451202607152106LZ1QCIXXYE6", payerTaxID: "",
 		},
 		{
-			rota: "/sinbc-pix/nb/extrato/comprovantePixExtratoSucesso", host: "internetbanking.caixa.gov.br", provider: "caixa",
+			// N-05: a Caixa saiu da whitelist da 0A — o caso migra para o Itaú
+			// (BR atual, E2E provado). O corpo é o fixture PIX genérico.
+			rota: "/sinbc-pix/nb/extrato/comprovantePixExtratoSucesso", host: "www.itau.com.br", provider: "itau",
 			amount: "1291.49", entity: "br:iptu_sao_paulo",
 			txID: "E82639451202601291931VC1YWGD3E47", payerTaxID: "",
 		},

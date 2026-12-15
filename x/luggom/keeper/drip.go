@@ -34,8 +34,9 @@ const (
 	dripAnnualFraction = "0.10"
 	// yieldCapAnnual is the 25% a.a. combined cap (§13.43/§13.119).
 	yieldCapAnnual = "0.25"
-	// dripEpochDays is the monthly epoch duration (30 days).
-	dripEpochDays = 30
+	// NOTA (R-20, 0A): o antigo dripEpochDays=30 foi removido — o epoch real é
+	// o MÊS CIVIL (currentEpoch := now.Format("200601") em RunMonthlyDrip),
+	// não 30 dias corridos.
 )
 
 // reservoirMonthlyDrip devolve 1/12 do drip anual (10%) do saldo do reservatório.
@@ -99,9 +100,11 @@ func (k Keeper) RunMonthlyDrip(ctx context.Context) error {
 		if atomMonthly.IsPositive() {
 			q, err := k.IsAtomQualified(sdkCtx, lock.Depositor)
 			if err != nil {
-				return true, err
+				// R-08 (0A): um lock malformado não pode parar a chain: perde a
+				// camada ATOM deste epoch e é reavaliado no seguinte.
+				sdkCtx.Logger().Error("atom qualification failed for lock", "depositor", lock.Depositor, "err", err)
 			}
-			qualified = q
+			qualified = err == nil && q
 		}
 		entries = append(entries, lockEntry{lock: lock, weight: weight, qualified: qualified})
 		totalWeight = totalWeight.Add(weight)
@@ -202,15 +205,7 @@ func (k Keeper) moveDripToEscrow(ctx context.Context, reservoirModule string, am
 	return nil
 }
 
-// returnYieldToReservoir devolve ao reservatório de origem o yield creditado a um
-// lock que saiu antecipadamente — sem isto o LUG ficaria órfão no escrow (§13.119).
-func (k Keeper) returnYieldToReservoir(ctx context.Context, reservoirModule string, amount sdkmath.Int) error {
-	if amount.IsNil() || !amount.IsPositive() {
-		return nil
-	}
-	coins := sdk.NewCoins(sdk.NewCoin("uluggom", amount))
-	if err := k.bankKeeper.SendCoinsFromModuleToModule(ctx, types.ModuleName, reservoirModule, coins); err != nil {
-		return fmt.Errorf("failed to return yield (%s) to reservoir: %w", reservoirModule, err)
-	}
-	return nil
-}
+// NOTA (N-14): o antigo returnYieldToReservoir (§13.119 — devolvia o yield ao
+// reservatório num unlock antecipado) foi REMOVIDO: na 0A o lock é rígido
+// (MsgUnlockSavings desativada), logo a saída antecipada não existe e o
+// helper ficou sem callers.

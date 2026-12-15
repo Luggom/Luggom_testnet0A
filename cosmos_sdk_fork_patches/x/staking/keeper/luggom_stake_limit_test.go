@@ -1,3 +1,8 @@
+//go:build ignore
+
+// NOTA: teste do patch do fork — só faz sentido dentro de deps/cosmos-sdk/
+// (precisa do KeeperTestSuite do SDK). Excluído do build deste módulo.
+
 package keeper_test
 
 import (

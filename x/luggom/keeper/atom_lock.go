@@ -23,11 +23,20 @@ import (
 // cujo dono passe a ter ATOM ≥ mínimo começa a receber a camada ATOM no epoch
 // seguinte.
 
-// LockAtom deposita ATOM como qualificador. Um lock por depositor (substitui o
-// anterior, somando). O ATOM tem de satisfazer o mínimo vigente (100 fixo).
-func (k Keeper) LockAtom(ctx context.Context, depositor, denom string, amount sdkmath.Int) (types.AtomLock, error) {
+// LockAtomInternal deposita ATOM como qualificador (lógica do keeper).
+//
+// R-12 (0A): o denom tem de estar na allowlist (IsAtomDenom) — sem isto,
+// qualquer denom com amount ≥ mínimo qualificava a camada ATOM.
+//
+// NOTA: renomeado de LockAtom — o nome LockAtom passa a ser o handler Msg
+// (msg_server.go), que valida e delega aqui. Um lock por depositor (substitui
+// o anterior, somando). O ATOM tem de satisfazer o mínimo vigente (250 fixo).
+func (k Keeper) LockAtomInternal(ctx context.Context, depositor, denom string, amount sdkmath.Int) (types.AtomLock, error) {
 	if denom == "" {
 		return types.AtomLock{}, fmt.Errorf("atom denom is empty")
+	}
+	if !types.IsAtomDenom(denom) {
+		return types.AtomLock{}, fmt.Errorf("denom %q is not an ATOM denom (allowlist: uatom / ibc/<64hex> do ATOM da 0A)", denom)
 	}
 	if amount.IsNil() || !amount.IsPositive() {
 		return types.AtomLock{}, fmt.Errorf("amount must be positive")
@@ -82,9 +91,11 @@ func (k Keeper) LockAtom(ctx context.Context, depositor, denom string, amount sd
 	return lock, nil
 }
 
-// UnlockAtom devolve o ATOM travado ao depositor (nunca confisca) e remove o
-// qualificador. Falha se o depositor não tiver ATOM travado.
-func (k Keeper) UnlockAtom(ctx context.Context, depositor string) (sdkmath.Int, error) {
+// UnlockAtomInternal devolve o ATOM travado ao depositor (nunca confisca) e
+// remove o qualificador. Falha se o depositor não tiver ATOM travado.
+//
+// NOTA: renomeado de UnlockAtom — o nome UnlockAtom passa a ser o handler Msg.
+func (k Keeper) UnlockAtomInternal(ctx context.Context, depositor string) (sdkmath.Int, error) {
 	depositorAddr, err := sdk.AccAddressFromBech32(depositor)
 	if err != nil {
 		return sdkmath.Int{}, fmt.Errorf("invalid depositor: %w", err)
@@ -127,10 +138,16 @@ func (k Keeper) GetAtomLock(ctx context.Context, depositor string) (types.AtomLo
 
 // IsAtomQualified indica se o depositor tem ATOM travado ≥ mínimo vigente —
 // condição para receber a camada ATOM no drip mensal (§13.119).
+//
+// R-12 (0A): verifica o DENOM do lock contra a allowlist, não só o amount —
+// um lock antigo em denom errado (ex.: "btc") nunca qualifica.
 func (k Keeper) IsAtomQualified(ctx context.Context, depositor string) (bool, error) {
 	lock, ok, err := k.GetAtomLock(ctx, depositor)
 	if err != nil || !ok {
 		return false, err
+	}
+	if !types.IsAtomDenom(lock.Denom) {
+		return false, nil
 	}
 	return types.AtomLockQualifies(lock.Amount), nil
 }

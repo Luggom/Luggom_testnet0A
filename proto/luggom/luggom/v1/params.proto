@@ -25,7 +25,7 @@ message Params {
   option (amino.name) = "luggom/x/luggom/Params";
   option (gogoproto.equal) = true;
 
-  reserved 1, 2, 4, 5, 7, 8, 9, 10, 12, 14, 19, 22, 23, 25, 26, 27, 28, 29, 30;
+  reserved 1, 2, 4, 5, 7, 8, 9, 10, 12, 14, 15, 19, 22, 23, 25, 26, 27, 28, 29, 30;
   reserved "parity_mvp", "whitelist_tax_ids", "governance_quorum", "veto_threshold",
            "llc_treasury_address", "pool_treasury_address",
            "validator_operator_commission_bps", "commission_on_pre_pool_boost",
@@ -33,7 +33,10 @@ message Params {
            "gov_llc_governance_validator_address", "tax_payment_max_age_days",
            "tlsnotary_phase", "atom_bonus_active", "basket_multiplier_start_time",
            "usd_oracle_max_stale_seconds", "validator_slash_no_sign_seconds",
-           "validator_cap_avg_multiplier", "validator_stake_limit_pct";
+           "validator_cap_avg_multiplier", "validator_stake_limit_pct",
+           // 0A (Etapa 4): param morto removido — o tally nunca o leu
+           // (resolveWeights ignora-o). O campo 15 fica reservado para sempre.
+           "gov_validator_min_for_weight_shift";
 
   // --- C: endereços ---
 
@@ -85,10 +88,45 @@ message Params {
   string otc_btc_denom = 35;
 
   // --- Pesos do tally da governança (GOVERNANCE_MVP15) — usados pelo x/gov ---
-  // gov_validator_min_for_weight_shift: legado; o tally atual não dilui pesos
-  // por classe.
-  uint32 gov_validator_min_for_weight_shift = 15;
+  // NOTA (0A): gov_validator_min_for_weight_shift (campo 15) REMOVIDO — param
+  // morto, o tally nunca o leu. Reservado acima; os pesos 16/17/18 ficam.
   uint32 gov_llc_vote_weight_bps = 16;
   uint32 gov_founder_vote_weight_bps = 17;
   uint32 gov_validators_vote_weight_bps = 18;
+
+  // --- 0A (Etapa 4) — Redemption, gate de reserva e isenção de pó ---
+
+  // dust_reserve_address (R-22): conta isenta da taxa fixa de movimento
+  // (0,005 LUG) — é ela que ativa carteiras novas com o pó. Era um endereço
+  // compilado (ante_lug_move_fee.go); passa a PARAM governável/rotable.
+  // Vazio = ninguém isento (fail-closed: todos pagam).
+  string dust_reserve_address = 36 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+
+  // redemption_batch_denom: denom do BTC pago no resgate (o mesmo
+  // otc_btc_denom por omissão; separado para o resgate poder usar outro
+  // denom sem tocar na compra). Vazio = usa otc_btc_denom.
+  string redemption_btc_denom = 37;
+
+  // redemption_retention_bps: retenção do resgate sobre o valor oracle
+  // (decisão de 13/dez: 1500 = 15%; o utilizador recebe oracle × 0,85).
+  // Governável (param), NÃO compilado — a governança pode ajustar. O BuyOtc
+  // é 1:1 sem retenção; só o Redemption retém.
+  uint32 redemption_retention_bps = 38;
+
+  // redemption_window_cap_bps: cap por janela do BTC liberado no resgate
+  // (proteção anti-drenagem: % da reserva BTC por janela de 30 dias).
+  // 0 = SEM cap (fail-open de desenho — o genesis da 0A tem de o fixar > 0;
+  // a validação recusa 0 quando o resgate está ativo... ver Validate()).
+  uint32 redemption_window_cap_bps = 39;
+
+  // redemption_window_days: duração da janela do cap (dias). 0 = 30.
+  uint32 redemption_window_days = 40;
+
+  // reserve_gate_destination_custody / _buyback / _emergency: endereços de
+  // CONTA DE MÓDULO (nunca EOA) dos três destinos hardcoded do gate de
+  // reserva a 75%. Vazios por omissão; o genesis da 0A fixa-os. Sem eles, o
+  // gate falha fechado (nenhum destino é válido).
+  string reserve_gate_destination_custody = 41 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string reserve_gate_destination_buyback = 42 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string reserve_gate_destination_emergency = 43 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 }

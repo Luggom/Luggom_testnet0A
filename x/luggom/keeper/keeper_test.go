@@ -27,6 +27,7 @@ type mockBankKeeper struct {
 
 func (mockBankKeeper) SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins { return nil }
 func (mockBankKeeper) MintCoins(context.Context, string, sdk.Coins) error       { return nil }
+func (mockBankKeeper) BurnCoins(context.Context, string, sdk.Coins) error       { return nil }
 func (mockBankKeeper) SendCoinsFromModuleToAccount(context.Context, string, sdk.AccAddress, sdk.Coins) error {
 	return nil
 }

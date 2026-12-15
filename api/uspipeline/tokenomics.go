@@ -3,9 +3,12 @@ package uspipeline
 // TokenomicsSnapshot mirrors the single permanent split. The AUTHORITY is
 // x/luggom/keeper/otc_vault.go — this file is a copy for the API/APK.
 //
-// Split ÚNICO e permanente (2026-11-13): miner 30%, LBC 5%, OTC LOCKED 40%,
-// staking 7,5%, ATOM 7,5%, fundador 5% (cliff 24m), validadores 3%, gov 1,5%,
-// notariado 0,5%, POOL 0.
+// Split ÚNICO e permanente (0A, decisão de 13/dez/2026 — N-19 rodada 3):
+// miner 25%, LBC 7%, OTC LOCKED 48% (contínuo, sem tecto), reserva ATOM 9%,
+// staking normal 3%, fundador 3% (cliff 24m), validadores 3%, gov 1,5%,
+// notariado 0,5%, POOL 0. (O desenho anterior — 30/5/40/7,5/7,5/5 — está
+// SUPERADO; o texto antigo foi removido na rodada 3 para não contradizer
+// as constantes abaixo.)
 //
 // O split NÃO muda com o supply, com a pool nem com a fase de governança; só
 // o peso do voto muda aos 10M (founder-led → 1 LUG = 1 voto).
@@ -36,21 +39,25 @@ type TokenomicsSnapshot struct {
 // x/luggom/keeper/otc_vault.go. Manter as duas cópias em sincronia — são
 // pacotes separados (API vs chain) sem ligação em compilação.
 const (
-	bpsMiner        = 3_000 // 30% → minerador
-	bpsBusinessCore = 500   // 5%  → LBC (direto, sem cliff)
-	bpsOtc          = 4_000 // 40% → OTC LOCKED (contínuo, sem tecto)
-	bpsStaking      = 750   // 7,5% → Staking Reservoir
-	bpsAtom         = 750   // 7,5% → Atom Reservoir
-	bpsFounder      = 500   // 5%  → fundador (cliff 24m)
+	// N-05 (0A, decisão de 13/dez): espelho do split compilado em
+	// x/luggom/keeper/otc_vault.go — 25/7/48/9/3/3/3/1,5/0,5.
+	bpsMiner        = 2_500 // 25% → minerador
+	bpsBusinessCore = 700   // 7%  → LBC (direto, sem cliff)
+	bpsOtc          = 4_800 // 48% → OTC LOCKED (contínuo, sem tecto)
+	bpsAtom         = 900   // 9%  → reserva ATOM
+	bpsStaking      = 300   // 3%  → Staking Reservoir (normal)
+	bpsFounder      = 300   // 3%  → fundador (cliff 24m)
 	bpsValidator    = 300   // 3%  → fee_collector/x-distribution
 	bpsGov          = 150   // 1,5% → tesouraria
 	bpsNotary       = 50    // 0,5% → reserva do notariado
 	bpsPool         = 0     // sem dotação de POOL
 
-	bpsAtomBonusCap = 700 // 7% flat cap pago aos locks qualificados ATOM (§13.85)
+	// NOTA (N-14): bpsAtomBonusCap=700 (§13.85) REMOVIDO daqui também — era
+	// código morto; o teto real da camada ATOM é o cap combinado 25% a.a.
+	// por lock (drip.go). AtomBonusCapBps no snapshot fica 0.
 )
 
-const tokenomicsReference = "Split único e permanente — miner 30%, LBC 5%, OTC LOCKED 40% (contínuo, sem tecto), staking 7,5%, ATOM 7,5%, fundador 5% (cliff 24m), validadores 3%, gov 1,5%, notariado 0,5%; POOL 0"
+const tokenomicsReference = "Split único e permanente (0A) — miner 25%, LBC 7%, OTC LOCKED 48% (contínuo, sem tecto), reserva ATOM 9%, staking normal 3%, fundador 3% (cliff 24m), validadores 3%, gov 1,5%, notariado 0,5%; POOL 0"
 
 // BuildTokenomicsSnapshot computes the snapshot. O split NÃO muda com pool,
 // pré-venda ou governança; poolActive e preSaleActive alimentam apenas os flags.
@@ -71,7 +78,7 @@ func BuildTokenomicsSnapshot(poolActive bool, preSaleActive bool, atomBonusActiv
 		NotaryReserveBps:        bpsNotary,
 		AtomBonusBps:            bpsAtom,
 		OtcVaultBps:             bpsOtc,
-		AtomBonusCapBps:         bpsAtomBonusCap,
+		AtomBonusCapBps:         0, // N-14: bpsAtomBonusCap removido (código morto)
 		AtomBonusActive:         atomBonusActive,
 		Reference:               tokenomicsReference,
 	}

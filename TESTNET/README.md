@@ -1,8 +1,8 @@
 # TESTNET/ — pacote público da testnet do Luggom
 
-> **RESET 2026-11-19:** a testnet passa para `luggom-test01`. Genesis draft,
-> binário e instruções: [RESET-2026-11-19.md](RESET-2026-11-19.md). A chain
-> antiga `luggom-test` é abandonada.
+> **TESTNET 0A:** a rede atual é `luggom-testnet0a`. A `luggom-test01`
+> (reset de 2026-11-19) é histórica — ver [RESET-2026-11-19.md](RESET-2026-11-19.md)
+> (documento histórico, marcado como tal). A chain antiga `luggom-test` é abandonada.
 
 Tudo o que é **publicável** para rodar, validar e notariar a testnet. Esta pasta
 é pública (GitHub / webpage / VPS dos validadores): **nunca** coloque aqui chaves,
@@ -47,7 +47,7 @@ O coordenador gera o genesis e fixa os parâmetros (max_validators=180, slashing
 ```sh
 # A chave do notário tem de estar definida ANTES do genesis (grava api_verifier_address).
 export LUGGOM_NOTARY_KEY_HEX="<chave-hex-do-notário>"
-./scripts/prepare-e2e-real.sh --chain-id luggom-test01
+./scripts/prepare-e2e-real.sh --chain-id luggom-testnet0a
 ```
 
 Sem `LUGGOM_NOTARY_KEY_HEX`, a chain fica sem verificador e **recusa mineração**
@@ -67,7 +67,7 @@ funde os endereços e recolhe os gentx.
 Cada validador, do lado dele, produz o gentx:
 
 ```sh
-luggomd genesis gentx <chave> 200000000000000000000uluggom --chain-id luggom-test01 --home $HOME/.luggom
+luggomd genesis gentx <chave> 200000000000000000000uluggom --chain-id luggom-testnet0a --home $HOME/.luggom
 ```
 
 > ⚠️ O modo `local N` é **descartável** (gera as chaves e imprime os mnemonics) —

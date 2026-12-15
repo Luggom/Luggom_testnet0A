@@ -98,6 +98,32 @@ func TestUpdateParams_RejectsFounderAddressChange(t *testing.T) {
 	require.Empty(t, got.FounderAddress, "os params não podem ter mudado")
 }
 
+// N-15 (rodada 3): otc_btc_denom é o FALLBACK de redemption_btc_denom
+// (redemption.go btcReserveDenom) — com redemption_btc_denom vazio (default),
+// trocar otc_btc_denom mudava o lastro BTC do BuyOtc E do Redemption sem
+// passar pelo gate de 75%. O guard tranca os dois.
+func TestUpdateParams_RejectsOtcBtcDenomChange(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	require.NoError(t, err)
+	// Default: redemption_btc_denom vazio ⇒ fallback = otc_btc_denom ("btc").
+	require.NoError(t, f.keeper.Params.Set(f.ctx, types.DefaultParams()))
+
+	// Trocar SÓ o otc_btc_denom (valor válido p/ Validate, denom IBC qualquer)
+	// TEM de ser recusado pelo guard (N-15).
+	next := types.DefaultParams()
+	next.OtcBtcDenom = "ibc/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Authority: authorityStr, Params: next})
+	require.Error(t, err, "mudar otc_btc_denom TEM de ser recusado (N-15: é o fallback do Redemption)")
+	require.Contains(t, err.Error(), "otc_btc_denom is locked")
+
+	got, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, "btc", got.OtcBtcDenom, "os params não podem ter mudado")
+}
+
 func TestUpdateParams_AllowsOperationalListsAndKeyRotation(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)

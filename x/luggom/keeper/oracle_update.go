@@ -18,29 +18,34 @@ import (
 // its payment date alone — a late or backfilled write can never change what a
 // receipt already resolved to.
 func (k Keeper) UpdateUsdOracleBasket(ctx context.Context, msg *types.MsgUpdateUsdOracleBasket) (*types.MsgUpdateUsdOracleBasketResponse, error) {
+	// N-01: pausa de emergência do gate — o feeder NÃO escreve fixings enquanto
+	// pausado (fail-closed; BuyOtc/Redemption/mineração param com o stale).
+	if k.oraclePausedNow(ctx) {
+		return nil, fmt.Errorf("oracle is paused by the reserve-gate emergency destination: refusing to write fixings")
+	}
 	// §13.170 Grupo B — o oráculo dinâmico é uma constante de código (sempre
 	// ligado); deixou de haver o flag que se podia desligar.
 	params, err := k.Params.Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get params: %w", err)
 	}
+	// R-14 (0A): SÓ a chave do feeder escreve. A authority (módulo gov, sem
+	// chave) passa o check antigo sem assinatura — o x/gov executa msgs
+	// internas sem verificar GetSigners, logo uma proposta podia forjar
+	// msg.Signer e escrever fixings. Decisão firmada: sem bypass.
+	if params.UsdOracleUpdaterAddress == "" {
+		return nil, fmt.Errorf("usd_oracle_updater_address is not configured: refusing to write a fixing")
+	}
 	signerAddr, err := sdk.AccAddressFromBech32(msg.Signer)
 	if err != nil {
 		return nil, fmt.Errorf("invalid signer: %w", err)
 	}
-
-	allowed := sdk.AccAddress(k.authority).Equals(signerAddr)
-	if params.UsdOracleUpdaterAddress != "" {
-		upd, err := sdk.AccAddressFromBech32(params.UsdOracleUpdaterAddress)
-		if err != nil {
-			return nil, fmt.Errorf("invalid usd_oracle_updater_address in params: %w", err)
-		}
-		if upd.Equals(signerAddr) {
-			allowed = true
-		}
+	upd, err := sdk.AccAddressFromBech32(params.UsdOracleUpdaterAddress)
+	if err != nil {
+		return nil, fmt.Errorf("invalid usd_oracle_updater_address in params: %w", err)
 	}
-	if !allowed {
-		return nil, fmt.Errorf("signer is not authorized to update USD oracle")
+	if !upd.Equals(signerAddr) {
+		return nil, fmt.Errorf("signer is not authorized to update USD oracle (only the feeder key writes fixings, R-14)")
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
@@ -94,9 +99,23 @@ func (k Keeper) UpdateUsdOracleBasket(ctx context.Context, msg *types.MsgUpdateU
 	if err := validateOraclePerUsdLeg("cad_usd", msg.CadUsd); err != nil {
 		return nil, err
 	}
+	// R-01 (0A): banda do BTC/USD [1000…10.000.000] — era a única perna sem
+	// validação e é a que precifica o cofre (BuyOtc/Redemption).
+	if err := validateOracleBtcUsdLeg("btc_usd", msg.BtcUsd); err != nil {
+		return nil, err
+	}
 
+	// R-01 (0A): paridade da cesta (guardrail de piso 0,75×).
+	// N-08 (pós-Segundo Juiz): o teto anterior `parity ≤ btc_usd × 5bps` foi
+	// REMOVIDO — com 5 bps, btc_usd < 7.300 era rejeitado no ano 0 (paridade
+	// 3,65), contradizendo a banda [1000…10M] e travando em bear markets
+	// conforme a cesta cresce +10%/ano. A proteção real é: banda do BTC +
+	// guarda de movimento (25%/dia próprio, N-09) + piso da cesta.
 	if _, err := k.usdParityFromBasketRates(ctx, msg.ChfUsd, msg.EurUsd, msg.GbpUsd); err != nil {
 		return nil, fmt.Errorf("basket parity guardrail: %w", err)
+	}
+	if msg.BtcUsd.IsNil() || !msg.BtcUsd.IsPositive() {
+		return nil, types.ErrOracleBtcUsdInvalid
 	}
 
 	snap := types.UsdOracleSnapshot{
@@ -143,6 +162,7 @@ func (k Keeper) UpdateUsdOracleBasket(ctx context.Context, msg *types.MsgUpdateU
 		sdk.NewAttribute("gbp_usd", msg.GbpUsd.String()),
 		sdk.NewAttribute("brl_usd", msg.BrlUsd.String()),
 		sdk.NewAttribute("cad_usd", msg.CadUsd.String()),
+		sdk.NewAttribute("btc_usd", msg.BtcUsd.String()),
 		sdk.NewAttribute("block_height", fmt.Sprintf("%d", snap.BlockHeight)),
 	))
 

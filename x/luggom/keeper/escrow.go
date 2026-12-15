@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"luggom/x/luggom/types"
@@ -18,14 +19,32 @@ import (
 // Scope (§13.80): ONLY Cosmos-native denoms (atom/usdt/usdc — enter via IBC,
 // 100% code). BTC and XMR are pool-only (external on-ramp via multisig 2-de-3).
 
-// isEscrowAsset reports whether a denom is accepted in the P2P escrow
-// (§13.80: only Cosmos-native denoms — atom/usdt/usdc).
-func isEscrowAsset(denom string) bool {
+// R-02 (0A) — piso anti-bloat e teto de timeout. Sem piso, criar uma linha
+// permanente no store custava 1 uluggom; sem teto, um escrow durava ~8171 anos
+// (uint32 sem limite). 1 LUG = 1e18 uluggom; 7 dias = 10080 minutos.
+var minEscrowLug = sdkmath.NewInt(1_000_000_000_000_000_000)
+
+const maxEscrowTimeoutMinutes uint32 = 7 * 24 * 60
+
+// Limites por bloco do BeginBlock (R-02): o trabalho de fundo não pode crescer
+// sem teto com o número de linhas. O resto fica para o bloco seguinte.
+const (
+	maxEscrowReversalsPerBlock = 200
+	maxLockReleasesPerBlock    = 200
+)
+
+// isEscrowAsset reports whether a denom is accepted in the P2P escrow.
+//
+// R-09 (0A): aceita os denoms nativos do §13.80 OU qualquer denom que a
+// governança tenha colocado em params.pool_assets (os vouchers IBC reais são
+// ibc/<64 hex>, nunca "atom"/"usdt"/"usdc" — sem esta via o escrow ficava
+// inoperante quando o IBC abrisse).
+func (k Keeper) isEscrowAsset(ctx context.Context, denom string) bool {
 	switch denom {
 	case "atom", "usdt", "usdc":
 		return true
 	}
-	return false
+	return k.isPoolAsset(ctx, denom)
 }
 
 // CreateEscrow creates a P2P offer: the seller locks LUG in the escrow.
@@ -33,11 +52,15 @@ func (k Keeper) CreateEscrow(ctx context.Context, msg *types.MsgCreateEscrow) (*
 	if msg.AmountLug.IsNil() || !msg.AmountLug.IsPositive() {
 		return nil, fmt.Errorf("amount_lug must be positive")
 	}
+	// R-02 (0A): piso de 1 LUG. Sem ele, o walk O(n) do BeginBlock era gratuito.
+	if msg.AmountLug.LT(minEscrowLug) {
+		return nil, fmt.Errorf("amount_lug %s is below the minimum %s (1 LUG)", msg.AmountLug, minEscrowLug)
+	}
 	if msg.AmountAsset.IsNil() || !msg.AmountAsset.IsPositive() {
 		return nil, fmt.Errorf("amount_asset must be positive")
 	}
-	if !isEscrowAsset(msg.Asset) {
-		return nil, fmt.Errorf("invalid asset %q (escrow accepts atom/usdt/usdc only — BTC/XMR are pool-only, §13.80)", msg.Asset)
+	if !k.isEscrowAsset(ctx, msg.Asset) {
+		return nil, fmt.Errorf("invalid asset %q (escrow accepts atom/usdt/usdc or a params.pool_assets denom — BTC/XMR native are pool-only, §13.80)", msg.Asset)
 	}
 
 	sellerAddr, err := sdk.AccAddressFromBech32(msg.Seller)
@@ -54,6 +77,10 @@ func (k Keeper) CreateEscrow(ctx context.Context, msg *types.MsgCreateEscrow) (*
 	timeout := msg.TimeoutMinutes
 	if timeout == 0 {
 		timeout = types.DefaultEscrowTimeoutMinutes
+	}
+	// R-02 (0A): teto de 7 dias (uint32 sem limite duraria ~8171 anos).
+	if timeout > maxEscrowTimeoutMinutes {
+		return nil, fmt.Errorf("timeout_minutes %d exceeds the maximum %d (7 days)", timeout, maxEscrowTimeoutMinutes)
 	}
 
 	now := sdkCtx.BlockTime().Unix()
@@ -146,7 +173,9 @@ func (k Keeper) AcceptEscrow(ctx context.Context, msg *types.MsgAcceptEscrow) (*
 
 	trade.Buyer = msg.Buyer
 	trade.Status = types.EscrowStatus_ESCROW_STATUS_COMPLETED
-	if err := k.EscrowTrades.Set(sdkCtx, msg.EscrowId, trade); err != nil {
+	// R-02 (0A): poda — a linha terminal sai do store (o evento regista o
+	// desfecho). Sem isto, o walk do BeginBlock crescia para sempre.
+	if err := k.EscrowTrades.Remove(sdkCtx, msg.EscrowId); err != nil {
 		return nil, err
 	}
 
@@ -164,9 +193,12 @@ func (k Keeper) AcceptEscrow(ctx context.Context, msg *types.MsgAcceptEscrow) (*
 }
 
 // CancelEscrow cancels a trade before completion:
-//   - OPEN (no buyer): the seller gets the LUG back immediately.
-//   - after timeout, either party cancels → both sides reversed
-//     (LUG to the seller, asset back to the buyer).
+//   - OPEN (no buyer): ONLY the seller can cancel (the code enforces it) →
+//     the LUG is returned immediately. R-20 (0A): o comentário antigo dizia
+//     "after timeout, either party cancels" mas o código só aceita o seller;
+//     o comentário passa a dizer o que o código faz.
+//   - after timeout, the timeout reversal runs automatically in BeginBlock
+//     (ExpireStaleEscrows) — the seller does not need to cancel by hand.
 //
 // Note: a FUNDED (both deposited) trade is COMPLETED instantly — there is no
 // "funded but pending" state to cancel; the timeout only applies to OPEN offers.
@@ -205,7 +237,8 @@ func (k Keeper) reverseEscrow(ctx context.Context, id uint64, trade types.Escrow
 	}
 
 	trade.Status = types.EscrowStatus_ESCROW_STATUS_CANCELLED
-	if err := k.EscrowTrades.Set(ctx, id, trade); err != nil {
+	// R-02 (0A): poda — remove a linha terminal em vez de a manter para sempre.
+	if err := k.EscrowTrades.Remove(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -239,6 +272,10 @@ func (k Keeper) GetEscrowsBySeller(ctx context.Context, seller string) ([]types.
 
 // ExpireStaleEscrows reverses expired OPEN offers that were never accepted.
 // Called at the beginning of each block (BeginBlock) — automatic timeout protection.
+//
+// R-02 (0A): no máximo maxEscrowReversalsPerBlock por bloco; o resto fica para
+// o bloco seguinte. R-08 (0A): uma reversão que falhe fica OPEN e é tentada
+// de novo — nunca halta por transferência.
 func (k Keeper) ExpireStaleEscrows(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	now := sdkCtx.BlockTime().Unix()
@@ -247,6 +284,10 @@ func (k Keeper) ExpireStaleEscrows(ctx context.Context) error {
 	err := k.EscrowTrades.Walk(sdkCtx, nil, func(key uint64, trade types.EscrowTrade) (bool, error) {
 		if trade.Status == types.EscrowStatus_ESCROW_STATUS_OPEN && now > trade.ExpiresAt {
 			expired = append(expired, trade)
+			// N-12: INTERROMPE ao atingir o limite (não varre a tabela inteira).
+			if len(expired) >= maxEscrowReversalsPerBlock {
+				return true, nil
+			}
 		}
 		return false, nil
 	})
@@ -256,7 +297,10 @@ func (k Keeper) ExpireStaleEscrows(ctx context.Context) error {
 
 	for _, trade := range expired {
 		if _, err := k.reverseEscrow(ctx, trade.Id, trade, "timeout"); err != nil {
-			return err
+			// Nunca confisca e nunca halta: a linha fica OPEN e é tentada de novo
+			// no bloco seguinte (como ProcessMaturedLocks).
+			sdkCtx.Logger().Error("escrow timeout reversal failed, will retry", "escrow_id", trade.Id, "err", err)
+			continue
 		}
 	}
 	return nil

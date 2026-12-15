@@ -2,6 +2,7 @@ package types
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -22,6 +23,10 @@ type AuthKeeper interface {
 type BankKeeper interface {
 	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
 	MintCoins(context.Context, string, sdk.Coins) error
+	// BurnCoins queima coins de uma conta de módulo (Redemption 0A: o LUG
+	// entregue é destruído, não depositado). Exige a permissão "burner" no
+	// módulo (app_config.go).
+	BurnCoins(context.Context, string, sdk.Coins) error
 	SendCoinsFromModuleToAccount(context.Context, string, sdk.AccAddress, sdk.Coins) error
 	SendCoinsFromModuleToModule(context.Context, string, string, sdk.Coins) error
 	SendCoinsFromAccountToModule(context.Context, sdk.AccAddress, string, sdk.Coins) error
@@ -63,3 +68,8 @@ type ParamSubspace interface {
 type GovKeeper interface {
 	GovPeriods(ctx context.Context) (maxDeposit, voting time.Duration, err error)
 }
+
+// ErrReserveGateDisabled é devolvido por ReserveGateExecute enquanto o wiring
+// real com o x/gov não existir (N-02): o gate está DESABILITADO de propósito
+// (fail-closed explícito) — nunca executa com poder registado só em teste.
+var ErrReserveGateDisabled = errors.New("reserve gate execution is disabled: the real x/gov tally wiring (75% approval + 40% bonded participation) is not implemented yet (N-02)")

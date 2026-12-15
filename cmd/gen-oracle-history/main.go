@@ -7,7 +7,8 @@
 //
 // Sources:
 //   - Frankfurter (ECB reference rates) for CHF/EUR/GBP/CAD;
-//   - BCB PTAX (Olinda API) for BRL — the closing rate, cotacaoVenda.
+//   - BCB PTAX (Olinda API) for BRL — the closing rate, cotacaoVenda;
+//   - Coinbase Exchange daily candles (BTC-USD) for btc_usd (0A).
 //
 // Non-publication days (weekends, holidays) carry the last published rate
 // forward, per leg, which is the PTAX convention.
@@ -39,6 +40,8 @@ type dayRates struct {
 	GbpUsd string `json:"gbp_usd"`
 	BrlUsd string `json:"brl_usd"`
 	CadUsd string `json:"cad_usd"`
+	// BtcUsd (0A): USD por 1 BTC do dia (close do candle diário Coinbase).
+	BtcUsd string `json:"btc_usd"`
 }
 
 type historyFile struct {
@@ -73,8 +76,10 @@ func main() {
 	must(err)
 	ptax, err := fetchPTAX(fetchFrom, end)
 	must(err)
+	btc, err := fetchBtcUsd(fetchFrom, end)
+	must(err)
 
-	legs := []string{"chf", "eur", "gbp", "cad", "brl"}
+	legs := []string{"chf", "eur", "gbp", "cad", "brl", "btc"}
 	carried := map[string]*big.Rat{}
 	var days []dayRates
 
@@ -88,6 +93,9 @@ func main() {
 		if q, ok := ptax[key]; ok {
 			carried["brl"] = q["brl"]
 		}
+		if v, ok := btc[key]; ok {
+			carried["btc"] = v
+		}
 		for _, leg := range legs {
 			if carried[leg] == nil {
 				must(fmt.Errorf("no %s rate published on or before %s", leg, key))
@@ -100,6 +108,7 @@ func main() {
 			GbpUsd: dec18(carried["gbp"]),
 			BrlUsd: dec18(carried["brl"]),
 			CadUsd: dec18(carried["cad"]),
+			BtcUsd: dec18(carried["btc"]),
 		})
 	}
 
@@ -168,6 +177,45 @@ func fetchPTAX(from, to time.Time) (quotes, error) {
 			return nil, fmt.Errorf("bcb ptax: bad dataHoraCotacao %q: %w", row.DataHoraCotacao, err)
 		}
 		out[ts.Format(dayLayout)] = map[string]*big.Rat{"brl": decimal(row.CotacaoVenda)}
+	}
+	return out, nil
+}
+
+// fetchBtcUsd returns USD per 1 BTC per day from Coinbase Exchange daily
+// candles (granularity=86400). The close of each candle is the day's rate;
+// days without a candle carry forward (same convention as the FX legs).
+// Coinbase paginates at 300 candles — chunk the window in 90-day slices.
+func fetchBtcUsd(from, to time.Time) (map[string]*big.Rat, error) {
+	out := map[string]*big.Rat{}
+	for cursor := from; !cursor.After(to); {
+		chunkEnd := cursor.AddDate(0, 0, 89)
+		if chunkEnd.After(to) {
+			chunkEnd = to
+		}
+		url := fmt.Sprintf(
+			"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=%s&end=%s",
+			cursor.Format("2006-01-02T15:04:05Z"), chunkEnd.AddDate(0, 0, 1).Format("2006-01-02T15:04:05Z"))
+
+		// [time, low, high, open, close, volume]
+		var candles [][]json.Number
+		if err := getJSON(url, &candles); err != nil {
+			return nil, fmt.Errorf("coinbase btc-usd: %w", err)
+		}
+		for _, c := range candles {
+			if len(c) < 5 {
+				continue
+			}
+			ts, err := c[0].Int64()
+			if err != nil {
+				return nil, fmt.Errorf("coinbase: bad candle time %s", c[0])
+			}
+			day := time.Unix(ts, 0).UTC().Format(dayLayout)
+			out[day] = decimal(c[4]) // close
+		}
+		cursor = chunkEnd.AddDate(0, 0, 1)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("coinbase btc-usd: no candles in window")
 	}
 	return out, nil
 }

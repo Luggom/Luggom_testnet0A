@@ -40,6 +40,7 @@ func TestUpdateUsdOracleBasket_AuthAndMine(t *testing.T) {
 		GbpUsd:   sdkmath.LegacyMustNewDecFromStr("1.2"),
 		BrlUsd:   sdkmath.LegacyMustNewDecFromStr("5.0"),
 		CadUsd:   sdkmath.LegacyMustNewDecFromStr("1.37"),
+		BtcUsd:   sdkmath.LegacyMustNewDecFromStr("100000"),
 		RateDate: fixingDay,
 	})
 	require.Error(t, err)
@@ -52,6 +53,7 @@ func TestUpdateUsdOracleBasket_AuthAndMine(t *testing.T) {
 		GbpUsd:   sdkmath.LegacyMustNewDecFromStr("1.35"),
 		BrlUsd:   sdkmath.LegacyMustNewDecFromStr("5.0"),
 		CadUsd:   sdkmath.LegacyMustNewDecFromStr("1.37"),
+		BtcUsd:   sdkmath.LegacyMustNewDecFromStr("100000"),
 		RateDate: fixingDay,
 	})
 	require.NoError(t, err)
@@ -64,6 +66,7 @@ func TestUpdateUsdOracleBasket_AuthAndMine(t *testing.T) {
 		GbpUsd:   sdkmath.LegacyMustNewDecFromStr("1.5"),
 		BrlUsd:   sdkmath.LegacyMustNewDecFromStr("5.0"),
 		CadUsd:   sdkmath.LegacyMustNewDecFromStr("1.37"),
+		BtcUsd:   sdkmath.LegacyMustNewDecFromStr("100000"),
 		RateDate: fixingDay,
 	})
 	require.Error(t, err)

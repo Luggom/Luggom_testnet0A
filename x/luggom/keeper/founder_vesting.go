@@ -91,7 +91,11 @@ func (k Keeper) RunFounderVesting(ctx context.Context) error {
 		return err
 	}
 	if params.FounderAddress == "" {
-		return fmt.Errorf("founder_address is not configured: refusing to release the founder vesting")
+		// R-08 (0A): não halta. founder_address está trancado no genesis
+		// (params_guard.go) — um erro aqui seria permanente. O LUG fica retido
+		// e a libertação é tentada em cada bloco até ser configurado.
+		sdkCtx.Logger().Error("founder_address is not configured: founder vesting stays locked")
+		return nil
 	}
 	founderAddr, err := k.addressCodec.StringToBytes(params.FounderAddress)
 	if err != nil {

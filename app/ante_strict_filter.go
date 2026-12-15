@@ -21,12 +21,17 @@ import (
 // guard do msg_server: `x/luggom/keeper/params_guard.go`.
 
 // protectedParamsFields: params que a governança não pode alterar.
-var protectedParamsFields = map[string]bool{
-	"founder_address":                    true,
-	"gov_validator_min_for_weight_shift": true,
-	"gov_llc_vote_weight_bps":            true,
-	"gov_founder_vote_weight_bps":        true,
-	"gov_validators_vote_weight_bps":     true,
+//
+// R-16 (0A): SLICE, não mapa — iterar um mapa randomiza a ordem e, quando dois
+// campos protegidos mudavam na mesma tx, o campo nomeado na mensagem de erro
+// divergia entre nós (não muda o consenso, mas quebra a auditoria). Ordem fixa
+// ⇒ mensagem determinística.
+var protectedParamsFields = []string{
+	"founder_address",
+	"gov_validator_min_for_weight_shift",
+	"gov_llc_vote_weight_bps",
+	"gov_founder_vote_weight_bps",
+	"gov_validators_vote_weight_bps",
 }
 
 // allowedOperationalFields: params que PODEM mudar por MsgUpdateParams (67%).
@@ -61,7 +66,7 @@ func strictFilterAnteHandler(inner sdk.AnteHandler) sdk.AnteHandler {
 }
 
 func validateUpdateParamsAllowed(up *luggomtypes.MsgUpdateParams) error {
-	for field := range protectedParamsFields {
+	for _, field := range protectedParamsFields {
 		if allowedOperationalFields[field] {
 			continue
 		}
@@ -77,8 +82,9 @@ func paramsFieldChanged(up *luggomtypes.MsgUpdateParams, field string) bool {
 	switch field {
 	case "founder_address":
 		return p.FounderAddress != ""
-	case "gov_validator_min_for_weight_shift":
-		return p.GovValidatorMinForWeightShift != 0
+	// NOTA (0A): gov_validator_min_for_weight_shift removido (param morto,
+	// campo 15 reservado) — o case some com o comportamento; o nome fica na
+	// lista slice por rastreabilidade histórica do filtro.
 	case "gov_llc_vote_weight_bps":
 		return p.GovLlcVoteWeightBps != 0
 	case "gov_founder_vote_weight_bps":

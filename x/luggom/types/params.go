@@ -20,14 +20,24 @@ func NewParams() Params {
 		ApiVerifierAddress:      "",
 		UsdOracleUpdaterAddress: "",
 		// E — listas operacionais (67% de governança).
-		PoolActive:                false,
+		// 0A (decisoes_0a.md §0): pool_active=true como AMBIENTE DE TESTE
+		// (empresas testando, mineração sem valor, só coleta de dados).
+		PoolActive: true,
+		// 0A (Etapa 4) — Redemption/gate: defaults SEGUROS (N-03):
+		// retenção 15% (decisão de 13/dez); cap 20%/janela de 30d — NUNCA 0
+		// (0 bloquearia... ver Validate: cap 0 é recusado). O genesis da 0A
+		// pode ajustar o % via params protegidos (params_guard).
+		RedemptionRetentionBps:    1500,
+		RedemptionWindowCapBps:    2000, // 20% da reserva por janela (default seguro)
+		RedemptionWindowDays:      30,
 		TaxEntityWhitelist:        DefaultGlobalTaxEntities(),
 		GovernmentEntityBlacklist: DefaultGovernmentEntities(),
 		BankProviders:             DefaultBankProviders(),
 		PoolAssets:                DefaultPoolAssets(),
 		OtcBtcDenom:               "btc",
 		// Tally da governança (por decidir com a comunidade — §13.170 §4).
-		GovValidatorMinForWeightShift: 100,
+		// NOTA (0A): GovValidatorMinForWeightShift REMOVIDO — param morto, o
+		// tally nunca o leu (campo 15 reservado no proto).
 		// Legado: a LBC não tem classe de voto desde 13/11/2026. Mantido para
 		// compatibilidade de proto/genesis; o tally ignora-o.
 		GovLlcVoteWeightBps: 0,
@@ -69,9 +79,8 @@ func (p Params) Validate() error {
 	if p.GovLlcVoteWeightBps > 10_000 || p.GovFounderVoteWeightBps > 10_000 || p.GovValidatorsVoteWeightBps > 10_000 {
 		return errors.New("each gov_*_vote_weight_bps must be <= 10000")
 	}
-	if p.GovValidatorMinForWeightShift > 1_000_000 {
-		return errors.New("gov_validator_min_for_weight_shift too large")
-	}
+	// NOTA (0A): a validação de gov_validator_min_for_weight_shift foi removida
+	// com o campo (param morto; campo 15 reservado no proto).
 
 	// E — listas operacionais.
 	if len(p.TaxEntityWhitelist) == 0 {
@@ -121,6 +130,69 @@ func (p Params) Validate() error {
 	}
 	if err := sdk.ValidateDenom(p.OtcBtcDenom); err != nil {
 		return fmt.Errorf("otc_btc_denom is not a valid denom: %w", err)
+	}
+	// R-04 (0A): o cofre vende LUG; pagar com o próprio LUG (ou com o bond
+	// denom) é arbitragem de ~2,7e11× ao preço da cesta. pool_assets já exclui
+	// uluggom (abaixo) — a mesma exclusão faltava aqui.
+	if p.OtcBtcDenom == "uluggom" || p.OtcBtcDenom == sdk.DefaultBondDenom {
+		return errors.New("otc_btc_denom cannot be uluggom or the bond denom")
+	}
+	// N-03 (pós-Segundo Juiz): os 8 campos novos da 0A têm de validar aqui —
+	// sem isto, redemption_btc_denom="uluggom" (arbitragem R-04) ou um
+	// destino EOA do gate passavam em Params.Validate().
+	//
+	// redemption_btc_denom: vazio = usa otc_btc_denom; quando presente, o
+	// mesmo rigor de otc_btc_denom (denom válido, nunca uluggom/bond).
+	if p.RedemptionBtcDenom != "" {
+		if err := sdk.ValidateDenom(p.RedemptionBtcDenom); err != nil {
+			return fmt.Errorf("redemption_btc_denom is not a valid denom: %w", err)
+		}
+		if p.RedemptionBtcDenom == "uluggom" || p.RedemptionBtcDenom == sdk.DefaultBondDenom {
+			return errors.New("redemption_btc_denom cannot be uluggom or the bond denom")
+		}
+		// N-15 (rodada 3): consistência do fallback. O denom efetivo do
+		// Redemption é redemption_btc_denom SE preenchido, senão o fallback
+		// otc_btc_denom (redemption.go btcReserveDenom). Se estiver preenchido
+		// e DIVERGIR de otc_btc_denom, o cofre recebe um denom no BuyOtc e
+		// paga outro no Redemption — lastro quebrado por configuração. Exigir
+		// igualdade fecha o fallback: vazio ⇒ usa otc (protegido no guard);
+		// preenchido ⇒ tem de ser o próprio otc (também protegido). O valor
+		// efetivo é, nos dois casos, o denom trancado no genesis.
+		if p.RedemptionBtcDenom != p.OtcBtcDenom {
+			return fmt.Errorf("redemption_btc_denom %q must equal otc_btc_denom %q (N-15: the redemption fallback denom is locked; a divergent denom would pay a different asset than the vault receives)", p.RedemptionBtcDenom, p.OtcBtcDenom)
+		}
+	}
+	// Retenção/cap/janela do resgate: faixas sanas; cap 0 é RECUSADO
+	// (fail-closed: cap desligado nunca é um estado válido — o Redemption
+	// também recusa em runtime se o store trouxer 0, ver redemption.go).
+	if p.RedemptionRetentionBps > 10_000 {
+		return fmt.Errorf("redemption_retention_bps %d out of range [0,10000]", p.RedemptionRetentionBps)
+	}
+	if p.RedemptionWindowCapBps == 0 || p.RedemptionWindowCapBps > 10_000 {
+		return fmt.Errorf("redemption_window_cap_bps %d must be in (0,10000]: a zero cap would silently disable the redemption window cap (fail-closed, N-03)", p.RedemptionWindowCapBps)
+	}
+	if p.RedemptionWindowDays > 366 {
+		return fmt.Errorf("redemption_window_days %d out of range [0,366]", p.RedemptionWindowDays)
+	}
+	// dust_reserve_address: quando preenchido, bech32 válido (Grupo C rotável).
+	if p.DustReserveAddress != "" {
+		if _, err := sdk.AccAddressFromBech32(p.DustReserveAddress); err != nil {
+			return fmt.Errorf("invalid dust_reserve_address: %w", err)
+		}
+	}
+	// Destinos do gate: quando preenchidos, bech32 válido. (A verificação
+	// "conta de módulo, nunca EOA" vive no keeper — isModuleAccount — porque
+	// types não conhece a lista de módulos; aqui valida-se a forma.)
+	for name, addr := range map[string]string{
+		"reserve_gate_destination_custody":   p.ReserveGateDestinationCustody,
+		"reserve_gate_destination_buyback":   p.ReserveGateDestinationBuyback,
+		"reserve_gate_destination_emergency": p.ReserveGateDestinationEmergency,
+	} {
+		if addr != "" {
+			if _, err := sdk.AccAddressFromBech32(addr); err != nil {
+				return fmt.Errorf("invalid %s: %w", name, err)
+			}
+		}
 	}
 	if len(p.PoolAssets) == 0 {
 		return errors.New("pool_assets cannot be empty")

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -41,6 +40,12 @@ var (
 	minPerUsdLeg = sdkmath.LegacyMustNewDecFromStr("0.50")
 	maxPerUsdLeg = sdkmath.LegacyMustNewDecFromStr("20.00")
 
+	// BTC/USD é a única perna que precifica a compra (BuyOtc) e o resgate
+	// (Redemption) no/sur cofre. Banda própria: abaixo de 1.000 USD/BTC o LUG
+	// sai por ~pó de BTC; acima de 10M é erro de escala do feeder (R-01, 0A).
+	minBtcUsdLeg = sdkmath.LegacyMustNewDecFromStr("1000.00")
+	maxBtcUsdLeg = sdkmath.LegacyMustNewDecFromStr("10000000.00")
+
 	// Annual basket epoch: +10% compound every 365 days (§13.173).
 	basketAnnualGrowth = sdkmath.LegacyMustNewDecFromStr("1.10")
 	basketYearDuration = 365 * 24 * time.Hour
@@ -68,8 +73,9 @@ func (k Keeper) basketMultiplierAtTime(ctx context.Context, at time.Time) (sdkma
 
 	years := 0
 	if at.After(startTime) {
-		elapsed := at.Sub(startTime)
-		years = int(math.Floor(float64(elapsed) / float64(basketYearDuration)))
+		// Inteira (R-17): float64(elapsed) perde precisão acima de 2^53 ns
+		// (~104 dias).
+		years = int(at.Sub(startTime) / basketYearDuration)
 	}
 
 	// mult = 3 × 1.10^years (integer power, deterministic)
@@ -149,6 +155,19 @@ func validateOracleFxLeg(label string, d sdkmath.LegacyDec) error {
 	return nil
 }
 
+// validateOracleBtcUsdLeg valida a perna BTC/USD (USD por 1 BTC). É a perna que
+// precifica o cofre OTC (BuyOtc e Redemption); sem banda, um erro de escala do
+// feeder (ex.: satoshis em vez de dólares) drenava o cofre (R-01, 0A).
+func validateOracleBtcUsdLeg(label string, d sdkmath.LegacyDec) error {
+	if d.IsNil() || d.LTE(sdkmath.LegacyZeroDec()) {
+		return fmt.Errorf("%s must be positive", label)
+	}
+	if d.LT(minBtcUsdLeg) || d.GT(maxBtcUsdLeg) {
+		return fmt.Errorf("%s out of bounds [%s,%s]", label, minBtcUsdLeg.String(), maxBtcUsdLeg.String())
+	}
+	return nil
+}
+
 // validateOraclePerUsdLeg valida as pernas cotadas em UNIDADES POR 1 USD (BRL,
 // CAD). A banda é estreita de propósito: um valor invertido ou no fundo de uma
 // banda larga (0.05) sobre-cunharia dezenas de vezes, e a chave do feeder é a
@@ -199,14 +218,27 @@ const (
 	// feeder que esteve parado) e tem um tecto. Uma fixing que salte mais do que
 	// isto é recusada: o dia fica vazio e a mineração recua para a anterior
 	// (fail-closed), em vez de cunhar ao preço errado.
-	maxFixingMovePerDay = "0.10" // 10% por dia
+	maxFixingMovePerDay = "0.10" // 10% por dia (pernas fiat)
 	maxFixingMoveTotal  = "0.50" // tecto: 50%
 	maxFixingPrevSearch = 30     // dias para trás à procura da fixing anterior
+
+	// N-09 (pós-Segundo Juiz) + DECISÃO DO DONO (13/dez/2026, rodada 3 —
+	// decisoes_0a.md §10.2): limite DIÁRIO PRÓPRIO do btc_usd = 20%/dia
+	// (teto 90%). O BTC move-se muito mais que fiat — o próprio
+	// oracle_history.json tem salto real de 13,98% em 2026-02-05, que
+	// 10%/dia (fiat) rejeitaria; 20% acomoda o histórico real com folga
+	// sem abrir a janela que os 25% provisórios da rodada anterior abriam
+	// (uma chave de feeder comprometida deslocaria o preço do cofre em
+	// até ~90% em 5 dias em vez de 4). SUBSTITUI os 25% da rodada 2.
+	maxFixingMoveBtcPerDay = "0.20" // 20% por dia (BTC) — decisão do dono, 13/dez/2026
+	maxFixingMoveBtcTotal  = "0.90" // tecto BTC: 90%
 )
 
 var (
-	maxFixingMovePerDayDec = sdkmath.LegacyMustNewDecFromStr(maxFixingMovePerDay)
-	maxFixingMoveTotalDec  = sdkmath.LegacyMustNewDecFromStr(maxFixingMoveTotal)
+	maxFixingMovePerDayDec    = sdkmath.LegacyMustNewDecFromStr(maxFixingMovePerDay)
+	maxFixingMoveTotalDec     = sdkmath.LegacyMustNewDecFromStr(maxFixingMoveTotal)
+	maxFixingMoveBtcPerDayDec = sdkmath.LegacyMustNewDecFromStr(maxFixingMoveBtcPerDay)
+	maxFixingMoveBtcTotalDec  = sdkmath.LegacyMustNewDecFromStr(maxFixingMoveBtcTotal)
 )
 
 // OracleDayKey devolve a chave canónica do dia UTC ("2026-10-22").
@@ -369,20 +401,35 @@ func (k Keeper) checkFixingMove(ctx context.Context, day string, next types.UsdO
 		{"gbp_usd", prev.GbpUsd, next.GbpUsd},
 		{"brl_usd", prev.BrlUsd, next.BrlUsd},
 		{"cad_usd", prev.CadUsd, next.CadUsd},
+		// R-01 (0A): o BTC/USD é a perna que precifica o cofre (BuyOtc e
+		// Redemption). Sem ele na guarda, uma escrita errada do feeder
+		// envenenava o preço do cofre durante a janela inteira.
+		// N-09: com limite próprio (20%/dia, teto 90%; decisão do dono
+		// 13/dez/2026) — ver abaixo.
+		{"btc_usd", prev.BtcUsd, next.BtcUsd},
+	}
+	// Limite do BTC: 20%/dia (teto 90%) — próprio, não o das fiat (N-09).
+	btcLimit := maxFixingMoveBtcPerDayDec.MulInt64(days)
+	if btcLimit.GT(maxFixingMoveBtcTotalDec) {
+		btcLimit = maxFixingMoveBtcTotalDec
 	}
 	for _, leg := range legs {
 		if leg.prev.IsNil() || !leg.prev.IsPositive() || leg.next.IsNil() {
 			continue
 		}
+		effectiveLimit := limit
+		if leg.name == "btc_usd" {
+			effectiveLimit = btcLimit
+		}
 		move := leg.next.Sub(leg.prev).Abs().Quo(leg.prev)
-		if move.GT(limit) {
+		if move.GT(effectiveLimit) {
 			return fmt.Errorf(
 				"%s would move %s%% from the fixing of %s (%s), limit is %s%% over %d day(s): refusing to write a fixing this far from the previous one",
 				leg.name,
 				move.MulInt64(100).TruncateInt().String(),
 				prevDay,
 				leg.prev.String(),
-				limit.MulInt64(100).TruncateInt().String(),
+				effectiveLimit.MulInt64(100).TruncateInt().String(),
 				days,
 			)
 		}

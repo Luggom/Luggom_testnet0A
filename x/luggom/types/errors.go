@@ -42,4 +42,12 @@ var (
 	// segunda escrita deixaria uma escrita tardia mudar o preço de um recibo já
 	// resolvido.
 	ErrOracleDayAlreadyWritten = errors.Register(ModuleName, 1218, "fixing for that day is already written (oracle days are immutable)")
+	// 0A (Etapa 4) — Redemption + gate de reserva BTC.
+	ErrRedemptionBelowMinimum    = errors.Register(ModuleName, 1222, "redemption lot is below the 10 LUG minimum")
+	ErrRedemptionCapReached      = errors.Register(ModuleName, 1223, "redemption window cap reached (BTC release cap per window)")
+	ErrReserveGateNotApproved    = errors.Register(ModuleName, 1224, "reserve gate proposal is not approved (needs 75% + quorum 40%)")
+	ErrReserveGateTimelocked     = errors.Register(ModuleName, 1225, "reserve gate timelock has not elapsed (14 days)")
+	ErrReserveGateBadDestination = errors.Register(ModuleName, 1226, "reserve gate destination is not a hardcoded destination")
+	ErrReserveGateInsufficient   = errors.Register(ModuleName, 1227, "BTC reserve does not cover the gate amount")
+	ErrRedemptionInsufficientBtc = errors.Register(ModuleName, 1228, "BTC reserve does not cover the redemption payout")
 )

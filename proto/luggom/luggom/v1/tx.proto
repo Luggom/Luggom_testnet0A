@@ -360,6 +360,15 @@ message MsgBuyOtc {
     (gogoproto.nullable) = false
   ];
   string btc_denom = 3;
+  // max_btc_amount (R-05, 0A): tecto de BTC que o comprador aceita pagar
+  // (slippage). Vazio/zero = sem tecto (compatibilidade); o CLI deve
+  // preenchê-lo sempre. Se o preço do dia exigir mais, a tx reverte sem
+  // mover fundos.
+  string max_btc_amount = 4 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
 }
 
 message MsgBuyOtcResponse {
@@ -405,6 +414,13 @@ service Msg {
   rpc DistributePreSaleProceeds(MsgDistributePreSaleProceeds) returns (MsgDistributePreSaleProceedsResponse);
   rpc SpendFromReserve(MsgSpendFromReserve) returns (MsgSpendFromReserveResponse);
   rpc BuyOtc(MsgBuyOtc) returns (MsgBuyOtcResponse);
+  // 0A (Etapa 4) — Redemption, gate de reserva, LockAtom.
+  rpc Redemption(MsgRedemption) returns (MsgRedemptionResponse);
+  rpc ReserveGatePropose(MsgReserveGatePropose) returns (MsgReserveGateProposeResponse);
+  rpc ReserveGateExecute(MsgReserveGateExecute) returns (MsgReserveGateExecuteResponse);
+  rpc ReserveGateCancel(MsgReserveGateCancel) returns (MsgReserveGateCancelResponse);
+  rpc LockAtom(MsgLockAtom) returns (MsgLockAtomResponse);
+  rpc UnlockAtom(MsgUnlockAtom) returns (MsgUnlockAtomResponse);
 }
 
 // MsgAddTaxEntity adds a tax entity slug to the whitelist (operational list).
@@ -740,3 +756,163 @@ message MsgCancelEscrow {
 }
 
 message MsgCancelEscrowResponse {}
+
+// --- 0A (Etapa 4): Redemption, gate de reserva BTC, LockAtom ---
+
+// MsgRedemption — fluxo inverso do BuyOtc (decisoes_0a.md §6):
+// o portador entrega LUG ao protocolo → o LUG é QUEIMADO → o protocolo paga
+// BTC ao fixing do dia (BTC = (LUG × preço_LUG_cesta) ÷ btc_usd), retendo
+// redemption_retention_bps (15%) na reserva: o utilizador recebe oracle ×
+// 0,85. Mínimo 10 LUG. Permissionless e by-par (não passa pelo gate de 75%):
+// é um caso específico em código, não gasto discricionário.
+message MsgRedemption {
+  option (amino.name) = "luggom/x/luggom/MsgRedemption";
+  option (cosmos.msg.v1.signer) = "redeemer";
+
+  // redeemer entrega o LUG e recebe o BTC.
+  string redeemer = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // lug_amount é o LUG entregue/queimado (uluggom). Mínimo 10 LUG.
+  string lug_amount = 2 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // btc_denom é o denom do BTC da reserva (params.redemption_btc_denom,
+  // com fallback para params.otc_btc_denom). Vazio = param.
+  string btc_denom = 3;
+  // min_btc_out protege contra slippage (a fixing pode mudar entre a
+  // assinatura e a execução). Zero = sem proteção.
+  string min_btc_out = 4 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message MsgRedemptionResponse {
+  // lug_burned é o LUG destruído (o entregue).
+  string lug_burned = 1 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // btc_amount_oracle é o valor oracle cheio (antes da retenção).
+  string btc_amount_oracle = 2 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // btc_amount é o BTC efetivamente pago (oracle × (1 − retenção)).
+  string btc_amount = 3 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // btc_retained é a retenção de 15% que ficou na reserva.
+  string btc_retained = 4 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// MsgReserveGatePropose — abre um movimento discricionário da reserva BTC.
+// Só a authority (x/gov) pode propor; o destino é um dos três hardcoded
+// (custódia 1:1 · buyback-&-burn · emergência do oráculo — nunca EOA) e a
+// execução exige 75% de aprovação + quórum 40% + timelock de 14 dias
+// (decisoes_0a.md §4). A contrapartida de lastro (queima proporcional de LUG
+// ou migração 1:1) é obrigatória em código.
+message MsgReserveGatePropose {
+  option (amino.name) = "luggom/x/luggom/MsgReserveGatePropose";
+  option (cosmos.msg.v1.signer) = "authority";
+
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // destination_code: "custody" | "buyback" | "emergency".
+  string destination_code = 2;
+  // amount_btc é o BTC a mover (base units do denom da reserva).
+  string amount_btc = 3 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // btc_denom é o denom da reserva (param otc_btc_denom por omissão).
+  string btc_denom = 4;
+  // lug_burn_amount é a contrapartida de lastro: LUG da circulação a queimar
+  // proporcionalmente (obrigatório exceto na migração de custódia 1:1, onde
+  // amount_btc == 0 movimentos... ver keeper: custody exige burn 0 e move o
+  // saldo inteiro da conta antiga para a nova).
+  string lug_burn_amount = 5 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message MsgReserveGateProposeResponse {
+  uint64 proposal_id = 1;
+  // execute_after é o Unix do fim do timelock (14 dias após a proposta).
+  int64 execute_after = 2;
+}
+
+message MsgReserveGateExecute {
+  option (amino.name) = "luggom/x/luggom/MsgReserveGateExecute";
+  option (cosmos.msg.v1.signer) = "authority";
+
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 proposal_id = 2;
+}
+
+message MsgReserveGateExecuteResponse {}
+
+message MsgReserveGateCancel {
+  option (amino.name) = "luggom/x/luggom/MsgReserveGateCancel";
+  option (cosmos.msg.v1.signer) = "authority";
+
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 proposal_id = 2;
+}
+
+message MsgReserveGateCancelResponse {}
+
+// MsgLockAtom trava ATOM como qualificador da camada ATOM (R-12, 0A).
+// Allowlist de denom (uatom / ibc/<64hex> do ATOM da 0A) e mínimo de
+// 250 ATOM (250_000_000 base units) — ver types.IsAtomDenom/MinAtomLock.
+message MsgLockAtom {
+  option (amino.name) = "luggom/x/luggom/MsgLockAtom";
+  option (cosmos.msg.v1.signer) = "depositor";
+
+  string depositor = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string denom = 2;
+  // amount em unidades base do denom (uatom: 1 ATOM = 1e6).
+  string amount = 3 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message MsgLockAtomResponse {
+  // total_locked é o total no qualificador após este lock.
+  string total_locked = 1 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  bool qualified = 2;
+}
+
+// MsgUnlockAtom devolve o ATOM travado ao depositor (nunca confisca).
+message MsgUnlockAtom {
+  option (amino.name) = "luggom/x/luggom/MsgUnlockAtom";
+  option (cosmos.msg.v1.signer) = "depositor";
+
+  string depositor = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+
+message MsgUnlockAtomResponse {
+  string released = 1 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}

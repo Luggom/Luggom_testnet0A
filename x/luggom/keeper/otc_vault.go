@@ -13,20 +13,23 @@ import (
 	"luggom/x/luggom/types"
 )
 
-// Split ÚNICO e permanente, a 100%:
+// Split ÚNICO e permanente, a 100% (0A — decisão de 13/dez, decisoes_0a.md §7):
 //
 //	Componente             %
-//	Minerador             30
-//	Luggom Business Core   5   (directo, sem cliff)
-//	OTC LOCKED            40   (contínuo, sem tecto)
-//	Staking Reservoir     7,5
-//	ATOM Reservoir        7,5
-//	Fundador               5   (cliff de 24 meses)
+//	Minerador             25
+//	Luggom Business Core   7   (directo, sem cliff)
+//	OTC LOCKED            48   (contínuo, sem tecto)
+//	Reserva ATOM           9
+//	Staking normal         3
+//	Fundador               3   (cliff de 24 meses)
 //	Validadores            3
 //	Gov Reserve            1,5 (tesouraria)
 //	Notariado              0,5 (reserva separada)
 //	POOL                   —   (sem dotação do protocolo)
 //	Total                 100
+//
+// O aumento de 8 p.p. do OTC sai integralmente da antiga reserva ATOM de 17%
+// (que passa a 9%); o staking normal permanece em 3%.
 //
 // A governança é founder-led até 10M LUG minerados; a partir daí é 1 LUG em
 // staking = 1 voto (DAO). O split não muda com o supply.
@@ -35,29 +38,33 @@ import (
 // quando a governança ligar `pool_active`. Sem pool, o OTC LOCKED é a única via
 // de compra do protocolo: só BTC via IBC, lotes de 100k LUG, ao preço da cesta.
 //
-// O OTC LOCKED é contínuo e SEM TECTO: 40% de toda a mineração. O BTC recebido é
-// LASTRO PERMANENTE — nunca sai, nunca é queimado, nunca é trocado por LUG; só
-// migra de custódia com 87% e só para custódia igual ou mais forte (imutável +
-// inconfiscável), que hoje não existe ⇒ na prática congelado. O LUG do cofre só
-// sai COMPRADO, nunca por voto: não é tesouraria, é parede de oferta.
+// O OTC LOCKED é contínuo e SEM TECTO: 48% de toda a mineração. O BTC recebido
+// é LASTRO — sai por (a) Redemption permissionless (LUG queimado, 85% do valor
+// oracle em BTC) e (b) gate de reserva a 75% + quórum 40% + timelock 14d, só
+// para destinos hardcoded (custódia 1:1, buyback-&-burn, emergência do
+// oráculo). O LUG do cofre só sai COMPRADO, nunca por voto: não é tesouraria,
+// é parede de oferta.
 //
 // §13.64: a fatia ATOM vai SEMPRE para o Atom Reservoir (luggom_atom_reservoir).
 const (
 	bpsDenom = 10_000
 
-	bpsMiner        = 3_000 // 30% → minerador
-	bpsBusinessCore = 500   // 5%  → Luggom Business Core (directo, 3/5)
-	bpsOtc          = 4_000 // 40% → cofre OTC LOCKED (contínuo, sem tecto)
-	bpsStaking      = 750   // 7,5% → Staking Reservoir
-	bpsAtom         = 750   // 7,5% → Atom Reservoir
-	bpsFounder      = 500   // 5%  → fundador (multisig 2-de-3, cliff 24m)
+	// 0A (13/dez): 25/7/48/9/3/3/3/1,5/0,5 — OTC 48% (era 40%), reserva ATOM 9%
+	// (era 17%); +8 p.p. do OTC saem da reserva ATOM; staking normal segue 3%.
+	bpsMiner        = 2_500 // 25% → minerador
+	bpsBusinessCore = 700   // 7%  → Luggom Business Core (directo, 3/5)
+	bpsOtc          = 4_800 // 48% → cofre OTC LOCKED (contínuo, sem tecto)
+	bpsStaking      = 300   // 3%  → Staking Reservoir (normal)
+	bpsAtom         = 900   // 9%  → reserva ATOM
+	bpsFounder      = 300   // 3%  → fundador (multisig 2-de-3, cliff 24m)
 	bpsValidator    = 300   // 3%  → fee_collector/x-distribution (por stake)
 	bpsGov          = 150   // 1,5% → tesouraria (só por voto)
 	bpsNotary       = 50    // 0,5% → reserva do notariado (conta separada)
 	bpsPool         = 0     // sem dotação de POOL no protocolo
 
-	// bpsAtomBonusCap é o teto flat pago aos locks qualificados ATOM (§13.85).
-	bpsAtomBonusCap = 700
+	// NOTA (R-20, 0A): o antigo bpsAtomBonusCap=700 (§13.85) foi removido — era
+	// código morto (zero referências). O teto real da camada ATOM é o cap
+	// combinado de 25% a.a. por lock (drip.go), não um bps flat.
 )
 
 // miningSplit é a alocação de uma mineração. Todos os valores em uluggom.
@@ -135,7 +142,7 @@ func (k Keeper) OtcVaultAccumulated(ctx context.Context) (sdkmath.Int, error) {
 }
 
 // addToOtcVault regista o LUG enviado para o cofre. Não há marco nem tecto:
-// enquanto existir mineração o cofre recebe 40%.
+// enquanto existir mineração o cofre recebe 48%.
 func (k Keeper) addToOtcVault(ctx context.Context, amount sdkmath.Int) error {
 	if amount.IsNil() || !amount.IsPositive() {
 		return nil
@@ -171,7 +178,7 @@ func (k Keeper) distributeMiningSplit(ctx context.Context, params types.Params, 
 		return fmt.Errorf("failed to send coins to miner: %w", err)
 	}
 
-	// Luggom Business Core — 5% directo para a carteira 3/5, sem cliff.
+	// Luggom Business Core — 7% directo para a carteira 3/5, sem cliff.
 	// Fail-closed: sem endereço compilado, a mineração aborta.
 	if split.BusinessCore.IsPositive() {
 		if types.BusinessCoreAddress == "" {
@@ -187,8 +194,8 @@ func (k Keeper) distributeMiningSplit(ctx context.Context, params types.Params, 
 		}
 	}
 
-	// Fundador (5%). Fail-closed (DV M1): um endereço inválido ou um envio que
-	// falhe deixava os 5% presos no módulo com a tx a reportar SUCESSO.
+	// Fundador (3%). Fail-closed (DV M1): um endereço inválido ou um envio que
+	// falhe deixava os 3% presos no módulo com a tx a reportar SUCESSO.
 	if split.Founder.IsPositive() {
 		if params.FounderAddress == "" {
 			return fmt.Errorf("founder_address is not configured: refusing to mint the founder slice (%s would be stranded in the module)", split.Founder)
@@ -265,7 +272,7 @@ func (k Keeper) distributeMiningSplit(ctx context.Context, params types.Params, 
 		}
 	}
 
-	// OTC LOCKED (40% contínuo) — fail-closed.
+	// OTC LOCKED (48% contínuo) — fail-closed.
 	if split.OtcVault.IsPositive() {
 		coinsOtc := sdk.NewCoins(sdk.NewCoin("uluggom", split.OtcVault))
 		if err := k.bankKeeper.SendCoinsFromModuleToModule(ctx, types.ModuleName, types.OtcVaultModuleName, coinsOtc); err != nil {
@@ -295,16 +302,10 @@ func miningSplitAttributes(split miningSplit) []sdk.Attribute {
 	}
 }
 
-// SellOtcVaultBatch valida uma venda do cofre (lote mínimo 100k LUG, só BTC) e
-// fail-closa: o BTC só entra via IBC (§13.117), pelo que a liquidação fica
-// desligada até o rail do IBC abrir. O preço é a cesta. O BTC recebido é lastro
-// permanente — nunca sai, nem se troca por LUG.
-func (k Keeper) SellOtcVaultBatch(_ context.Context, assetDenom string, lugAmount sdkmath.Int) error {
-	if err := types.ValidateOtcSale(assetDenom, lugAmount); err != nil {
-		return err
-	}
-	return types.ErrOtcIbcNotOpen
-}
+// NOTA (R-20, 0A): o antigo SellOtcVaultBatch foi removido — código morto que
+// devolvia sempre ErrOtcIbcNotOpen e só era chamado por testes. A venda do
+// cofre é o BuyOtc (otc_buy.go): fail-closed sem fixing/banda/dinom, e o
+// preço é a cesta do dia. O BTC recebido é lastro permanente.
 
 // --- Wrappers exportados para testes (package keeper_test) ---
 

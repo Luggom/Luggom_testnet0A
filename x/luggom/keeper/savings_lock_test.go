@@ -63,7 +63,9 @@ func TestLockSavings_ZeroAmount(t *testing.T) {
 	require.Contains(t, err.Error(), "amount must be positive")
 }
 
-// TestUnlockSavings_EarlyExit devolve o principal (o mock não rastreia, só valida a lógica).
+// TestUnlockSavings_EarlyExit (0A — lock rígido): MsgUnlockSavings está
+// DESACTIVADA. Principal + yield só saem juntos no vencimento
+// (ProcessMaturedLocks). O handler recusa sempre, para qualquer dono.
 func TestUnlockSavings_EarlyExit(t *testing.T) {
 	f := initMineFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
@@ -77,20 +79,20 @@ func TestUnlockSavings_EarlyExit(t *testing.T) {
 	require.NoError(t, err)
 	_ = lockResp
 
-	// Early exit devolve o principal.
-	unlockResp, err := ms.UnlockSavings(f.ctx, &types.MsgUnlockSavings{
+	// Lock rígido: nem o dono consegue sair antes.
+	_, err = ms.UnlockSavings(f.ctx, &types.MsgUnlockSavings{
 		Depositor: depositor,
 		LockId:    lockResp.LockId,
 	})
-	require.NoError(t, err)
-	require.Equal(t, sdkmath.NewInt(1_000_000_000_000_000_000).String(), unlockResp.Released.String())
-
-	// Lock não existe mais.
-	_, err = f.keeper.GetLock(sdk.UnwrapSDKContext(f.ctx), lockResp.LockId)
 	require.Error(t, err)
+	require.Contains(t, err.Error(), "rigid lock")
+
+	// O lock continua lá (não foi confiscado nem libertado).
+	_, err = f.keeper.GetLock(sdk.UnwrapSDKContext(f.ctx), lockResp.LockId)
+	require.NoError(t, err)
 }
 
-// TestUnlockSavings_WrongOwner rejeita unlock de outro endereço.
+// TestUnlockSavings_WrongOwner (0A — lock rígido): recusa para todos.
 func TestUnlockSavings_WrongOwner(t *testing.T) {
 	f := initMineFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
@@ -109,5 +111,5 @@ func TestUnlockSavings_WrongOwner(t *testing.T) {
 		LockId:    lockResp.LockId,
 	})
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "does not belong")
+	require.Contains(t, err.Error(), "rigid lock")
 }

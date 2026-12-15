@@ -1,53 +1,24 @@
 package types
 
-import (
-	sdkmath "cosmossdk.io/math"
-	proto "github.com/cosmos/gogoproto/proto"
-)
+import sdkmath "cosmossdk.io/math"
 
-// OTC LOCKED vault state. Split ÚNICO: o cofre acumula 40% de cada mineração,
-// sem tecto, e vende o LUG só por BTC, sempre ao preço da cesta, em lotes
-// mínimos de 100.000 LUG.
+// OtcVault/OtcRetainedAsset são structs GERADAS (genesis.pb.go, a partir de
+// genesis.proto) — desde a 0A os tipos vivem no proto gerado, com o MESMO
+// formato de fio das antigas structs manuais. Este ficheiro mantém só as
+// constantes/helpers do cofre e do resgate.
 //
-// O BTC recebido é LASTRO PERMANENTE: nunca sai do cofre, nunca é queimado e
-// nunca é trocado por LUG. Só pode ser migrado para outra ponte/denom do MESMO
-// ativo com 87% de governança — a diretriz permanente é "nunca vendemos o nosso
-// ouro". Como o BTC só entra via IBC, o cofre fica vazio até essa abertura.
-type OtcVault struct {
-	// AccumulatedLug é o LUG acumulado no cofre (uluggom) — o stock à venda.
-	AccumulatedLug sdkmath.Int `protobuf:"bytes,1,opt,name=accumulated_lug,json=accumulatedLug,proto3,customtype=cosmossdk.io/math.Int" json:"accumulated_lug"`
-	// RetainedAssets é o lastro permanente (BTC). Vazio até o IBC abrir.
-	RetainedAssets []OtcRetainedAsset `protobuf:"bytes,2,rep,name=retained_assets,json=retainedAssets,proto3" json:"retained_assets,omitempty"`
-}
-
-// OtcRetainedAsset é uma posição de ativo retida no cofre (denom + quantidade).
-type OtcRetainedAsset struct {
-	Denom  string      `protobuf:"bytes,1,opt,name=denom,proto3" json:"denom"`
-	Amount sdkmath.Int `protobuf:"bytes,2,opt,name=amount,proto3,customtype=cosmossdk.io/math.Int" json:"amount"`
-}
-
-func (m *OtcVault) Reset()         { *m = OtcVault{} }
-func (m *OtcVault) String() string { return proto.CompactTextString(m) }
-func (*OtcVault) ProtoMessage()    {}
-func (*OtcVault) Descriptor() ([]byte, []int) {
-	return nil, nil
-}
-
-func (m *OtcRetainedAsset) Reset()         { *m = OtcRetainedAsset{} }
-func (m *OtcRetainedAsset) String() string { return proto.CompactTextString(m) }
-func (*OtcRetainedAsset) ProtoMessage()    {}
-func (*OtcRetainedAsset) Descriptor() ([]byte, []int) {
-	return nil, nil
-}
-
-func init() {
-	proto.RegisterType((*OtcVault)(nil), "luggom.luggom.v1.OtcVault")
-	proto.RegisterType((*OtcRetainedAsset)(nil), "luggom.luggom.v1.OtcRetainedAsset")
-}
+// OTC LOCKED vault state. Split ÚNICO: o cofre acumula 48% de cada mineração
+// (0A), sem tecto, e vende o LUG só por BTC, sempre ao preço da cesta, em
+// lotes mínimos de 100.000 LUG.
+//
+// O BTC recebido é LASTRO: sai por (a) Redemption permissionless (LUG
+// queimado, 85% do valor oracle) e (b) gate de reserva a 75% + quórum 40% +
+// timelock 14d, só para destinos hardcoded (custódia 1:1, buyback-&-burn,
+// emergência do oráculo). O LUG do cofre só sai COMPRADO, nunca por voto.
 
 // otcAllowedAssets são os únicos ativos aceites na venda do cofre (§13.117):
 // o LUG do cofre troca só por BTC. O PAXG foi descartado — é um claim regulado
-// (Paxos) com capacidade de freeze, o que contradiz a promessa anti-freeze.
+// (Paxos) com capacidade de freeze, o que contradiz a promesa anti-freeze.
 var otcAllowedAssets = []string{"btc"}
 
 // otcMinLotLug é o lote mínimo de venda do cofre: 100.000 LUG em uluggom
@@ -103,3 +74,41 @@ func ValidateOtcLot(lugAmount sdkmath.Int) error {
 	}
 	return nil
 }
+
+// --- 0A (Etapa 4): Redemption + gate de reserva ---
+
+// MinRedemptionLug é o lote mínimo do resgate: 10 LUG em uluggom
+// (decisoes_0a.md §6 — só a partir de 10 LUG; o 100k é só do buy side).
+var minRedemptionLug = func() sdkmath.Int {
+	v, ok := sdkmath.NewIntFromString("10000000000000000000") // 10 × 10^18
+	if !ok {
+		panic("bad minRedemptionLug")
+	}
+	return v
+}()
+
+// MinRedemptionLug devolve o mínimo do resgate (10 LUG, uluggom).
+func MinRedemptionLug() sdkmath.Int { return minRedemptionLug }
+
+// ValidateRedemptionLot valida só o lote mínimo do resgate (10 LUG).
+func ValidateRedemptionLot(lugAmount sdkmath.Int) error {
+	if lugAmount.IsNil() || !lugAmount.IsPositive() {
+		return ErrRedemptionBelowMinimum.Wrap("amount must be positive")
+	}
+	if lugAmount.LT(minRedemptionLug) {
+		return ErrRedemptionBelowMinimum.Wrapf("lot %s is below the 10 LUG minimum %s",
+			lugAmount.String(), minRedemptionLug.String())
+	}
+	return nil
+}
+
+// Códigos de destino do gate de reserva (hardcoded — nunca EOA).
+const (
+	ReserveGateDestinationCustody   = "custody"
+	ReserveGateDestinationBuyback   = "buyback"
+	ReserveGateDestinationEmergency = "emergency"
+)
+
+// ReserveGateTimelockSeconds é o timelock do gate: 14 dias (decisão §4).
+// 14 × 24 × 3600 = 1_209_600.
+const ReserveGateTimelockSeconds int64 = 14 * 24 * 60 * 60

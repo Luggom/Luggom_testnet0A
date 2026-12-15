@@ -40,6 +40,7 @@ type bankSendCall struct {
 
 type trackingBankKeeper struct {
 	mints  []bankMintCall
+	burns  []bankMintCall
 	sends  []bankSendCall
 	supply sdk.Coin // configurable total uluggom supply (PoolOpen trigger, §13.84)
 	// spendableByAddr simula os saldos por endereço (usado pelo drip dos
@@ -61,6 +62,13 @@ func (m *trackingBankKeeper) SpendableCoins(_ context.Context, addr sdk.AccAddre
 
 func (m *trackingBankKeeper) MintCoins(_ context.Context, moduleName string, amt sdk.Coins) error {
 	m.mints = append(m.mints, bankMintCall{module: moduleName, coins: amt})
+	return nil
+}
+
+// burns regista as queimas (Redemption 0A): o LUG entregue é queimado de
+// verdade, não depositado no módulo.
+func (m *trackingBankKeeper) BurnCoins(_ context.Context, moduleName string, amt sdk.Coins) error {
+	m.burns = append(m.burns, bankMintCall{module: moduleName, coins: amt})
 	return nil
 }
 
@@ -313,7 +321,7 @@ func sentToAmount(bank *trackingBankKeeper, target sdk.AccAddress) sdkmath.Int {
 }
 
 func TestMineSplit_Permanent(t *testing.T) {
-	// Split único e permanente: 30 / 5 / 40 / 7,5 / 7,5 / 5 / 3 / 1,5 / 0,5; POOL 0.
+	// Split único e permanente (0A, decisão de 13/dez): 25 / 7 / 48 / 3 / 9 / 3 / 3 / 1,5 / 0,5; POOL 0.
 	tests := []struct {
 		name            string
 		minerBps        int64
@@ -326,12 +334,12 @@ func TestMineSplit_Permanent(t *testing.T) {
 		poolBps         int64
 	}{
 		{
-			name:            "split único: miner 30 / LBC 5 / OTC 40 / staking 7,5 / ATOM 7,5 / gov 1,5 / notariado 0,5",
-			minerBps:        3000,
-			businessCoreBps: 500,
-			otcBps:          4000,
-			stakingBps:      750,
-			atomBps:         750,
+			name:            "split único 0A: miner 25 / LBC 7 / OTC 48 / staking 3 / ATOM 9 / gov 1,5 / notariado 0,5",
+			minerBps:        2500,
+			businessCoreBps: 700,
+			otcBps:          4800,
+			stakingBps:      300,
+			atomBps:         900,
 			govBps:          150,
 			notaryBps:       50,
 			poolBps:         0,
@@ -340,7 +348,7 @@ func TestMineSplit_Permanent(t *testing.T) {
 
 	// Constantes do split.
 	const (
-		founderBps   int64 = 500
+		founderBps   int64 = 300
 		validatorBps int64 = 300
 	)
 
@@ -429,9 +437,10 @@ func TestMineSplit_Permanent(t *testing.T) {
 			require.Equal(t, expectedMiner.String(), amtMiner.String())
 
 			// Response should expose the same split components.
+			// R-10 (0A): TaxValidator = fatia dos validadores (3%), não split.Pool (0).
 			require.Equal(t, expectedFounder.String(), resp.TaxRoot.String())
 			require.Equal(t, expectedDistr.String(), resp.TaxStaking.String())
-			require.Equal(t, expectedPool.String(), resp.TaxValidator.String())
+			require.Equal(t, expectedValidatorFixed.String(), resp.TaxValidator.String())
 
 			// O cofre acumula a fatia OTC (40%, sem tecto).
 			vaultAfter, err := f.keeper.OtcVaultAccumulated(f.ctx)

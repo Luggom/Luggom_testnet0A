@@ -1,10 +1,9 @@
 # Endpoints públicos da testnet — Luggom
 
-> **RESET 2026-11-19:** depois do reset a chain-id é `luggom-test01` com 16
-> validadores. Ver [RESET-2026-11-19.md](RESET-2026-11-19.md). Até lá, a chain
-> live é `luggom-test`.
+> **TESTNET 0A:** a rede atual é `luggom-testnet0a`. A `luggom-test01`
+> (reset de 2026-11-19) é histórica — ver [RESET-2026-11-19.md](RESET-2026-11-19.md).
 
-**chain-id:** `luggom-test01` (a partir de 2026-11-19; `luggom-test` antes)
+**chain-id:** `luggom-testnet0a` (a rede atual; `luggom-test01` foi o reset de 2026-11-19, histórico; `luggom-test` antes)
 **Estado:** testnet pública. Pode ser resetada (saldos e histórico podem desaparecer). Nada aqui tem valor monetário.
 
 ## Endpoints
@@ -32,11 +31,11 @@ curl https://api.luggom.com/api/v1/chain/info
 curl https://notary.luggom.com/health
 ```
 
-Respostas esperadas depois do reset: `chain_id = luggom-test01`, altura a subir, **13 validadores** (NODESYNC, Sr20de e BonyNode podem entrar depois), `ok` no notário.
+Respostas esperadas depois do reset: `chain_id = luggom-testnet0a`, altura a subir, **13 validadores** (NODESYNC, Sr20de e BonyNode podem entrar depois), `ok` no notário.
 
 ## Primeira mineração (on-chain) — histórica, `luggom-test`
 
-Esta transação é da chain antiga e não existe na `luggom-test01`.
+Esta transação é da chain antiga e não existe na `luggom-testnet0a`.
 
 - tx: `75EEF27E00190D2117E2DBA4388B694C34962467F56F77A57CC4114A61E5141D`
 - altura: `1284`

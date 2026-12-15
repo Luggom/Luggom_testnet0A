@@ -60,22 +60,24 @@ func TestMsgAddRemoveBankProvider(t *testing.T) {
 	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
 	require.NoError(t, err)
 
-	// Default has the 21 banks (22 - Nubank - C6, app-only sem web via TLSNotary, §13.101/§13.102;
-	// +caixa, §13.106)
+	// Default 0A: 22 bancos (7 US + 10 BR + 5 CA). BR final: sai caixa, entram
+	// mercado_pago + cresol (decisoes_0a.md §2).
 	got, _ := f.keeper.Params.Get(f.ctx)
-	require.Len(t, got.BankProviders, 21)
+	require.Len(t, got.BankProviders, 22)
+	require.Contains(t, got.BankProviders, "mercado_pago")
+	require.NotContains(t, got.BankProviders, "caixa")
 
-	// Add a new provider
+	// Add a new provider (22 defaults + 1 = 23)
 	_, err = ms.AddBankProvider(f.ctx, &types.MsgAddBankProvider{Authority: authorityStr, ProviderId: "new_bank"})
 	require.NoError(t, err)
 	got, _ = f.keeper.Params.Get(f.ctx)
-	require.Len(t, got.BankProviders, 22)
+	require.Len(t, got.BankProviders, 23)
 
-	// Remove it
+	// Remove it (volta a 22)
 	_, err = ms.RemoveBankProvider(f.ctx, &types.MsgRemoveBankProvider{Authority: authorityStr, ProviderId: "new_bank"})
 	require.NoError(t, err)
 	got, _ = f.keeper.Params.Get(f.ctx)
-	require.Len(t, got.BankProviders, 21)
+	require.Len(t, got.BankProviders, 22)
 
 	// Wrong authority
 	_, err = ms.AddBankProvider(f.ctx, &types.MsgAddBankProvider{Authority: "wrong", ProviderId: "x"})

@@ -183,6 +183,11 @@ func (k Keeper) RemoveLiquidity(ctx context.Context, msg *types.MsgRemoveLiquidi
 
 	lugOut := pair.LugReserve.Mul(msg.LpShares).Quo(pair.TotalLpShares)
 	assetOut := pair.AssetReserve.Mul(msg.LpShares).Quo(pair.TotalLpShares)
+	// R-15 (0A): sem panic (refutado §1.1) — poeira. Recusa a saída zero antes
+	// dos envios: o LP não pode perder as shares por 0.
+	if lugOut.IsZero() || assetOut.IsZero() {
+		return nil, fmt.Errorf("lp shares %s would return zero (lug %s, asset %s): refusing the withdrawal", msg.LpShares, lugOut, assetOut)
+	}
 	if !msg.MinLugOut.IsNil() && msg.MinLugOut.IsPositive() && lugOut.LT(msg.MinLugOut) {
 		return nil, fmt.Errorf("lug out %s below minimum %s", lugOut, msg.MinLugOut)
 	}
@@ -274,6 +279,11 @@ func (k Keeper) Swap(ctx context.Context, msg *types.MsgSwap) (*types.MsgSwapRes
 			return nil, fmt.Errorf("swap exceeds asset reserve")
 		}
 	}
+	// R-15 (0A): saída zero por truncamento = o trader pagava o input e recebia
+	// zero (sem panic — refutado §1.1). Recusa antes dos envios.
+	if amountOut.IsZero() {
+		return nil, fmt.Errorf("amount out is zero (amount_in %s is dust for this pair): refusing to charge the trader", msg.AmountIn)
+	}
 	if !msg.MinAmountOut.IsNil() && msg.MinAmountOut.IsPositive() && amountOut.LT(msg.MinAmountOut) {
 		return nil, fmt.Errorf("amount out %s below minimum %s", amountOut, msg.MinAmountOut)
 	}
@@ -323,6 +333,10 @@ func (k Keeper) Swap(ctx context.Context, msg *types.MsgSwap) (*types.MsgSwapRes
 // PoolImbalanceYield computes the yield multiplier for depositing an asset into a pair
 // based on its imbalance vs the 50/50 target (§13.19).
 // Returns a multiplier: scarce asset → higher yield (up to 2×), excess → lower (down to 0.5×).
+//
+// R-20 (0A): só é exercido por pool_test.go — o yield por desbalanço (§13.19)
+// NUNCA é aplicado em AddLiquidity. Fica como helper de teste/documentação;
+// ligá-lo é uma decisão de tokenomics separada, não um descuido.
 func (k Keeper) PoolImbalanceYield(ctx context.Context, asset string) (sdkmath.LegacyDec, error) {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	pair, err := k.PoolPairs.Get(sdkCtx, asset)

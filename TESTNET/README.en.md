@@ -1,8 +1,8 @@
 # TESTNET/ — public Luggom testnet package
 
-> **RESET 2026-11-19:** the testnet moves to `luggom-test01`. Draft genesis,
-> binary and instructions: [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md).
-> The old `luggom-test` chain is abandoned.
+> **TESTNET 0A:** the current network is `luggom-testnet0a`. `luggom-test01`
+> (the 2026-11-19 reset) is historical — see [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md)
+> (historical document, marked as such). The old `luggom-test` chain is abandoned.
 
 Everything that is **publishable** for running, validating and notarizing the testnet.
 This folder is public (GitHub / webpage / validators' VPS): **never** put keys, seeds,
@@ -47,7 +47,7 @@ The coordinator generates the genesis and fixes the parameters (max_validators=1
 ```sh
 # The notary key must be set BEFORE genesis (it writes api_verifier_address).
 export LUGGOM_NOTARY_KEY_HEX="<notary-hex-key>"
-./scripts/prepare-e2e-real.sh --chain-id luggom-test01
+./scripts/prepare-e2e-real.sh --chain-id luggom-testnet0a
 ```
 
 Without `LUGGOM_NOTARY_KEY_HEX`, the chain has no verifier and **refuses mining**
@@ -67,7 +67,7 @@ The coordinator merges the addresses and collects the gentxs.
 Each validator, on their side, produces the gentx:
 
 ```sh
-luggomd genesis gentx <key> 200000000000000000000uluggom --chain-id luggom-test01 --home $HOME/.luggom
+luggomd genesis gentx <key> 200000000000000000000uluggom --chain-id luggom-testnet0a --home $HOME/.luggom
 ```
 
 > ⚠️ The `local N` mode is **disposable** (generates keys and prints mnemonics) —

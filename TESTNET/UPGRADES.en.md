@@ -1,8 +1,9 @@
 # Upgrades — halt height
 
-> **RESET 2026-11-19 — not an upgrade.** The testnet is re-founded on
-> `luggom-test01`; this halt-height procedure does not apply. See
-> [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md). The old state-sync
+> **RESET 2026-11-19 — not an upgrade (historical).** The testnet was
+> re-founded on `luggom-test01` (now superseded by `luggom-testnet0a`);
+> this halt-height procedure does not apply. See
+> [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md) (historical). The old state-sync
 > `trust_height`/`trust_hash` are obsolete.
 
 > **Why this exists.** While the validator set is one host, an upgrade is "stop the

@@ -92,6 +92,46 @@ func firstNativeLugSender(tx sdk.Tx) (sdk.AccAddress, bool) {
 				continue
 			}
 			return addr, true
+		// R-18 (0A): as restantes msgs que movem LUG para dentro do módulo
+		// também pagam a taxa fixa (antes só Send/MultiSend/Swap pagavam).
+		// MsgMineTaxPayment fica de fora de propósito: a sua taxa é a de
+		// mineração (min-gas-price), não a de movimento.
+		case *luggomtypes.MsgLockSavings:
+			addr, err := sdk.AccAddressFromBech32(m.Depositor)
+			if err != nil {
+				continue
+			}
+			return addr, true
+		case *luggomtypes.MsgAddLiquidity:
+			addr, err := sdk.AccAddressFromBech32(m.Depositor)
+			if err != nil {
+				continue
+			}
+			return addr, true
+		case *luggomtypes.MsgRemoveLiquidity:
+			addr, err := sdk.AccAddressFromBech32(m.Depositor)
+			if err != nil {
+				continue
+			}
+			return addr, true
+		case *luggomtypes.MsgCreateEscrow:
+			addr, err := sdk.AccAddressFromBech32(m.Seller)
+			if err != nil {
+				continue
+			}
+			return addr, true
+		case *luggomtypes.MsgBuyOtc:
+			addr, err := sdk.AccAddressFromBech32(m.Buyer)
+			if err != nil {
+				continue
+			}
+			return addr, true
+		case *luggomtypes.MsgRedemption:
+			addr, err := sdk.AccAddressFromBech32(m.Redeemer)
+			if err != nil {
+				continue
+			}
+			return addr, true
 		}
 	}
 	return nil, false
@@ -101,12 +141,18 @@ type lugMovementFeeBank interface {
 	SendCoins(ctx context.Context, from, to sdk.AccAddress, amt sdk.Coins) error
 }
 
+// dustReserveResolver resolve a conta isenta a partir dos params on-chain
+// (R-22, 0A). Nil ⇒ usa a variável compilada dustReserveAddress (testes).
+type dustReserveResolver func(ctx context.Context) string
+
 // wrapAnteHandlerWithLugMovementFee charges a flat 0.005 LUG to the first uluggom sender
 // in the tx (bank MsgSend / MsgMultiSend), after the default ante (gas fees already paid).
-// A conta da reserva de pó (dustReserveAddress) é ISENTA — é ela que cria as contas
-// dos mineradores novos com o pó (ver o comentário de dustReserveAddress).
+// A conta da reserva de pó é ISENTA — é ela que cria as contas dos mineradores
+// novos com o pó. R-22 (0A): o endereço vem de params.dust_reserve_address
+// (governável/rotable) quando o resolver está ligado; a variável compilada é
+// só fallback/teste.
 // Simulate skips the charge.
-func wrapAnteHandlerWithLugMovementFee(bk lugMovementFeeBank, inner sdk.AnteHandler) sdk.AnteHandler {
+func wrapAnteHandlerWithLugMovementFee(bk lugMovementFeeBank, inner sdk.AnteHandler, dustResolver dustReserveResolver) sdk.AnteHandler {
 	if inner == nil {
 		return nil
 	}
@@ -128,8 +174,19 @@ func wrapAnteHandlerWithLugMovementFee(bk lugMovementFeeBank, inner sdk.AnteHand
 		// Reserva de pó: isenta (é operação de sistema, não movimento de LUG do
 		// utilizador). Sem isto, ativar uma carteira custaria 0,005 LUG por um
 		// envio de 0,00000000001 LUG.
-		if isDustReserveSender(from) {
-			return newCtx, nil
+		// N-07 (pós-Segundo Juiz): com dustResolver LIGADO (produção), o endereço
+		// vem ESTRITAMENTE dos params — vazio = ninguém isento (fail-closed).
+		// O hardcoded só vale com resolver nil (testes unitários do ante).
+		exempt := ""
+		if dustResolver != nil {
+			exempt = dustResolver(newCtx)
+		} else {
+			exempt = dustReserveAddress
+		}
+		if exempt != "" {
+			if reserve, err := sdk.AccAddressFromBech32(exempt); err == nil && reserve.Equals(from) {
+				return newCtx, nil
+			}
 		}
 		if err := bk.SendCoins(newCtx, from, feeCol, fee); err != nil {
 			return newCtx, sdkerrors.ErrInsufficientFunds.Wrapf("lug movement fee (0.005 LUG): %v", err)

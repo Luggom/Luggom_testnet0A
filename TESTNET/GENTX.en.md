@@ -1,4 +1,4 @@
-# Gentx for `luggom-test01`
+# Gentx for `luggom-testnet0a`
 
 This is the short checklist for the external validators (9 are in the final
 genesis; NODESYNC, Sr20de and BonyNode join later). The full reset guide
@@ -27,7 +27,7 @@ Your account is already funded with **201 LUG** (200 bond + 1 fee) in the draft.
 
 ```sh
 luggomd genesis gentx <your-key> 200000000000000000000uluggom \
-  --chain-id luggom-test01 \
+  --chain-id luggom-testnet0a \
   --home ~/.luggom \
   --keyring-backend <test|file|os> \
   --commission-rate 0.10 --commission-max-rate 0.20 --commission-max-change-rate 0.01

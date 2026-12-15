@@ -20,15 +20,16 @@ const (
 	PreSaleModuleName = "luggom_presale"
 
 	// AtomReservoirModuleName (Atom Reservoir — §13.64) ALWAYS receives the ATOM
-	// share (7,5% of each mint). It accumulates and pays the flat caps to
+	// share (9% of each mint, 0A). It accumulates and pays the flat caps to
 	// qualified holders; the excess stays as a cushion for low-mining months.
 	// It is LUG's savings account.
 	AtomReservoirModuleName = "luggom_atom_reservoir"
 
 	// StakingReservoirModuleName (Staking Reservoir — §13.56/§13.64) receives the
-	// staking share (7,5% of each mint). It feeds the monthly drip paid to LUG
-	// locks (savings account). Separate from native PoS (0.005 LUG/tx + 3%
-	// validators in x/distribution).
+	// staking share (3% of each mint, 0A — N-14: era 9%, comentário errado).
+	// It feeds the monthly drip paid to LUG locks (savings account). Separate
+	// from native PoS (0.005 LUG/tx + 3% validators in x/distribution).
+	// A reserva ATOM (9%) vive em AtomReservoirModuleName, acima.
 	StakingReservoirModuleName = "luggom_staking_reservoir"
 
 	// GovReserveModuleName is the protocol Treasury. It receives 1,5% of each
@@ -60,10 +61,21 @@ const (
 	// vault. It is NOT a spendable treasury.
 	OtcVaultModuleName = "luggom_otc_vault"
 
-	// FounderVestingModuleName retem a fatia de 5% do Fundador ate ao cliff de 24
+	// FounderVestingModuleName retem a fatia de 3% do Fundador (0A) ate ao cliff de 24
 	// meses passar (cliff PURO, §13.171). Aos 24 meses liberta TODO o acumulado
-	// para founder_address; dai em diante os 5% entram directos. Sem permissoes.
+	// para founder_address; dai em diante os 3% entram directos (0A). Sem permissoes.
 	FounderVestingModuleName = "luggom_founder_vesting"
+
+	// ReserveTreasuryModuleName (N-01, correcção pós-Segundo Juiz): tesouraria
+	// DO PROTOCOLO para a contrapartida de lastro do gate de reserva.
+	//
+	// NUNCA é a conta `ModuleName` ("luggom"), que é escrow COMPARTILHADO dos
+	// utilizadores (principal/yield de SavingsLocks, LUG de escrows, reservas
+	// do AMM, AtomLocks). Queimar daí destruía fundos de terceiros (N-01).
+	// A contrapartida do gate sai SÓ desta conta (permission "burner"), que só
+	// recebe LUG do protocolo (ex.: fatias não distribuídas nunca — na prática,
+	// o proponente deposita antes; sem saldo, a execução falha fechada).
+	ReserveTreasuryModuleName = "luggom_reserve_treasury"
 
 	// StoreKey defines the primary module store key
 	StoreKey = ModuleName
@@ -183,6 +195,25 @@ var FounderVestingStartKey = collections.NewPrefix("founder_vesting_start")
 // FounderVestingHeldKey stores the total LUG retained for the founder and not
 // yet released (mirrors PreSaleReleasedKey).
 var FounderVestingHeldKey = collections.NewPrefix("founder_vesting_held")
+
+// --- 0A (Etapa 4): Redemption + gate de reserva BTC ---
+
+// RedemptionWindowPrefix guarda a janela do cap diário/mensal do Redemption:
+// chave = unix from, valor = BTC liberado na janela (GenesisIntKV).
+var RedemptionWindowPrefix = collections.NewPrefix("redemption_window")
+
+// ReserveGateProposalsPrefix guarda as propostas do gate de reserva BTC.
+var ReserveGateProposalsPrefix = collections.NewPrefix("reserve_gate_prop")
+
+// ReserveGateSequenceKey é o sequencial das propostas do gate.
+var ReserveGateSequenceKey = collections.NewPrefix("reserve_gate_seq")
+
+// ReserveGatePowerPrefix guarda o poder apurado (yes/total) por proposta.
+var ReserveGatePowerPrefix = collections.NewPrefix("reserve_gate_pow")
+
+// OraclePausedKey guarda a pausa de emergência do oráculo (N-01: o destino
+// "emergency" do gate PAUSA o oráculo — nunca move BTC). Valor bool.
+var OraclePausedKey = collections.NewPrefix("oracle_paused")
 
 // Event types
 const (

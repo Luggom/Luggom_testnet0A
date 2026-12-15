@@ -32,6 +32,13 @@ func (AppModule) GetTxCmd() *cobra.Command {
 	cmd.AddCommand(NewSpendFromReserveCliCmd())
 	cmd.AddCommand(NewUpdateUsdOracleBasketCliCmd())
 	cmd.AddCommand(NewBuyOtcCliCmd())
+	// 0A (N-13): Redemption, LockAtom e gate de reserva.
+	cmd.AddCommand(NewRedemptionCliCmd())
+	cmd.AddCommand(NewLockAtomCliCmd())
+	cmd.AddCommand(NewUnlockAtomCliCmd())
+	cmd.AddCommand(NewReserveGateProposeCliCmd())
+	cmd.AddCommand(NewReserveGateExecuteCliCmd())
+	cmd.AddCommand(NewReserveGateCancelCliCmd())
 	return cmd
 }
 
@@ -137,6 +144,14 @@ const (
 	flagBtcDenom  = "btc-denom"
 	// §14 — reservas (tesouraria e notariado)
 	flagReserve = "reserve"
+	// 0A (N-13): Redemption, gate, slippage
+	flagMaxBtcAmount    = "max-btc-amount"
+	flagMinBtcOut       = "min-btc-out"
+	flagAtomDenom       = "denom"
+	flagDestinationCode = "destination-code"
+	flagAmountBtc       = "amount-btc"
+	flagLugBurnAmount   = "lug-burn-amount"
+	flagProposalID      = "proposal-id"
 )
 
 // NewUpdateUsdOracleBasketCliCmd returns the cobra command for
@@ -203,7 +218,9 @@ func NewUpdateUsdOracleBasketCliCmd() *cobra.Command {
 	cmd.Flags().String(flagGbpUsd, "", "GBP/USD — USD por 1 GBP (ex.: 1.37)")
 	cmd.Flags().String(flagBrlUsd, "", "BRL/USD — BRL por 1 USD (ex.: 5.04)")
 	cmd.Flags().String(flagCadUsd, "", "CAD/USD — CAD por 1 USD (ex.: 1.40)")
-	cmd.Flags().String(flagBtcUsd, "0", "BTC/USD — USD por 1 BTC (usado na venda OTC)")
+	// N-13: --btc-usd é OBRIGATÓRIO (sem default "0" — a banda recusava sempre
+	// e o feeder falhava em silêncio no default).
+	cmd.Flags().String(flagBtcUsd, "", "BTC/USD — USD por 1 BTC (usado na venda OTC)")
 	cmd.Flags().String(flagRateDate, "", "fixing date, YYYY-MM-DD (dia UTC da publicação)")
 	_ = cmd.MarkFlagRequired(flagChfUsd)
 	_ = cmd.MarkFlagRequired(flagEurUsd)
@@ -211,6 +228,7 @@ func NewUpdateUsdOracleBasketCliCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired(flagBrlUsd)
 	_ = cmd.MarkFlagRequired(flagCadUsd)
 	_ = cmd.MarkFlagRequired(flagRateDate)
+	_ = cmd.MarkFlagRequired(flagBtcUsd)
 	flags.AddTxFlagsToCmd(cmd)
 	return cmd
 }
@@ -232,16 +250,27 @@ func NewBuyOtcCliCmd() *cobra.Command {
 				return fmt.Errorf("lug-amount: %q não é um inteiro (uluggom, 18 casas)", lugStr)
 			}
 			btcDenom, _ := cmd.Flags().GetString(flagBtcDenom)
+			maxBtcStr, _ := cmd.Flags().GetString(flagMaxBtcAmount)
+			var maxBtc sdkmath.Int
+			if strings.TrimSpace(maxBtcStr) != "" {
+				var ok2 bool
+				maxBtc, ok2 = sdkmath.NewIntFromString(strings.TrimSpace(maxBtcStr))
+				if !ok2 {
+					return fmt.Errorf("max-btc-amount: %q não é um inteiro (satoshis)", maxBtcStr)
+				}
+			}
 			msg := &types.MsgBuyOtc{
-				Buyer:     clientCtx.GetFromAddress().String(),
-				LugAmount: lug,
-				BtcDenom:  strings.TrimSpace(btcDenom),
+				Buyer:        clientCtx.GetFromAddress().String(),
+				LugAmount:    lug,
+				BtcDenom:     strings.TrimSpace(btcDenom),
+				MaxBtcAmount: maxBtc,
 			}
 			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
 		},
 	}
 	cmd.Flags().String(flagLugAmount, "", "LUG amount in uluggom (integer, min 100000000000000000000000)")
 	cmd.Flags().String(flagBtcDenom, "", "IBC BTC denom (ex.: ibc/<HASH>)")
+	cmd.Flags().String(flagMaxBtcAmount, "", "R-05 (0A): tecto de BTC (satoshis) que aceita pagar — vazio = sem tecto; preenche sempre")
 	_ = cmd.MarkFlagRequired(flagLugAmount)
 	_ = cmd.MarkFlagRequired(flagBtcDenom)
 	flags.AddTxFlagsToCmd(cmd)

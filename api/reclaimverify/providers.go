@@ -40,7 +40,16 @@ func KnownProviders() []ProviderInfo {
 		{ID: "viacredi", Name: "Viacredi", Country: "BR", Domain: "viacredi.coop.br"},
 		{ID: "sicoob", Name: "Sicoob", Country: "BR", Domain: "sicoob.com.br"},
 		{ID: "inter", Name: "Inter", Country: "BR", Domain: "bancointer.com.br"},
-		{ID: "caixa", Name: "Caixa Econômica Federal", Country: "BR", Domain: "caixa.gov.br"},
+		// 0A (decisoes_0a.md §2): sai "caixa"; entra "mercado_pago" (id canónico).
+		// DECISÃO DO DONO (13/dez/2026, rodada 3 — decisoes_0a.md §10.1): E2E de
+		// imposto REAL bem-sucedido hoje; o host TLSNotary da prova é
+		// mercadopago.com.br (ou subdomínio) — confirmado pelo dono. Domain fixo
+		// abaixo; se surgir evidência contrária (outro host/domínio na prova),
+		// parar e reportar em vez de inventar outro domínio.
+		{ID: "mercado_pago", Name: "Mercado Pago", Country: "BR", Domain: "mercadopago.com.br"},
+		// Cresol = rail (sem E2E — aceite, decisoes_0a.md §2). Domain vazio =
+		// fail-closed até o extrator existir.
+		{ID: "cresol", Name: "Cresol", Country: "BR", Domain: ""},
 
 		// Canadá (MVP 2.0 BCA — Big Five; §13.31)
 		{ID: "rbc", Name: "RBC", Country: "CA", Domain: "rbcroyalbank.com"},

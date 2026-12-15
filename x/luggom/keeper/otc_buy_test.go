@@ -121,3 +121,63 @@ func TestBuyOtc_RejectsMissingBtcUsd(t *testing.T) {
 	})
 	require.ErrorIs(t, err, types.ErrOtcPriceUnavailable)
 }
+
+// TestBuyOtc_StaleFixingPaused (R-03): fixing com mais de 240h pausa o cofre.
+func TestBuyOtc_StaleFixingPaused(t *testing.T) {
+	f, _, buyer := otcBuyFixture(t)
+	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
+	require.NoError(t, err)
+	snap.UpdatedAt = snap.UpdatedAt - int64(types.UsdOracleMaxStaleSecondsFrozen) - 1
+	require.NoError(t, f.keeper.UsdOracleSnapshot.Set(f.ctx, snap))
+
+	lug := mustInt(t, "100000000000000000000000")
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{Buyer: buyer, LugAmount: lug, BtcDenom: "ibc/BTC"})
+	require.ErrorIs(t, err, types.ErrOtcPriceUnavailable)
+}
+
+// TestBuyOtc_OutOfBandBtcRejected (N-08): btc_usd fora da banda [1000…10M]
+// no snapshot precificando é recusado (antes só o Redemption validava).
+func TestBuyOtc_OutOfBandBtcRejected(t *testing.T) {
+	f, _, buyer := otcBuyFixture(t)
+	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
+	require.NoError(t, err)
+	snap.BtcUsd = sdkmath.LegacyMustNewDecFromStr("500") // abaixo de 1000
+	require.NoError(t, f.keeper.UsdOracleSnapshot.Set(f.ctx, snap))
+
+	lug := mustInt(t, "100000000000000000000000")
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{Buyer: buyer, LugAmount: lug, BtcDenom: "ibc/BTC"})
+	require.ErrorIs(t, err, types.ErrOtcPriceUnavailable)
+}
+
+// TestBuyOtc_MaxBtcAmount (R-05): tecto do comprador — acima reverte sem mover
+// fundos; igual/abaixo passa.
+func TestBuyOtc_MaxBtcAmount(t *testing.T) {
+	f, _, buyer := otcBuyFixture(t)
+	lug := mustInt(t, "100000000000000000000000")
+
+	// Calcula o btc exato esperado.
+	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
+	require.NoError(t, err)
+	parity, err := f.keeper.UsdParityFromBasketRatesForTest(f.ctx, snap.ChfUsd, snap.EurUsd, snap.GbpUsd)
+	require.NoError(t, err)
+	lugDec := sdkmath.LegacyNewDecFromInt(lug).QuoInt64(1_000_000_000_000_000_000)
+	wantBtc := lugDec.Mul(parity).Quo(snap.BtcUsd).MulInt64(100_000_000).TruncateInt()
+	require.True(t, wantBtc.IsPositive())
+
+	// Tecto 1 satoshi abaixo → recusado, nada se move.
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
+		Buyer: buyer, LugAmount: lug, BtcDenom: "ibc/BTC", MaxBtcAmount: wantBtc.SubRaw(1),
+	})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "maximum")
+	vault, err := f.keeper.OtcVault.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, mustInt(t, "200000000000000000000000").String(), vault.AccumulatedLug.String())
+
+	// Tecto exato → passa.
+	resp, err := f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
+		Buyer: buyer, LugAmount: lug, BtcDenom: "ibc/BTC", MaxBtcAmount: wantBtc,
+	})
+	require.NoError(t, err)
+	require.Equal(t, wantBtc.String(), resp.BtcAmount.String())
+}

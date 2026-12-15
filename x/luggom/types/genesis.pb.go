@@ -4,6 +4,7 @@
 package types
 
 import (
+	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
@@ -25,9 +26,67 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 // GenesisState defines the luggom module's genesis state.
+//
+// R-06 (0A): além dos params, exporta TODO o estado do módulo. Sem isto, um
+// export/import (migração testnet→mainnet) apagava UsedDocumentHashes e
+// UsedPaymentIDs — permitindo re-minerar recibos já usados — além de locks,
+// pool, cofre, cap e âncoras (o cliff do fundador reiniciava). Cada coleção
+// do keeper tem aqui o seu campo; InitGenesis consome todos.
 type GenesisState struct {
 	// params defines all the parameters of the module.
 	Params Params `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
+	// anti-replay (chaves, sem valor associado)
+	UsedDocumentHashes []string `protobuf:"bytes,2,rep,name=used_document_hashes,json=usedDocumentHashes,proto3" json:"used_document_hashes,omitempty"`
+	UsedPaymentIds     []string `protobuf:"bytes,3,rep,name=used_payment_ids,json=usedPaymentIds,proto3" json:"used_payment_ids,omitempty"`
+	UsedProofIrsTokens []string `protobuf:"bytes,4,rep,name=used_proof_irs_tokens,json=usedProofIrsTokens,proto3" json:"used_proof_irs_tokens,omitempty"`
+	// âncoras de epoch (unix seconds; 0 = não definido → bloco 0 no import)
+	ChainStartTime      uint64 `protobuf:"varint,5,opt,name=chain_start_time,json=chainStartTime,proto3" json:"chain_start_time,omitempty"`
+	FounderVestingStart uint64 `protobuf:"varint,6,opt,name=founder_vesting_start,json=founderVestingStart,proto3" json:"founder_vesting_start,omitempty"`
+	// comunidade de poupança
+	SavingsLocks    []*SavingsLock `protobuf:"bytes,7,rep,name=savings_locks,json=savingsLocks,proto3" json:"savings_locks,omitempty"`
+	SavingsLocksSeq uint64         `protobuf:"varint,8,opt,name=savings_locks_seq,json=savingsLocksSeq,proto3" json:"savings_locks_seq,omitempty"`
+	// pool
+	PoolPairs       []*PoolPair   `protobuf:"bytes,9,rep,name=pool_pairs,json=poolPairs,proto3" json:"pool_pairs,omitempty"`
+	LpPositions     []*LpPosition `protobuf:"bytes,10,rep,name=lp_positions,json=lpPositions,proto3" json:"lp_positions,omitempty"`
+	PoolLpSharesSeq uint64        `protobuf:"varint,11,opt,name=pool_lp_shares_seq,json=poolLpSharesSeq,proto3" json:"pool_lp_shares_seq,omitempty"`
+	// escrow (só OPEN vive no store após a poda R-02; exporta o que houver)
+	EscrowTrades []*EscrowTrade `protobuf:"bytes,12,rep,name=escrow_trades,json=escrowTrades,proto3" json:"escrow_trades,omitempty"`
+	EscrowSeq    uint64         `protobuf:"varint,13,opt,name=escrow_seq,json=escrowSeq,proto3" json:"escrow_seq,omitempty"`
+	// cofre OTC + reserva BTC (lastro)
+	OtcVault OtcVault `protobuf:"bytes,14,opt,name=otc_vault,json=otcVault,proto3" json:"otc_vault"`
+	// btc_reserve é o alias de leitura do lastro retido dentro de otc_vault
+	// (RetainedAssets) — mantido para compatibilidade de API; o keeper lê do
+	// cofre. Fica vazio por omissão.
+	BtcReserve []*OtcRetainedAsset `protobuf:"bytes,15,rep,name=btc_reserve,json=btcReserve,proto3" json:"btc_reserve,omitempty"`
+	// cap de mineração (buckets por dia YYYYMMDD)
+	MiningCapDailyBuckets []*GenesisIntKV `protobuf:"bytes,16,rep,name=mining_cap_daily_buckets,json=miningCapDailyBuckets,proto3" json:"mining_cap_daily_buckets,omitempty"`
+	// pre-sale (desactivado na 0A; estado preservado para round-trip)
+	PresalePositions    []*PreSalePosition    `protobuf:"bytes,17,rep,name=presale_positions,json=presalePositions,proto3" json:"presale_positions,omitempty"`
+	PresalePositionsSeq uint64                `protobuf:"varint,18,opt,name=presale_positions_seq,json=presalePositionsSeq,proto3" json:"presale_positions_seq,omitempty"`
+	PresaleCommitted    cosmossdk_io_math.Int `protobuf:"bytes,19,opt,name=presale_committed,json=presaleCommitted,proto3,customtype=cosmossdk.io/math.Int" json:"presale_committed"`
+	PresaleReleased     cosmossdk_io_math.Int `protobuf:"bytes,20,opt,name=presale_released,json=presaleReleased,proto3,customtype=cosmossdk.io/math.Int" json:"presale_released"`
+	PresaleVestingEpoch string                `protobuf:"bytes,21,opt,name=presale_vesting_epoch,json=presaleVestingEpoch,proto3" json:"presale_vesting_epoch,omitempty"`
+	// oráculo (último snapshot + âncora da guarda de movimento)
+	UsdOracleSnapshot  UsdOracleSnapshot     `protobuf:"bytes,22,opt,name=usd_oracle_snapshot,json=usdOracleSnapshot,proto3" json:"usd_oracle_snapshot"`
+	LastFixingDay      string                `protobuf:"bytes,23,opt,name=last_fixing_day,json=lastFixingDay,proto3" json:"last_fixing_day,omitempty"`
+	LastFixingSnapshot UsdOracleSnapshot     `protobuf:"bytes,24,opt,name=last_fixing_snapshot,json=lastFixingSnapshot,proto3" json:"last_fixing_snapshot"`
+	UsdOracleDaily     []*GenesisDaySnapshot `protobuf:"bytes,25,rep,name=usd_oracle_daily,json=usdOracleDaily,proto3" json:"usd_oracle_daily,omitempty"`
+	// notariado (janela de gasto + tempo de entrada dos payees)
+	NotaryPayeeAddedAt     []*GenesisStringIntKV `protobuf:"bytes,26,rep,name=notary_payee_added_at,json=notaryPayeeAddedAt,proto3" json:"notary_payee_added_at,omitempty"`
+	NotarySpendWindowFrom  int64                 `protobuf:"varint,27,opt,name=notary_spend_window_from,json=notarySpendWindowFrom,proto3" json:"notary_spend_window_from,omitempty"`
+	NotarySpendWindowSpent string                `protobuf:"bytes,28,opt,name=notary_spend_window_spent,json=notarySpendWindowSpent,proto3" json:"notary_spend_window_spent,omitempty"`
+	// drip + fundador
+	LastDripEpoch      string                `protobuf:"bytes,29,opt,name=last_drip_epoch,json=lastDripEpoch,proto3" json:"last_drip_epoch,omitempty"`
+	FounderVestingHeld cosmossdk_io_math.Int `protobuf:"bytes,30,opt,name=founder_vesting_held,json=founderVestingHeld,proto3,customtype=cosmossdk.io/math.Int" json:"founder_vesting_held"`
+	// 0A: ATOM locks, gate de reserva e janela do Redemption.
+	AtomLocks            []*AtomLock            `protobuf:"bytes,31,rep,name=atom_locks,json=atomLocks,proto3" json:"atom_locks,omitempty"`
+	ReserveGateProposals []*ReserveGateProposal `protobuf:"bytes,32,rep,name=reserve_gate_proposals,json=reserveGateProposals,proto3" json:"reserve_gate_proposals,omitempty"`
+	ReserveGateSeq       uint64                 `protobuf:"varint,33,opt,name=reserve_gate_seq,json=reserveGateSeq,proto3" json:"reserve_gate_seq,omitempty"`
+	RedemptionWindow     GenesisIntKV           `protobuf:"bytes,34,opt,name=redemption_window,json=redemptionWindow,proto3" json:"redemption_window"`
+	// N-01/N-02 (pós-Segundo Juiz): poder apurado do gate + pausa do oráculo.
+	// Sem isto, ReserveGatePower perdia-se num export/import (falha R-06).
+	ReserveGatePower []*GenesisIntKV `protobuf:"bytes,35,rep,name=reserve_gate_power,json=reserveGatePower,proto3" json:"reserve_gate_power,omitempty"`
+	OraclePaused     bool            `protobuf:"varint,36,opt,name=oracle_paused,json=oraclePaused,proto3" json:"oracle_paused,omitempty"`
 }
 
 func (m *GenesisState) Reset()         { *m = GenesisState{} }
@@ -70,26 +129,1179 @@ func (m *GenesisState) GetParams() Params {
 	return Params{}
 }
 
+func (m *GenesisState) GetUsedDocumentHashes() []string {
+	if m != nil {
+		return m.UsedDocumentHashes
+	}
+	return nil
+}
+
+func (m *GenesisState) GetUsedPaymentIds() []string {
+	if m != nil {
+		return m.UsedPaymentIds
+	}
+	return nil
+}
+
+func (m *GenesisState) GetUsedProofIrsTokens() []string {
+	if m != nil {
+		return m.UsedProofIrsTokens
+	}
+	return nil
+}
+
+func (m *GenesisState) GetChainStartTime() uint64 {
+	if m != nil {
+		return m.ChainStartTime
+	}
+	return 0
+}
+
+func (m *GenesisState) GetFounderVestingStart() uint64 {
+	if m != nil {
+		return m.FounderVestingStart
+	}
+	return 0
+}
+
+func (m *GenesisState) GetSavingsLocks() []*SavingsLock {
+	if m != nil {
+		return m.SavingsLocks
+	}
+	return nil
+}
+
+func (m *GenesisState) GetSavingsLocksSeq() uint64 {
+	if m != nil {
+		return m.SavingsLocksSeq
+	}
+	return 0
+}
+
+func (m *GenesisState) GetPoolPairs() []*PoolPair {
+	if m != nil {
+		return m.PoolPairs
+	}
+	return nil
+}
+
+func (m *GenesisState) GetLpPositions() []*LpPosition {
+	if m != nil {
+		return m.LpPositions
+	}
+	return nil
+}
+
+func (m *GenesisState) GetPoolLpSharesSeq() uint64 {
+	if m != nil {
+		return m.PoolLpSharesSeq
+	}
+	return 0
+}
+
+func (m *GenesisState) GetEscrowTrades() []*EscrowTrade {
+	if m != nil {
+		return m.EscrowTrades
+	}
+	return nil
+}
+
+func (m *GenesisState) GetEscrowSeq() uint64 {
+	if m != nil {
+		return m.EscrowSeq
+	}
+	return 0
+}
+
+func (m *GenesisState) GetOtcVault() OtcVault {
+	if m != nil {
+		return m.OtcVault
+	}
+	return OtcVault{}
+}
+
+func (m *GenesisState) GetBtcReserve() []*OtcRetainedAsset {
+	if m != nil {
+		return m.BtcReserve
+	}
+	return nil
+}
+
+func (m *GenesisState) GetMiningCapDailyBuckets() []*GenesisIntKV {
+	if m != nil {
+		return m.MiningCapDailyBuckets
+	}
+	return nil
+}
+
+func (m *GenesisState) GetPresalePositions() []*PreSalePosition {
+	if m != nil {
+		return m.PresalePositions
+	}
+	return nil
+}
+
+func (m *GenesisState) GetPresalePositionsSeq() uint64 {
+	if m != nil {
+		return m.PresalePositionsSeq
+	}
+	return 0
+}
+
+func (m *GenesisState) GetPresaleVestingEpoch() string {
+	if m != nil {
+		return m.PresaleVestingEpoch
+	}
+	return ""
+}
+
+func (m *GenesisState) GetUsdOracleSnapshot() UsdOracleSnapshot {
+	if m != nil {
+		return m.UsdOracleSnapshot
+	}
+	return UsdOracleSnapshot{}
+}
+
+func (m *GenesisState) GetLastFixingDay() string {
+	if m != nil {
+		return m.LastFixingDay
+	}
+	return ""
+}
+
+func (m *GenesisState) GetLastFixingSnapshot() UsdOracleSnapshot {
+	if m != nil {
+		return m.LastFixingSnapshot
+	}
+	return UsdOracleSnapshot{}
+}
+
+func (m *GenesisState) GetUsdOracleDaily() []*GenesisDaySnapshot {
+	if m != nil {
+		return m.UsdOracleDaily
+	}
+	return nil
+}
+
+func (m *GenesisState) GetNotaryPayeeAddedAt() []*GenesisStringIntKV {
+	if m != nil {
+		return m.NotaryPayeeAddedAt
+	}
+	return nil
+}
+
+func (m *GenesisState) GetNotarySpendWindowFrom() int64 {
+	if m != nil {
+		return m.NotarySpendWindowFrom
+	}
+	return 0
+}
+
+func (m *GenesisState) GetNotarySpendWindowSpent() string {
+	if m != nil {
+		return m.NotarySpendWindowSpent
+	}
+	return ""
+}
+
+func (m *GenesisState) GetLastDripEpoch() string {
+	if m != nil {
+		return m.LastDripEpoch
+	}
+	return ""
+}
+
+func (m *GenesisState) GetAtomLocks() []*AtomLock {
+	if m != nil {
+		return m.AtomLocks
+	}
+	return nil
+}
+
+func (m *GenesisState) GetReserveGateProposals() []*ReserveGateProposal {
+	if m != nil {
+		return m.ReserveGateProposals
+	}
+	return nil
+}
+
+func (m *GenesisState) GetReserveGateSeq() uint64 {
+	if m != nil {
+		return m.ReserveGateSeq
+	}
+	return 0
+}
+
+func (m *GenesisState) GetRedemptionWindow() GenesisIntKV {
+	if m != nil {
+		return m.RedemptionWindow
+	}
+	return GenesisIntKV{}
+}
+
+func (m *GenesisState) GetReserveGatePower() []*GenesisIntKV {
+	if m != nil {
+		return m.ReserveGatePower
+	}
+	return nil
+}
+
+func (m *GenesisState) GetOraclePaused() bool {
+	if m != nil {
+		return m.OraclePaused
+	}
+	return false
+}
+
+// GenesisIntKV é um par chave(string)/valor(Int) para exportar mapas cujo
+// valor é cosmossdk.io/math.Int (buckets do cap).
+type GenesisIntKV struct {
+	Key   string                `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Value cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=value,proto3,customtype=cosmossdk.io/math.Int" json:"value"`
+}
+
+func (m *GenesisIntKV) Reset()         { *m = GenesisIntKV{} }
+func (m *GenesisIntKV) String() string { return proto.CompactTextString(m) }
+func (*GenesisIntKV) ProtoMessage()    {}
+func (*GenesisIntKV) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{1}
+}
+func (m *GenesisIntKV) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *GenesisIntKV) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_GenesisIntKV.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *GenesisIntKV) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_GenesisIntKV.Merge(m, src)
+}
+func (m *GenesisIntKV) XXX_Size() int {
+	return m.Size()
+}
+func (m *GenesisIntKV) XXX_DiscardUnknown() {
+	xxx_messageInfo_GenesisIntKV.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_GenesisIntKV proto.InternalMessageInfo
+
+func (m *GenesisIntKV) GetKey() string {
+	if m != nil {
+		return m.Key
+	}
+	return ""
+}
+
+// GenesisStringIntKV é um par chave(string)/valor(int64).
+type GenesisStringIntKV struct {
+	Key   string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Value int64  `protobuf:"varint,2,opt,name=value,proto3" json:"value,omitempty"`
+}
+
+func (m *GenesisStringIntKV) Reset()         { *m = GenesisStringIntKV{} }
+func (m *GenesisStringIntKV) String() string { return proto.CompactTextString(m) }
+func (*GenesisStringIntKV) ProtoMessage()    {}
+func (*GenesisStringIntKV) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{2}
+}
+func (m *GenesisStringIntKV) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *GenesisStringIntKV) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_GenesisStringIntKV.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *GenesisStringIntKV) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_GenesisStringIntKV.Merge(m, src)
+}
+func (m *GenesisStringIntKV) XXX_Size() int {
+	return m.Size()
+}
+func (m *GenesisStringIntKV) XXX_DiscardUnknown() {
+	xxx_messageInfo_GenesisStringIntKV.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_GenesisStringIntKV proto.InternalMessageInfo
+
+func (m *GenesisStringIntKV) GetKey() string {
+	if m != nil {
+		return m.Key
+	}
+	return ""
+}
+
+func (m *GenesisStringIntKV) GetValue() int64 {
+	if m != nil {
+		return m.Value
+	}
+	return 0
+}
+
+// GenesisDaySnapshot é um dia de fixing do oráculo (chave YYYY-MM-DD).
+type GenesisDaySnapshot struct {
+	Day      string            `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	Snapshot UsdOracleSnapshot `protobuf:"bytes,2,opt,name=snapshot,proto3" json:"snapshot"`
+}
+
+func (m *GenesisDaySnapshot) Reset()         { *m = GenesisDaySnapshot{} }
+func (m *GenesisDaySnapshot) String() string { return proto.CompactTextString(m) }
+func (*GenesisDaySnapshot) ProtoMessage()    {}
+func (*GenesisDaySnapshot) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{3}
+}
+func (m *GenesisDaySnapshot) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *GenesisDaySnapshot) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_GenesisDaySnapshot.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *GenesisDaySnapshot) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_GenesisDaySnapshot.Merge(m, src)
+}
+func (m *GenesisDaySnapshot) XXX_Size() int {
+	return m.Size()
+}
+func (m *GenesisDaySnapshot) XXX_DiscardUnknown() {
+	xxx_messageInfo_GenesisDaySnapshot.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_GenesisDaySnapshot proto.InternalMessageInfo
+
+func (m *GenesisDaySnapshot) GetDay() string {
+	if m != nil {
+		return m.Day
+	}
+	return ""
+}
+
+func (m *GenesisDaySnapshot) GetSnapshot() UsdOracleSnapshot {
+	if m != nil {
+		return m.Snapshot
+	}
+	return UsdOracleSnapshot{}
+}
+
+type UsdOracleSnapshot struct {
+	ChfUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,1,opt,name=chf_usd,json=chfUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"chf_usd"`
+	EurUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=eur_usd,json=eurUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"eur_usd"`
+	GbpUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,3,opt,name=gbp_usd,json=gbpUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"gbp_usd"`
+	BlockHeight int64                       `protobuf:"varint,4,opt,name=block_height,json=blockHeight,proto3" json:"block_height,omitempty"`
+	UpdatedAt   int64                       `protobuf:"varint,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	BrlUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,6,opt,name=brl_usd,json=brlUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"brl_usd"`
+	CadUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,7,opt,name=cad_usd,json=cadUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"cad_usd"`
+	BtcUsd      cosmossdk_io_math.LegacyDec `protobuf:"bytes,8,opt,name=btc_usd,json=btcUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"btc_usd"`
+}
+
+func (m *UsdOracleSnapshot) Reset()         { *m = UsdOracleSnapshot{} }
+func (m *UsdOracleSnapshot) String() string { return proto.CompactTextString(m) }
+func (*UsdOracleSnapshot) ProtoMessage()    {}
+func (*UsdOracleSnapshot) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{4}
+}
+func (m *UsdOracleSnapshot) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *UsdOracleSnapshot) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_UsdOracleSnapshot.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *UsdOracleSnapshot) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_UsdOracleSnapshot.Merge(m, src)
+}
+func (m *UsdOracleSnapshot) XXX_Size() int {
+	return m.Size()
+}
+func (m *UsdOracleSnapshot) XXX_DiscardUnknown() {
+	xxx_messageInfo_UsdOracleSnapshot.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_UsdOracleSnapshot proto.InternalMessageInfo
+
+func (m *UsdOracleSnapshot) GetBlockHeight() int64 {
+	if m != nil {
+		return m.BlockHeight
+	}
+	return 0
+}
+
+func (m *UsdOracleSnapshot) GetUpdatedAt() int64 {
+	if m != nil {
+		return m.UpdatedAt
+	}
+	return 0
+}
+
+type SavingsLock struct {
+	Id                      uint64                `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Depositor               string                `protobuf:"bytes,2,opt,name=depositor,proto3" json:"depositor,omitempty"`
+	Amount                  cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=amount,proto3,customtype=cosmossdk.io/math.Int" json:"amount"`
+	TrancheDays             uint32                `protobuf:"varint,4,opt,name=tranche_days,json=trancheDays,proto3" json:"tranche_days,omitempty"`
+	StartHeight             int64                 `protobuf:"varint,5,opt,name=start_height,json=startHeight,proto3" json:"start_height,omitempty"`
+	StartTime               int64                 `protobuf:"varint,6,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	UnlockHeight            int64                 `protobuf:"varint,7,opt,name=unlock_height,json=unlockHeight,proto3" json:"unlock_height,omitempty"`
+	YieldAccumulated        cosmossdk_io_math.Int `protobuf:"bytes,8,opt,name=yield_accumulated,json=yieldAccumulated,proto3,customtype=cosmossdk.io/math.Int" json:"yield_accumulated"`
+	StakingYieldAccumulated cosmossdk_io_math.Int `protobuf:"bytes,9,opt,name=staking_yield_accumulated,json=stakingYieldAccumulated,proto3,customtype=cosmossdk.io/math.Int" json:"staking_yield_accumulated"`
+	AtomYieldAccumulated    cosmossdk_io_math.Int `protobuf:"bytes,10,opt,name=atom_yield_accumulated,json=atomYieldAccumulated,proto3,customtype=cosmossdk.io/math.Int" json:"atom_yield_accumulated"`
+}
+
+func (m *SavingsLock) Reset()         { *m = SavingsLock{} }
+func (m *SavingsLock) String() string { return proto.CompactTextString(m) }
+func (*SavingsLock) ProtoMessage()    {}
+func (*SavingsLock) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{5}
+}
+func (m *SavingsLock) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *SavingsLock) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_SavingsLock.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *SavingsLock) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_SavingsLock.Merge(m, src)
+}
+func (m *SavingsLock) XXX_Size() int {
+	return m.Size()
+}
+func (m *SavingsLock) XXX_DiscardUnknown() {
+	xxx_messageInfo_SavingsLock.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_SavingsLock proto.InternalMessageInfo
+
+func (m *SavingsLock) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+func (m *SavingsLock) GetDepositor() string {
+	if m != nil {
+		return m.Depositor
+	}
+	return ""
+}
+
+func (m *SavingsLock) GetTrancheDays() uint32 {
+	if m != nil {
+		return m.TrancheDays
+	}
+	return 0
+}
+
+func (m *SavingsLock) GetStartHeight() int64 {
+	if m != nil {
+		return m.StartHeight
+	}
+	return 0
+}
+
+func (m *SavingsLock) GetStartTime() int64 {
+	if m != nil {
+		return m.StartTime
+	}
+	return 0
+}
+
+func (m *SavingsLock) GetUnlockHeight() int64 {
+	if m != nil {
+		return m.UnlockHeight
+	}
+	return 0
+}
+
+type PoolPair struct {
+	Asset         string                `protobuf:"bytes,1,opt,name=asset,proto3" json:"asset,omitempty"`
+	LugReserve    cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=lug_reserve,json=lugReserve,proto3,customtype=cosmossdk.io/math.Int" json:"lug_reserve"`
+	AssetReserve  cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=asset_reserve,json=assetReserve,proto3,customtype=cosmossdk.io/math.Int" json:"asset_reserve"`
+	TotalLpShares cosmossdk_io_math.Int `protobuf:"bytes,4,opt,name=total_lp_shares,json=totalLpShares,proto3,customtype=cosmossdk.io/math.Int" json:"total_lp_shares"`
+}
+
+func (m *PoolPair) Reset()         { *m = PoolPair{} }
+func (m *PoolPair) String() string { return proto.CompactTextString(m) }
+func (*PoolPair) ProtoMessage()    {}
+func (*PoolPair) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{6}
+}
+func (m *PoolPair) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *PoolPair) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_PoolPair.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *PoolPair) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_PoolPair.Merge(m, src)
+}
+func (m *PoolPair) XXX_Size() int {
+	return m.Size()
+}
+func (m *PoolPair) XXX_DiscardUnknown() {
+	xxx_messageInfo_PoolPair.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_PoolPair proto.InternalMessageInfo
+
+func (m *PoolPair) GetAsset() string {
+	if m != nil {
+		return m.Asset
+	}
+	return ""
+}
+
+type LpPosition struct {
+	Depositor string                `protobuf:"bytes,1,opt,name=depositor,proto3" json:"depositor,omitempty"`
+	Asset     string                `protobuf:"bytes,2,opt,name=asset,proto3" json:"asset,omitempty"`
+	Shares    cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=shares,proto3,customtype=cosmossdk.io/math.Int" json:"shares"`
+}
+
+func (m *LpPosition) Reset()         { *m = LpPosition{} }
+func (m *LpPosition) String() string { return proto.CompactTextString(m) }
+func (*LpPosition) ProtoMessage()    {}
+func (*LpPosition) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{7}
+}
+func (m *LpPosition) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *LpPosition) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_LpPosition.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *LpPosition) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_LpPosition.Merge(m, src)
+}
+func (m *LpPosition) XXX_Size() int {
+	return m.Size()
+}
+func (m *LpPosition) XXX_DiscardUnknown() {
+	xxx_messageInfo_LpPosition.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_LpPosition proto.InternalMessageInfo
+
+func (m *LpPosition) GetDepositor() string {
+	if m != nil {
+		return m.Depositor
+	}
+	return ""
+}
+
+func (m *LpPosition) GetAsset() string {
+	if m != nil {
+		return m.Asset
+	}
+	return ""
+}
+
+type EscrowTrade struct {
+	Id          uint64                `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Seller      string                `protobuf:"bytes,2,opt,name=seller,proto3" json:"seller,omitempty"`
+	Buyer       string                `protobuf:"bytes,3,opt,name=buyer,proto3" json:"buyer,omitempty"`
+	AmountLug   cosmossdk_io_math.Int `protobuf:"bytes,4,opt,name=amount_lug,json=amountLug,proto3,customtype=cosmossdk.io/math.Int" json:"amount_lug"`
+	Asset       string                `protobuf:"bytes,5,opt,name=asset,proto3" json:"asset,omitempty"`
+	AmountAsset cosmossdk_io_math.Int `protobuf:"bytes,6,opt,name=amount_asset,json=amountAsset,proto3,customtype=cosmossdk.io/math.Int" json:"amount_asset"`
+	Status      EscrowStatus          `protobuf:"varint,7,opt,name=status,proto3,enum=luggom.luggom.v1.EscrowStatus" json:"status,omitempty"`
+	CreatedAt   int64                 `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExpiresAt   int64                 `protobuf:"varint,9,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+}
+
+func (m *EscrowTrade) Reset()         { *m = EscrowTrade{} }
+func (m *EscrowTrade) String() string { return proto.CompactTextString(m) }
+func (*EscrowTrade) ProtoMessage()    {}
+func (*EscrowTrade) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{8}
+}
+func (m *EscrowTrade) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *EscrowTrade) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_EscrowTrade.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *EscrowTrade) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_EscrowTrade.Merge(m, src)
+}
+func (m *EscrowTrade) XXX_Size() int {
+	return m.Size()
+}
+func (m *EscrowTrade) XXX_DiscardUnknown() {
+	xxx_messageInfo_EscrowTrade.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_EscrowTrade proto.InternalMessageInfo
+
+func (m *EscrowTrade) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+func (m *EscrowTrade) GetSeller() string {
+	if m != nil {
+		return m.Seller
+	}
+	return ""
+}
+
+func (m *EscrowTrade) GetBuyer() string {
+	if m != nil {
+		return m.Buyer
+	}
+	return ""
+}
+
+func (m *EscrowTrade) GetAsset() string {
+	if m != nil {
+		return m.Asset
+	}
+	return ""
+}
+
+func (m *EscrowTrade) GetStatus() EscrowStatus {
+	if m != nil {
+		return m.Status
+	}
+	return EscrowStatus_ESCROW_STATUS_UNSPECIFIED
+}
+
+func (m *EscrowTrade) GetCreatedAt() int64 {
+	if m != nil {
+		return m.CreatedAt
+	}
+	return 0
+}
+
+func (m *EscrowTrade) GetExpiresAt() int64 {
+	if m != nil {
+		return m.ExpiresAt
+	}
+	return 0
+}
+
+type OtcRetainedAsset struct {
+	Denom  string                `protobuf:"bytes,1,opt,name=denom,proto3" json:"denom,omitempty"`
+	Amount cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=amount,proto3,customtype=cosmossdk.io/math.Int" json:"amount"`
+}
+
+func (m *OtcRetainedAsset) Reset()         { *m = OtcRetainedAsset{} }
+func (m *OtcRetainedAsset) String() string { return proto.CompactTextString(m) }
+func (*OtcRetainedAsset) ProtoMessage()    {}
+func (*OtcRetainedAsset) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{9}
+}
+func (m *OtcRetainedAsset) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *OtcRetainedAsset) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_OtcRetainedAsset.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *OtcRetainedAsset) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_OtcRetainedAsset.Merge(m, src)
+}
+func (m *OtcRetainedAsset) XXX_Size() int {
+	return m.Size()
+}
+func (m *OtcRetainedAsset) XXX_DiscardUnknown() {
+	xxx_messageInfo_OtcRetainedAsset.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_OtcRetainedAsset proto.InternalMessageInfo
+
+func (m *OtcRetainedAsset) GetDenom() string {
+	if m != nil {
+		return m.Denom
+	}
+	return ""
+}
+
+type OtcVault struct {
+	AccumulatedLug cosmossdk_io_math.Int `protobuf:"bytes,1,opt,name=accumulated_lug,json=accumulatedLug,proto3,customtype=cosmossdk.io/math.Int" json:"accumulated_lug"`
+	RetainedAssets []*OtcRetainedAsset   `protobuf:"bytes,2,rep,name=retained_assets,json=retainedAssets,proto3" json:"retained_assets,omitempty"`
+}
+
+func (m *OtcVault) Reset()         { *m = OtcVault{} }
+func (m *OtcVault) String() string { return proto.CompactTextString(m) }
+func (*OtcVault) ProtoMessage()    {}
+func (*OtcVault) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{10}
+}
+func (m *OtcVault) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *OtcVault) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_OtcVault.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *OtcVault) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_OtcVault.Merge(m, src)
+}
+func (m *OtcVault) XXX_Size() int {
+	return m.Size()
+}
+func (m *OtcVault) XXX_DiscardUnknown() {
+	xxx_messageInfo_OtcVault.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_OtcVault proto.InternalMessageInfo
+
+func (m *OtcVault) GetRetainedAssets() []*OtcRetainedAsset {
+	if m != nil {
+		return m.RetainedAssets
+	}
+	return nil
+}
+
+type PreSalePosition struct {
+	Buyer       string                `protobuf:"bytes,1,opt,name=buyer,proto3" json:"buyer,omitempty"`
+	TotalLug    cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=total_lug,json=totalLug,proto3,customtype=cosmossdk.io/math.Int" json:"total_lug"`
+	ReleasedLug cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=released_lug,json=releasedLug,proto3,customtype=cosmossdk.io/math.Int" json:"released_lug"`
+	StartTime   int64                 `protobuf:"varint,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	EndTime     int64                 `protobuf:"varint,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+}
+
+func (m *PreSalePosition) Reset()         { *m = PreSalePosition{} }
+func (m *PreSalePosition) String() string { return proto.CompactTextString(m) }
+func (*PreSalePosition) ProtoMessage()    {}
+func (*PreSalePosition) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{11}
+}
+func (m *PreSalePosition) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *PreSalePosition) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_PreSalePosition.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *PreSalePosition) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_PreSalePosition.Merge(m, src)
+}
+func (m *PreSalePosition) XXX_Size() int {
+	return m.Size()
+}
+func (m *PreSalePosition) XXX_DiscardUnknown() {
+	xxx_messageInfo_PreSalePosition.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_PreSalePosition proto.InternalMessageInfo
+
+func (m *PreSalePosition) GetBuyer() string {
+	if m != nil {
+		return m.Buyer
+	}
+	return ""
+}
+
+func (m *PreSalePosition) GetStartTime() int64 {
+	if m != nil {
+		return m.StartTime
+	}
+	return 0
+}
+
+func (m *PreSalePosition) GetEndTime() int64 {
+	if m != nil {
+		return m.EndTime
+	}
+	return 0
+}
+
+type AtomLock struct {
+	Depositor   string                `protobuf:"bytes,1,opt,name=depositor,proto3" json:"depositor,omitempty"`
+	Denom       string                `protobuf:"bytes,2,opt,name=denom,proto3" json:"denom,omitempty"`
+	Amount      cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=amount,proto3,customtype=cosmossdk.io/math.Int" json:"amount"`
+	StartHeight int64                 `protobuf:"varint,4,opt,name=start_height,json=startHeight,proto3" json:"start_height,omitempty"`
+	MinAtLock   cosmossdk_io_math.Int `protobuf:"bytes,5,opt,name=min_at_lock,json=minAtLock,proto3,customtype=cosmossdk.io/math.Int" json:"min_at_lock"`
+}
+
+func (m *AtomLock) Reset()         { *m = AtomLock{} }
+func (m *AtomLock) String() string { return proto.CompactTextString(m) }
+func (*AtomLock) ProtoMessage()    {}
+func (*AtomLock) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{12}
+}
+func (m *AtomLock) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *AtomLock) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_AtomLock.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *AtomLock) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_AtomLock.Merge(m, src)
+}
+func (m *AtomLock) XXX_Size() int {
+	return m.Size()
+}
+func (m *AtomLock) XXX_DiscardUnknown() {
+	xxx_messageInfo_AtomLock.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_AtomLock proto.InternalMessageInfo
+
+func (m *AtomLock) GetDepositor() string {
+	if m != nil {
+		return m.Depositor
+	}
+	return ""
+}
+
+func (m *AtomLock) GetDenom() string {
+	if m != nil {
+		return m.Denom
+	}
+	return ""
+}
+
+func (m *AtomLock) GetStartHeight() int64 {
+	if m != nil {
+		return m.StartHeight
+	}
+	return 0
+}
+
+// ReserveGateProposal é uma proposta do gate de reserva BTC (0A):
+// estado PENDING → EXECUTED/CANCELLED. O destino é um código
+// ("custody"|"buyback"|"emergency") resolvido para os endereços hardcoded
+// dos params; nunca um EOA livre.
+type ReserveGateProposal struct {
+	Id              uint64                `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	DestinationCode string                `protobuf:"bytes,2,opt,name=destination_code,json=destinationCode,proto3" json:"destination_code,omitempty"`
+	AmountBtc       cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=amount_btc,json=amountBtc,proto3,customtype=cosmossdk.io/math.Int" json:"amount_btc"`
+	BtcDenom        string                `protobuf:"bytes,4,opt,name=btc_denom,json=btcDenom,proto3" json:"btc_denom,omitempty"`
+	LugBurnAmount   cosmossdk_io_math.Int `protobuf:"bytes,5,opt,name=lug_burn_amount,json=lugBurnAmount,proto3,customtype=cosmossdk.io/math.Int" json:"lug_burn_amount"`
+	// status: "pending" | "executed" | "cancelled"
+	Status string `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	// created_at / execute_after em unix seconds (timelock de 14 dias).
+	CreatedAt    int64 `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExecuteAfter int64 `protobuf:"varint,8,opt,name=execute_after,json=executeAfter,proto3" json:"execute_after,omitempty"`
+	// yes_power / total_power no momento da execução (auditoria da votação 75%).
+	YesPower   cosmossdk_io_math.Int `protobuf:"bytes,9,opt,name=yes_power,json=yesPower,proto3,customtype=cosmossdk.io/math.Int" json:"yes_power"`
+	TotalPower cosmossdk_io_math.Int `protobuf:"bytes,10,opt,name=total_power,json=totalPower,proto3,customtype=cosmossdk.io/math.Int" json:"total_power"`
+}
+
+func (m *ReserveGateProposal) Reset()         { *m = ReserveGateProposal{} }
+func (m *ReserveGateProposal) String() string { return proto.CompactTextString(m) }
+func (*ReserveGateProposal) ProtoMessage()    {}
+func (*ReserveGateProposal) Descriptor() ([]byte, []int) {
+	return fileDescriptor_bebc11c83d5e5103, []int{13}
+}
+func (m *ReserveGateProposal) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *ReserveGateProposal) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_ReserveGateProposal.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *ReserveGateProposal) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_ReserveGateProposal.Merge(m, src)
+}
+func (m *ReserveGateProposal) XXX_Size() int {
+	return m.Size()
+}
+func (m *ReserveGateProposal) XXX_DiscardUnknown() {
+	xxx_messageInfo_ReserveGateProposal.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_ReserveGateProposal proto.InternalMessageInfo
+
+func (m *ReserveGateProposal) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+func (m *ReserveGateProposal) GetDestinationCode() string {
+	if m != nil {
+		return m.DestinationCode
+	}
+	return ""
+}
+
+func (m *ReserveGateProposal) GetBtcDenom() string {
+	if m != nil {
+		return m.BtcDenom
+	}
+	return ""
+}
+
+func (m *ReserveGateProposal) GetStatus() string {
+	if m != nil {
+		return m.Status
+	}
+	return ""
+}
+
+func (m *ReserveGateProposal) GetCreatedAt() int64 {
+	if m != nil {
+		return m.CreatedAt
+	}
+	return 0
+}
+
+func (m *ReserveGateProposal) GetExecuteAfter() int64 {
+	if m != nil {
+		return m.ExecuteAfter
+	}
+	return 0
+}
+
 func init() {
 	proto.RegisterType((*GenesisState)(nil), "luggom.luggom.v1.GenesisState")
+	proto.RegisterType((*GenesisIntKV)(nil), "luggom.luggom.v1.GenesisIntKV")
+	proto.RegisterType((*GenesisStringIntKV)(nil), "luggom.luggom.v1.GenesisStringIntKV")
+	proto.RegisterType((*GenesisDaySnapshot)(nil), "luggom.luggom.v1.GenesisDaySnapshot")
+	proto.RegisterType((*UsdOracleSnapshot)(nil), "luggom.luggom.v1.UsdOracleSnapshot")
+	proto.RegisterType((*SavingsLock)(nil), "luggom.luggom.v1.SavingsLock")
+	proto.RegisterType((*PoolPair)(nil), "luggom.luggom.v1.PoolPair")
+	proto.RegisterType((*LpPosition)(nil), "luggom.luggom.v1.LpPosition")
+	proto.RegisterType((*EscrowTrade)(nil), "luggom.luggom.v1.EscrowTrade")
+	proto.RegisterType((*OtcRetainedAsset)(nil), "luggom.luggom.v1.OtcRetainedAsset")
+	proto.RegisterType((*OtcVault)(nil), "luggom.luggom.v1.OtcVault")
+	proto.RegisterType((*PreSalePosition)(nil), "luggom.luggom.v1.PreSalePosition")
+	proto.RegisterType((*AtomLock)(nil), "luggom.luggom.v1.AtomLock")
+	proto.RegisterType((*ReserveGateProposal)(nil), "luggom.luggom.v1.ReserveGateProposal")
 }
 
 func init() { proto.RegisterFile("luggom/luggom/v1/genesis.proto", fileDescriptor_bebc11c83d5e5103) }
 
 var fileDescriptor_bebc11c83d5e5103 = []byte{
-	// 186 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xe2, 0x92, 0xcb, 0x29, 0x4d, 0x4f,
-	0xcf, 0xcf, 0xd5, 0x87, 0x52, 0x65, 0x86, 0xfa, 0xe9, 0xa9, 0x79, 0xa9, 0xc5, 0x99, 0xc5, 0x7a,
-	0x05, 0x45, 0xf9, 0x25, 0xf9, 0x42, 0x02, 0x10, 0x09, 0x3d, 0x28, 0x55, 0x66, 0x28, 0x25, 0x98,
-	0x98, 0x9b, 0x99, 0x97, 0xaf, 0x0f, 0x26, 0x21, 0x8a, 0xa4, 0x44, 0xd2, 0xf3, 0xd3, 0xf3, 0xc1,
-	0x4c, 0x7d, 0x10, 0x0b, 0x2a, 0x2a, 0x8b, 0x61, 0x74, 0x41, 0x62, 0x51, 0x62, 0x2e, 0xd4, 0x64,
-	0x25, 0x6f, 0x2e, 0x1e, 0x77, 0x88, 0x55, 0xc1, 0x25, 0x89, 0x25, 0xa9, 0x42, 0xd6, 0x5c, 0x6c,
-	0x10, 0x79, 0x09, 0x46, 0x05, 0x46, 0x0d, 0x6e, 0x23, 0x09, 0x3d, 0x74, 0xab, 0xf5, 0x02, 0xc0,
-	0xf2, 0x4e, 0x9c, 0x27, 0xee, 0xc9, 0x33, 0xac, 0x78, 0xbe, 0x41, 0x8b, 0x31, 0x08, 0xaa, 0xc5,
-	0x49, 0xff, 0xc4, 0x23, 0x39, 0xc6, 0x0b, 0x8f, 0xe4, 0x18, 0x1f, 0x3c, 0x92, 0x63, 0x9c, 0xf0,
-	0x58, 0x8e, 0xe1, 0xc2, 0x63, 0x39, 0x86, 0x1b, 0x8f, 0xe5, 0x18, 0xa2, 0x44, 0xa1, 0xd6, 0x57,
-	0xc0, 0xdc, 0x51, 0x52, 0x59, 0x90, 0x5a, 0x9c, 0xc4, 0x06, 0x76, 0x84, 0x31, 0x20, 0x00, 0x00,
-	0xff, 0xff, 0x82, 0x06, 0x83, 0xfc, 0x00, 0x01, 0x00, 0x00,
+	// 2016 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x94, 0x58, 0x4f, 0x73, 0x1b, 0xb7,
+	0x15, 0x37, 0x49, 0x99, 0x22, 0x1f, 0x49, 0x51, 0x82, 0x25, 0x65, 0x2d, 0x5b, 0xb2, 0x4c, 0xa5,
+	0x1d, 0x35, 0x9d, 0x91, 0x6a, 0x67, 0xd2, 0x4e, 0x5a, 0x27, 0x2d, 0x69, 0xc9, 0xb1, 0x13, 0x4d,
+	0xac, 0x2e, 0xfd, 0x67, 0xdc, 0x1c, 0x76, 0xc0, 0x05, 0xb4, 0xdc, 0xd1, 0xee, 0x62, 0x03, 0x60,
+	0x25, 0xf1, 0x5b, 0xf4, 0x1b, 0xf4, 0xda, 0x63, 0x3f, 0x46, 0xda, 0x53, 0x6e, 0xe9, 0x74, 0xa6,
+	0x69, 0xc7, 0x3e, 0xf4, 0xd0, 0x2f, 0xd0, 0x63, 0x07, 0x7f, 0x48, 0xae, 0x48, 0x7a, 0x44, 0x5d,
+	0xa4, 0xc5, 0xc3, 0xfb, 0xfd, 0x00, 0xbc, 0x7f, 0x78, 0x20, 0x6c, 0x45, 0x59, 0x10, 0xb0, 0x78,
+	0xdf, 0xfe, 0x3b, 0x7b, 0xb0, 0x1f, 0xd0, 0x84, 0x8a, 0x50, 0xec, 0xa5, 0x9c, 0x49, 0x86, 0x96,
+	0xcd, 0xc4, 0x9e, 0xfd, 0x77, 0xf6, 0x60, 0x63, 0x05, 0xc7, 0x61, 0xc2, 0xf6, 0xf5, 0x5f, 0xa3,
+	0xb4, 0xb1, 0x1a, 0xb0, 0x80, 0xe9, 0xcf, 0x7d, 0xf5, 0x65, 0xa5, 0x9b, 0x53, 0xd4, 0x29, 0xe6,
+	0x38, 0xb6, 0xcc, 0x1b, 0xb7, 0xa7, 0xa6, 0xe5, 0x85, 0x99, 0x6a, 0xfd, 0x73, 0x05, 0xea, 0x5f,
+	0x98, 0x6d, 0x74, 0x25, 0x96, 0x14, 0xfd, 0x06, 0xca, 0x06, 0xeb, 0x14, 0xb6, 0x0b, 0xbb, 0xb5,
+	0x87, 0xce, 0xde, 0xe4, 0xb6, 0xf6, 0x8e, 0xf5, 0x7c, 0xa7, 0xfa, 0xdd, 0x8f, 0xf7, 0x6e, 0xfc,
+	0xf9, 0x3f, 0x7f, 0xf9, 0xa8, 0xe0, 0x5a, 0x08, 0xfa, 0x05, 0xac, 0x66, 0x82, 0x12, 0x8f, 0x30,
+	0x3f, 0x8b, 0x69, 0x22, 0xbd, 0x3e, 0x16, 0x7d, 0x2a, 0x9c, 0xe2, 0x76, 0x69, 0xb7, 0xea, 0x22,
+	0x35, 0x77, 0x60, 0xa7, 0x9e, 0xea, 0x19, 0xb4, 0x0b, 0xcb, 0x1a, 0x91, 0xe2, 0x81, 0x06, 0x84,
+	0x44, 0x38, 0x25, 0xad, 0xbd, 0xa4, 0xe4, 0xc7, 0x46, 0xfc, 0x8c, 0x08, 0xf4, 0x00, 0xd6, 0x8c,
+	0x26, 0x67, 0xec, 0xc4, 0x0b, 0xb9, 0xf0, 0x24, 0x3b, 0xa5, 0x89, 0x70, 0x16, 0xc6, 0xe4, 0xc7,
+	0x6a, 0xee, 0x19, 0x17, 0x2f, 0xf4, 0x8c, 0x22, 0xf7, 0xfb, 0x38, 0x4c, 0x3c, 0x21, 0x31, 0x97,
+	0x9e, 0x0c, 0x63, 0xea, 0xdc, 0xdc, 0x2e, 0xec, 0x2e, 0xb8, 0x4b, 0x5a, 0xde, 0x55, 0xe2, 0x17,
+	0x61, 0x4c, 0xd1, 0x43, 0x58, 0x3b, 0x61, 0x59, 0x42, 0x28, 0xf7, 0xce, 0xa8, 0x90, 0x61, 0x12,
+	0x18, 0x8c, 0x53, 0xd6, 0xea, 0xb7, 0xec, 0xe4, 0x2b, 0x33, 0xa7, 0x71, 0xa8, 0x03, 0x0d, 0x81,
+	0xcf, 0xc2, 0x24, 0x10, 0x5e, 0xc4, 0xfc, 0x53, 0xe1, 0x2c, 0x6e, 0x97, 0x76, 0x6b, 0x0f, 0x37,
+	0xa7, 0x0d, 0xd6, 0x35, 0x6a, 0x47, 0xcc, 0x3f, 0x75, 0xeb, 0x62, 0x3c, 0x10, 0xe8, 0x23, 0x58,
+	0xb9, 0xc4, 0xe1, 0x09, 0xfa, 0xad, 0x53, 0xd1, 0x6b, 0x36, 0xf3, 0x8a, 0x5d, 0xfa, 0x2d, 0xfa,
+	0x14, 0x20, 0x65, 0x2c, 0xf2, 0x52, 0x1c, 0x72, 0xe1, 0x54, 0xf5, 0x62, 0x1b, 0x33, 0xbc, 0xc3,
+	0x58, 0x74, 0x8c, 0x43, 0xee, 0x56, 0x53, 0xfb, 0x25, 0xd0, 0x6f, 0xa1, 0x1e, 0xa5, 0x5e, 0xca,
+	0x44, 0x28, 0x43, 0x96, 0x08, 0x07, 0x34, 0xf8, 0xee, 0x34, 0xf8, 0x28, 0x3d, 0xb6, 0x4a, 0x6e,
+	0x2d, 0x1a, 0x7d, 0x0b, 0xf4, 0x73, 0x40, 0x7a, 0xed, 0x28, 0xf5, 0x44, 0x1f, 0x73, 0x6a, 0x36,
+	0x5a, 0x33, 0x1b, 0x55, 0x33, 0x47, 0x69, 0x57, 0xcb, 0xd5, 0x46, 0x3b, 0xd0, 0xa0, 0xc2, 0xe7,
+	0xec, 0xdc, 0x93, 0x1c, 0x13, 0x2a, 0x9c, 0xfa, 0xfb, 0x0c, 0x73, 0xa8, 0xd5, 0x5e, 0x28, 0x2d,
+	0xb7, 0x4e, 0xc7, 0x03, 0x81, 0x36, 0x01, 0x2c, 0x87, 0x5a, 0xa8, 0xa1, 0x17, 0xaa, 0x1a, 0x89,
+	0x5a, 0xe2, 0x33, 0xa8, 0x32, 0xe9, 0x7b, 0x67, 0x38, 0x8b, 0xa4, 0xb3, 0xa4, 0x03, 0x75, 0x86,
+	0x29, 0x9e, 0x4b, 0xff, 0x95, 0xd2, 0xe8, 0x2c, 0xa8, 0x50, 0x75, 0x2b, 0xcc, 0x8e, 0xd1, 0x63,
+	0xa8, 0xf5, 0xa4, 0xef, 0x71, 0x2a, 0x28, 0x3f, 0xa3, 0x4e, 0x53, 0xef, 0xaf, 0x35, 0x93, 0xc0,
+	0xa5, 0x12, 0x87, 0x09, 0x25, 0x6d, 0x21, 0xa8, 0x74, 0xa1, 0xa7, 0x24, 0x1a, 0x85, 0x5e, 0x83,
+	0x13, 0x87, 0x89, 0x0a, 0x15, 0x1f, 0xa7, 0x1e, 0xc1, 0x61, 0x34, 0xf0, 0x7a, 0x99, 0x7f, 0x4a,
+	0xa5, 0x70, 0x96, 0x35, 0xe3, 0xd6, 0x34, 0xa3, 0xcd, 0xb5, 0x67, 0x89, 0xfc, 0xea, 0x95, 0xbb,
+	0x66, 0xf0, 0x8f, 0x71, 0x7a, 0xa0, 0xd0, 0x1d, 0x03, 0x46, 0x5f, 0xc3, 0x4a, 0xca, 0xa9, 0xc0,
+	0x11, 0xcd, 0xb9, 0x6c, 0x45, 0x33, 0xde, 0x9f, 0xe1, 0x6f, 0x4e, 0xbb, 0x38, 0xa2, 0x23, 0xbf,
+	0x2d, 0x5b, 0xec, 0xd8, 0x79, 0x0f, 0x61, 0x6d, 0x8a, 0x4f, 0x9b, 0x15, 0x99, 0xe0, 0x9e, 0x04,
+	0x28, 0x03, 0x7f, 0x39, 0xde, 0x83, 0xcf, 0xe2, 0x38, 0x94, 0x92, 0x12, 0xe7, 0xd6, 0x76, 0x61,
+	0xb7, 0xda, 0xd9, 0x54, 0xc6, 0xfc, 0xc7, 0x8f, 0xf7, 0xd6, 0x7c, 0x26, 0x62, 0x26, 0x04, 0x39,
+	0xdd, 0x0b, 0xd9, 0x7e, 0x8c, 0x65, 0x7f, 0xef, 0x59, 0x22, 0x47, 0xeb, 0x3f, 0x1e, 0xc2, 0xd0,
+	0x53, 0x18, 0xca, 0x3c, 0x4e, 0x23, 0x8a, 0x05, 0x25, 0xce, 0xea, 0x3c, 0x54, 0x4d, 0x0b, 0x73,
+	0x2d, 0x2a, 0x7f, 0x92, 0x61, 0x9a, 0xd2, 0x94, 0xf9, 0x7d, 0x67, 0x4d, 0xd1, 0x8d, 0x4e, 0x62,
+	0xd3, 0xf4, 0x50, 0x4d, 0xa1, 0x37, 0x70, 0x2b, 0x13, 0xc4, 0x63, 0x1c, 0xfb, 0x11, 0xf5, 0x44,
+	0x82, 0x53, 0xd1, 0x67, 0xd2, 0x59, 0xd7, 0x41, 0xb3, 0x33, 0x6d, 0xcf, 0x97, 0x82, 0x3c, 0xd7,
+	0xba, 0x5d, 0xab, 0x6a, 0xa3, 0x67, 0x25, 0x9b, 0x9c, 0x40, 0x3f, 0x85, 0x66, 0x84, 0x85, 0xf4,
+	0x4e, 0xc2, 0x0b, 0xb5, 0x15, 0x82, 0x07, 0xce, 0x07, 0x7a, 0x23, 0x0d, 0x25, 0x7e, 0xa2, 0xa5,
+	0x07, 0x78, 0x80, 0xbe, 0x81, 0xd5, 0xbc, 0xde, 0x68, 0x0f, 0xce, 0x75, 0xf7, 0x80, 0xc6, 0xbc,
+	0xa3, 0x4d, 0x7c, 0xad, 0x2a, 0xe8, 0xe8, 0x7c, 0x3a, 0x0c, 0x9d, 0xdb, 0x3a, 0x58, 0x3e, 0x7c,
+	0x6f, 0xf8, 0x1d, 0xe0, 0xc1, 0x10, 0xaf, 0xea, 0xac, 0x5d, 0x4c, 0x07, 0x21, 0x7a, 0x0d, 0x6b,
+	0x09, 0x93, 0x98, 0x0f, 0x54, 0x4d, 0xa6, 0xd4, 0xc3, 0x84, 0x50, 0xe2, 0x61, 0xe9, 0x6c, 0x5c,
+	0x41, 0xda, 0x95, 0x3c, 0x4c, 0x02, 0x13, 0xd9, 0xc8, 0x50, 0x1c, 0x2b, 0x86, 0xb6, 0x22, 0x68,
+	0x4b, 0xf4, 0x2b, 0x70, 0x2c, 0xb1, 0x48, 0x69, 0x42, 0xbc, 0xf3, 0x30, 0x21, 0xec, 0xdc, 0x3b,
+	0xe1, 0x2c, 0x76, 0xee, 0x6c, 0x17, 0x76, 0x4b, 0xae, 0x5d, 0xb8, 0xab, 0xa6, 0x5f, 0xeb, 0xd9,
+	0x27, 0x9c, 0xc5, 0xe8, 0x53, 0xb8, 0x3d, 0x0b, 0xa8, 0x06, 0xd2, 0xb9, 0xab, 0x0d, 0xbe, 0x3e,
+	0x85, 0x54, 0x9f, 0x63, 0x0f, 0x11, 0x1e, 0xa6, 0x36, 0x54, 0x36, 0xc7, 0x1e, 0x3a, 0xe0, 0x61,
+	0x6a, 0x82, 0xe4, 0x39, 0xac, 0x4e, 0xd6, 0xff, 0x3e, 0x8d, 0x88, 0xb3, 0x35, 0x4f, 0x98, 0xa2,
+	0xcb, 0xb7, 0xc3, 0x53, 0x1a, 0x11, 0x55, 0xac, 0xb1, 0x64, 0xb1, 0xbd, 0x19, 0xee, 0xbd, 0xaf,
+	0x58, 0xb7, 0x25, 0x8b, 0xf5, 0xb5, 0x50, 0xc5, 0xf6, 0x4b, 0xa0, 0x6f, 0x60, 0xdd, 0x16, 0x26,
+	0x2f, 0xc0, 0x92, 0xaa, 0x0b, 0x2f, 0x65, 0x02, 0x47, 0xc2, 0xd9, 0xd6, 0x34, 0x3f, 0x99, 0xa6,
+	0xb1, 0x25, 0xe9, 0x0b, 0x2c, 0xe9, 0xb1, 0xd5, 0x76, 0x57, 0xf9, 0xb4, 0x50, 0x5f, 0x89, 0x97,
+	0xc8, 0x55, 0x19, 0xb8, 0x6f, 0xae, 0xc4, 0x9c, 0xbe, 0xaa, 0x00, 0xbf, 0x87, 0x15, 0x4e, 0x09,
+	0x8d, 0x53, 0x55, 0x13, 0xac, 0xcd, 0x9d, 0x96, 0x8e, 0xd8, 0x2b, 0xea, 0x9a, 0x0d, 0xd6, 0xe5,
+	0x31, 0xdc, 0xb8, 0x04, 0x1d, 0x01, 0xba, 0x7c, 0x32, 0x76, 0x4e, 0xb9, 0xb3, 0x33, 0x57, 0xad,
+	0x5c, 0xce, 0x1f, 0x47, 0xe1, 0xd0, 0x0e, 0x34, 0x6c, 0xd0, 0xa7, 0x58, 0x5d, 0xfe, 0xce, 0x87,
+	0xdb, 0x85, 0xdd, 0x8a, 0x5b, 0x37, 0xc2, 0x63, 0x2d, 0x6b, 0xbd, 0x1c, 0xb5, 0x37, 0x9a, 0x06,
+	0x2d, 0x43, 0xe9, 0x94, 0x0e, 0x74, 0x6f, 0x53, 0x75, 0xd5, 0x27, 0xfa, 0x18, 0x6e, 0x9e, 0xe1,
+	0x28, 0xa3, 0x4e, 0x71, 0x1e, 0x5f, 0x1b, 0xdd, 0xd6, 0x23, 0x40, 0xd3, 0x51, 0x3f, 0x83, 0x7c,
+	0x35, 0x4f, 0x5e, 0x1a, 0xa2, 0xe3, 0x11, 0x3a, 0x97, 0x88, 0x0a, 0xad, 0x2a, 0x88, 0x45, 0x13,
+	0x3c, 0x40, 0x87, 0x50, 0x19, 0xd5, 0x8a, 0xe2, 0x75, 0x6b, 0xc5, 0x08, 0xda, 0xfa, 0x6b, 0x09,
+	0x56, 0xa6, 0xb4, 0xd0, 0x23, 0x58, 0xf4, 0xfb, 0x27, 0x5e, 0x26, 0x88, 0x59, 0xb2, 0xb3, 0x63,
+	0x4f, 0x7e, 0x67, 0xfa, 0xe4, 0x47, 0x34, 0xc0, 0xfe, 0xe0, 0x80, 0xfa, 0x6e, 0xd9, 0xef, 0x9f,
+	0xbc, 0x14, 0x44, 0xa1, 0x69, 0xc6, 0x35, 0xba, 0x78, 0x0d, 0x34, 0xcd, 0xb8, 0x45, 0x07, 0xbd,
+	0x54, 0xa3, 0x4b, 0xd7, 0x40, 0x07, 0xbd, 0x54, 0xa1, 0xef, 0x43, 0xbd, 0xa7, 0xf2, 0xca, 0xeb,
+	0xd3, 0x30, 0xe8, 0x4b, 0x67, 0x41, 0xdb, 0xb6, 0xa6, 0x65, 0x4f, 0xb5, 0x48, 0xb5, 0x0f, 0x59,
+	0x4a, 0xb0, 0x34, 0x95, 0xeb, 0xa6, 0x56, 0xa8, 0x5a, 0x49, 0x5b, 0x9f, 0xbd, 0xc7, 0x23, 0xbd,
+	0x7e, 0xf9, 0x1a, 0xeb, 0xf7, 0x78, 0x64, 0x77, 0xef, 0x63, 0xa2, 0xd1, 0x8b, 0xd7, 0xb1, 0x1c,
+	0x26, 0x16, 0xad, 0x7a, 0x0f, 0x85, 0xae, 0x5c, 0x67, 0x6d, 0xe9, 0xbf, 0x14, 0xa4, 0xf5, 0xbf,
+	0x12, 0xd4, 0x72, 0xed, 0x24, 0x5a, 0x82, 0x62, 0x68, 0x1c, 0xb8, 0xe0, 0x16, 0x43, 0x82, 0xee,
+	0x42, 0x95, 0x50, 0x7d, 0xcb, 0x33, 0x6e, 0x3c, 0xe3, 0x8e, 0x05, 0xe8, 0x13, 0x28, 0xe3, 0x98,
+	0x65, 0x89, 0xb4, 0x66, 0xbf, 0x22, 0xd8, 0xad, 0xb2, 0x32, 0xb8, 0xe4, 0x38, 0xf1, 0xfb, 0xea,
+	0x7e, 0x19, 0x08, 0x6d, 0xf0, 0x86, 0x5b, 0xb3, 0xb2, 0x03, 0x3c, 0x10, 0x4a, 0xc5, 0x34, 0xd9,
+	0xd6, 0x27, 0xc6, 0xe4, 0x35, 0x2d, 0x1b, 0xfb, 0x24, 0xd7, 0x87, 0x97, 0x8d, 0x4f, 0xc4, 0xa8,
+	0x05, 0xdf, 0x81, 0x46, 0x96, 0xe4, 0xdd, 0xba, 0xa8, 0x35, 0xea, 0x46, 0x68, 0x39, 0xbe, 0x84,
+	0x95, 0x41, 0x48, 0x23, 0xe2, 0x61, 0xdf, 0xcf, 0xe2, 0x2c, 0x52, 0xfe, 0xb4, 0x66, 0xbc, 0xaa,
+	0x2d, 0xd1, 0xb8, 0xf6, 0x18, 0x86, 0xde, 0xc0, 0x6d, 0x21, 0xf1, 0xa9, 0xaa, 0xf5, 0xd3, 0x9c,
+	0xd5, 0x79, 0x38, 0x3f, 0xb0, 0xf8, 0x37, 0x93, 0xd4, 0x5d, 0x58, 0xd7, 0xd5, 0x7f, 0x9a, 0x17,
+	0xe6, 0xe1, 0x5d, 0x55, 0xe0, 0x49, 0xd2, 0xd6, 0x7f, 0x0b, 0x50, 0x19, 0x36, 0xf7, 0xaa, 0xb0,
+	0x60, 0xd5, 0x91, 0xda, 0x72, 0x61, 0x06, 0xe8, 0x73, 0xa8, 0x45, 0x59, 0x30, 0xea, 0x6b, 0xe7,
+	0xaa, 0x68, 0x10, 0x65, 0xc1, 0xb0, 0xa5, 0xed, 0x40, 0x43, 0x13, 0x8d, 0x18, 0xe6, 0x0a, 0x93,
+	0xba, 0xc6, 0x0c, 0x39, 0x0e, 0xa1, 0x29, 0x99, 0xc4, 0xb9, 0xb7, 0x82, 0x8e, 0x97, 0x2b, 0x59,
+	0x1a, 0x1a, 0x35, 0x7c, 0x47, 0xb4, 0xce, 0x01, 0xc6, 0x8f, 0x91, 0xcb, 0x61, 0x5d, 0x98, 0x0c,
+	0xeb, 0x91, 0x31, 0x8a, 0x79, 0x63, 0x7c, 0x02, 0x65, 0xbb, 0xfe, 0x7c, 0xc1, 0x6e, 0x94, 0x5b,
+	0x3f, 0x14, 0xa1, 0x96, 0x7b, 0x97, 0x4c, 0x65, 0xd8, 0x3a, 0x94, 0x05, 0x8d, 0x22, 0x3a, 0x4c,
+	0x2f, 0x3b, 0x52, 0x9b, 0xe8, 0x65, 0x03, 0xca, 0xcd, 0x6a, 0xae, 0x19, 0xa0, 0x47, 0x00, 0x26,
+	0x89, 0xbc, 0x28, 0x0b, 0xe6, 0x33, 0x44, 0xd5, 0x00, 0x8e, 0xb2, 0x60, 0x7c, 0xb0, 0x9b, 0xf9,
+	0x83, 0xfd, 0x0e, 0xea, 0x96, 0xd3, 0x4c, 0x96, 0xe7, 0x61, 0xad, 0x19, 0x88, 0x7e, 0xc6, 0xa0,
+	0x5f, 0x42, 0x59, 0x48, 0x2c, 0x33, 0xa1, 0x93, 0x6c, 0x69, 0xd6, 0xe5, 0x6b, 0x4c, 0xd0, 0xd5,
+	0x5a, 0xae, 0xd5, 0x56, 0x29, 0xec, 0x73, 0x3a, 0x2c, 0xab, 0x15, 0x93, 0xc2, 0x56, 0xd2, 0xd6,
+	0x19, 0x4e, 0x2f, 0xd2, 0x50, 0x3d, 0x0f, 0xb1, 0xd4, 0x29, 0x54, 0x72, 0xab, 0x56, 0xd2, 0x96,
+	0x2d, 0x0f, 0x96, 0x27, 0x1f, 0x54, 0xea, 0x84, 0x84, 0x26, 0x2c, 0x1e, 0xc6, 0xb1, 0x1e, 0xe4,
+	0xea, 0x54, 0xf1, 0x1a, 0x75, 0xaa, 0xf5, 0xa7, 0x02, 0x54, 0x86, 0x6f, 0x3e, 0xf4, 0x04, 0x9a,
+	0xb9, 0xc4, 0xd3, 0xe6, 0x2f, 0xcc, 0x43, 0xb6, 0x94, 0x43, 0x29, 0x1f, 0x7c, 0x05, 0x4d, 0x6e,
+	0xb7, 0x6c, 0xec, 0x6d, 0x7e, 0xce, 0x98, 0xef, 0xbd, 0xb8, 0xc4, 0xf3, 0x43, 0xd1, 0xfa, 0x57,
+	0x01, 0x9a, 0x13, 0x0f, 0xb6, 0x71, 0xe0, 0x14, 0xf2, 0x81, 0xf3, 0x6b, 0xa8, 0xda, 0x34, 0xca,
+	0x82, 0xf9, 0xac, 0x50, 0x31, 0x09, 0x94, 0x05, 0x2a, 0x40, 0x86, 0x0f, 0x2d, 0x0d, 0x9f, 0x2b,
+	0xfe, 0x6b, 0x43, 0x88, 0x62, 0xb8, 0x5c, 0xab, 0x17, 0x26, 0x6b, 0xf5, 0x6d, 0xa8, 0xa8, 0x46,
+	0x7c, 0xf4, 0x83, 0x4a, 0xc9, 0x5d, 0xa4, 0x09, 0x51, 0x53, 0xad, 0x1f, 0x0a, 0x50, 0x19, 0x76,
+	0xb5, 0x57, 0xa7, 0xad, 0xf1, 0x7d, 0x71, 0xb6, 0xef, 0xaf, 0x7b, 0x47, 0x5d, 0xba, 0x80, 0x16,
+	0xa6, 0x2f, 0xa0, 0xcf, 0xa0, 0x16, 0x87, 0x89, 0x87, 0xa5, 0xee, 0xca, 0x4d, 0x4e, 0x5d, 0x99,
+	0x8c, 0x71, 0x98, 0xb4, 0xa5, 0x3a, 0x4c, 0xeb, 0x6f, 0x25, 0xb8, 0x35, 0xa3, 0xd1, 0x9e, 0x2a,
+	0x10, 0x3f, 0x83, 0x65, 0xa2, 0x5f, 0x02, 0x58, 0x77, 0xce, 0x3e, 0x23, 0xb6, 0x12, 0xbb, 0xcd,
+	0x9c, 0xfc, 0x31, 0x23, 0x34, 0x57, 0x1d, 0x7a, 0xd2, 0x9f, 0xef, 0xbc, 0xb6, 0x3a, 0x74, 0xa4,
+	0x8f, 0xee, 0x40, 0x55, 0x75, 0x12, 0xc6, 0x86, 0xba, 0xb4, 0xb8, 0x95, 0x9e, 0xf4, 0x0f, 0xb4,
+	0x19, 0x0f, 0xa1, 0xa9, 0xae, 0x82, 0x5e, 0xc6, 0x13, 0xcf, 0xda, 0x73, 0xae, 0x03, 0x37, 0xa2,
+	0x2c, 0xe8, 0x64, 0x3c, 0x69, 0x1b, 0xb3, 0xae, 0x8f, 0x2a, 0x45, 0xd9, 0x56, 0xbb, 0x59, 0x95,
+	0x60, 0x71, 0xb2, 0x12, 0xec, 0x40, 0x83, 0x5e, 0x50, 0x3f, 0x93, 0xd4, 0xc3, 0x27, 0x92, 0x72,
+	0x5b, 0x2b, 0xea, 0x56, 0xd8, 0x56, 0x32, 0x15, 0xe2, 0x03, 0x2a, 0xec, 0x2b, 0x60, 0xae, 0x0b,
+	0xb7, 0x32, 0xa0, 0xc2, 0x34, 0xff, 0x9f, 0x43, 0xcd, 0xa4, 0x87, 0x41, 0xcf, 0x75, 0xad, 0x82,
+	0x46, 0x68, 0x7c, 0x67, 0xff, 0xbb, 0xb7, 0x5b, 0x85, 0xef, 0xdf, 0x6e, 0x15, 0xfe, 0xfd, 0x76,
+	0xab, 0xf0, 0xc7, 0x77, 0x5b, 0x37, 0xbe, 0x7f, 0xb7, 0x75, 0xe3, 0xef, 0xef, 0xb6, 0x6e, 0xfc,
+	0x61, 0xcd, 0xfe, 0x4a, 0x7a, 0x31, 0xfc, 0xb9, 0x54, 0x0e, 0x52, 0x2a, 0x7a, 0x65, 0xfd, 0x7b,
+	0xe9, 0xc7, 0xff, 0x0f, 0x00, 0x00, 0xff, 0xff, 0x1d, 0x36, 0x15, 0x29, 0xc6, 0x15, 0x00, 0x00,
 }
 
 func (m *GenesisState) Marshal() (dAtA []byte, err error) {
@@ -112,6 +1324,391 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.OraclePaused {
+		i--
+		if m.OraclePaused {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x2
+		i--
+		dAtA[i] = 0xa0
+	}
+	if len(m.ReserveGatePower) > 0 {
+		for iNdEx := len(m.ReserveGatePower) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.ReserveGatePower[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x2
+			i--
+			dAtA[i] = 0x9a
+		}
+	}
+	{
+		size, err := m.RedemptionWindow.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x2
+	i--
+	dAtA[i] = 0x92
+	if m.ReserveGateSeq != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.ReserveGateSeq))
+		i--
+		dAtA[i] = 0x2
+		i--
+		dAtA[i] = 0x88
+	}
+	if len(m.ReserveGateProposals) > 0 {
+		for iNdEx := len(m.ReserveGateProposals) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.ReserveGateProposals[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x2
+			i--
+			dAtA[i] = 0x82
+		}
+	}
+	if len(m.AtomLocks) > 0 {
+		for iNdEx := len(m.AtomLocks) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.AtomLocks[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xfa
+		}
+	}
+	{
+		size := m.FounderVestingHeld.Size()
+		i -= size
+		if _, err := m.FounderVestingHeld.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0xf2
+	if len(m.LastDripEpoch) > 0 {
+		i -= len(m.LastDripEpoch)
+		copy(dAtA[i:], m.LastDripEpoch)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.LastDripEpoch)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xea
+	}
+	if len(m.NotarySpendWindowSpent) > 0 {
+		i -= len(m.NotarySpendWindowSpent)
+		copy(dAtA[i:], m.NotarySpendWindowSpent)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.NotarySpendWindowSpent)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xe2
+	}
+	if m.NotarySpendWindowFrom != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.NotarySpendWindowFrom))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xd8
+	}
+	if len(m.NotaryPayeeAddedAt) > 0 {
+		for iNdEx := len(m.NotaryPayeeAddedAt) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.NotaryPayeeAddedAt[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xd2
+		}
+	}
+	if len(m.UsdOracleDaily) > 0 {
+		for iNdEx := len(m.UsdOracleDaily) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.UsdOracleDaily[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xca
+		}
+	}
+	{
+		size, err := m.LastFixingSnapshot.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0xc2
+	if len(m.LastFixingDay) > 0 {
+		i -= len(m.LastFixingDay)
+		copy(dAtA[i:], m.LastFixingDay)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.LastFixingDay)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xba
+	}
+	{
+		size, err := m.UsdOracleSnapshot.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0xb2
+	if len(m.PresaleVestingEpoch) > 0 {
+		i -= len(m.PresaleVestingEpoch)
+		copy(dAtA[i:], m.PresaleVestingEpoch)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.PresaleVestingEpoch)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xaa
+	}
+	{
+		size := m.PresaleReleased.Size()
+		i -= size
+		if _, err := m.PresaleReleased.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0xa2
+	{
+		size := m.PresaleCommitted.Size()
+		i -= size
+		if _, err := m.PresaleCommitted.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0x9a
+	if m.PresalePositionsSeq != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.PresalePositionsSeq))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x90
+	}
+	if len(m.PresalePositions) > 0 {
+		for iNdEx := len(m.PresalePositions) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.PresalePositions[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x8a
+		}
+	}
+	if len(m.MiningCapDailyBuckets) > 0 {
+		for iNdEx := len(m.MiningCapDailyBuckets) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.MiningCapDailyBuckets[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x82
+		}
+	}
+	if len(m.BtcReserve) > 0 {
+		for iNdEx := len(m.BtcReserve) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.BtcReserve[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x7a
+		}
+	}
+	{
+		size, err := m.OtcVault.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x72
+	if m.EscrowSeq != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.EscrowSeq))
+		i--
+		dAtA[i] = 0x68
+	}
+	if len(m.EscrowTrades) > 0 {
+		for iNdEx := len(m.EscrowTrades) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.EscrowTrades[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x62
+		}
+	}
+	if m.PoolLpSharesSeq != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.PoolLpSharesSeq))
+		i--
+		dAtA[i] = 0x58
+	}
+	if len(m.LpPositions) > 0 {
+		for iNdEx := len(m.LpPositions) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.LpPositions[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x52
+		}
+	}
+	if len(m.PoolPairs) > 0 {
+		for iNdEx := len(m.PoolPairs) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.PoolPairs[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x4a
+		}
+	}
+	if m.SavingsLocksSeq != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.SavingsLocksSeq))
+		i--
+		dAtA[i] = 0x40
+	}
+	if len(m.SavingsLocks) > 0 {
+		for iNdEx := len(m.SavingsLocks) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.SavingsLocks[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x3a
+		}
+	}
+	if m.FounderVestingStart != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.FounderVestingStart))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.ChainStartTime != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.ChainStartTime))
+		i--
+		dAtA[i] = 0x28
+	}
+	if len(m.UsedProofIrsTokens) > 0 {
+		for iNdEx := len(m.UsedProofIrsTokens) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.UsedProofIrsTokens[iNdEx])
+			copy(dAtA[i:], m.UsedProofIrsTokens[iNdEx])
+			i = encodeVarintGenesis(dAtA, i, uint64(len(m.UsedProofIrsTokens[iNdEx])))
+			i--
+			dAtA[i] = 0x22
+		}
+	}
+	if len(m.UsedPaymentIds) > 0 {
+		for iNdEx := len(m.UsedPaymentIds) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.UsedPaymentIds[iNdEx])
+			copy(dAtA[i:], m.UsedPaymentIds[iNdEx])
+			i = encodeVarintGenesis(dAtA, i, uint64(len(m.UsedPaymentIds[iNdEx])))
+			i--
+			dAtA[i] = 0x1a
+		}
+	}
+	if len(m.UsedDocumentHashes) > 0 {
+		for iNdEx := len(m.UsedDocumentHashes) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.UsedDocumentHashes[iNdEx])
+			copy(dAtA[i:], m.UsedDocumentHashes[iNdEx])
+			i = encodeVarintGenesis(dAtA, i, uint64(len(m.UsedDocumentHashes[iNdEx])))
+			i--
+			dAtA[i] = 0x12
+		}
+	}
 	{
 		size, err := m.Params.MarshalToSizedBuffer(dAtA[:i])
 		if err != nil {
@@ -122,6 +1719,808 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	}
 	i--
 	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *GenesisIntKV) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *GenesisIntKV) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *GenesisIntKV) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.Value.Size()
+		i -= size
+		if _, err := m.Value.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	if len(m.Key) > 0 {
+		i -= len(m.Key)
+		copy(dAtA[i:], m.Key)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Key)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *GenesisStringIntKV) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *GenesisStringIntKV) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *GenesisStringIntKV) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Value != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.Value))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Key) > 0 {
+		i -= len(m.Key)
+		copy(dAtA[i:], m.Key)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Key)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *GenesisDaySnapshot) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *GenesisDaySnapshot) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *GenesisDaySnapshot) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.Snapshot.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	if len(m.Day) > 0 {
+		i -= len(m.Day)
+		copy(dAtA[i:], m.Day)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Day)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *UsdOracleSnapshot) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *UsdOracleSnapshot) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *UsdOracleSnapshot) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.BtcUsd.Size()
+		i -= size
+		if _, err := m.BtcUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x42
+	{
+		size := m.CadUsd.Size()
+		i -= size
+		if _, err := m.CadUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x3a
+	{
+		size := m.BrlUsd.Size()
+		i -= size
+		if _, err := m.BrlUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x32
+	if m.UpdatedAt != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.UpdatedAt))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.BlockHeight != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.BlockHeight))
+		i--
+		dAtA[i] = 0x20
+	}
+	{
+		size := m.GbpUsd.Size()
+		i -= size
+		if _, err := m.GbpUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	{
+		size := m.EurUsd.Size()
+		i -= size
+		if _, err := m.EurUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	{
+		size := m.ChfUsd.Size()
+		i -= size
+		if _, err := m.ChfUsd.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *SavingsLock) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *SavingsLock) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *SavingsLock) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.AtomYieldAccumulated.Size()
+		i -= size
+		if _, err := m.AtomYieldAccumulated.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x52
+	{
+		size := m.StakingYieldAccumulated.Size()
+		i -= size
+		if _, err := m.StakingYieldAccumulated.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x4a
+	{
+		size := m.YieldAccumulated.Size()
+		i -= size
+		if _, err := m.YieldAccumulated.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x42
+	if m.UnlockHeight != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.UnlockHeight))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.StartTime != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.StartTime))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.StartHeight != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.StartHeight))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.TrancheDays != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.TrancheDays))
+		i--
+		dAtA[i] = 0x20
+	}
+	{
+		size := m.Amount.Size()
+		i -= size
+		if _, err := m.Amount.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	if len(m.Depositor) > 0 {
+		i -= len(m.Depositor)
+		copy(dAtA[i:], m.Depositor)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Depositor)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Id != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *PoolPair) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *PoolPair) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *PoolPair) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.TotalLpShares.Size()
+		i -= size
+		if _, err := m.TotalLpShares.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x22
+	{
+		size := m.AssetReserve.Size()
+		i -= size
+		if _, err := m.AssetReserve.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	{
+		size := m.LugReserve.Size()
+		i -= size
+		if _, err := m.LugReserve.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	if len(m.Asset) > 0 {
+		i -= len(m.Asset)
+		copy(dAtA[i:], m.Asset)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Asset)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *LpPosition) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *LpPosition) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *LpPosition) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.Shares.Size()
+		i -= size
+		if _, err := m.Shares.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	if len(m.Asset) > 0 {
+		i -= len(m.Asset)
+		copy(dAtA[i:], m.Asset)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Asset)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Depositor) > 0 {
+		i -= len(m.Depositor)
+		copy(dAtA[i:], m.Depositor)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Depositor)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *EscrowTrade) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *EscrowTrade) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *EscrowTrade) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.ExpiresAt != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.ExpiresAt))
+		i--
+		dAtA[i] = 0x48
+	}
+	if m.CreatedAt != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.CreatedAt))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.Status != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.Status))
+		i--
+		dAtA[i] = 0x38
+	}
+	{
+		size := m.AmountAsset.Size()
+		i -= size
+		if _, err := m.AmountAsset.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x32
+	if len(m.Asset) > 0 {
+		i -= len(m.Asset)
+		copy(dAtA[i:], m.Asset)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Asset)))
+		i--
+		dAtA[i] = 0x2a
+	}
+	{
+		size := m.AmountLug.Size()
+		i -= size
+		if _, err := m.AmountLug.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x22
+	if len(m.Buyer) > 0 {
+		i -= len(m.Buyer)
+		copy(dAtA[i:], m.Buyer)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Buyer)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.Seller) > 0 {
+		i -= len(m.Seller)
+		copy(dAtA[i:], m.Seller)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Seller)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Id != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *OtcRetainedAsset) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *OtcRetainedAsset) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *OtcRetainedAsset) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.Amount.Size()
+		i -= size
+		if _, err := m.Amount.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	if len(m.Denom) > 0 {
+		i -= len(m.Denom)
+		copy(dAtA[i:], m.Denom)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Denom)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *OtcVault) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *OtcVault) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *OtcVault) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.RetainedAssets) > 0 {
+		for iNdEx := len(m.RetainedAssets) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.RetainedAssets[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x12
+		}
+	}
+	{
+		size := m.AccumulatedLug.Size()
+		i -= size
+		if _, err := m.AccumulatedLug.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *PreSalePosition) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *PreSalePosition) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *PreSalePosition) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.EndTime != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.EndTime))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.StartTime != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.StartTime))
+		i--
+		dAtA[i] = 0x20
+	}
+	{
+		size := m.ReleasedLug.Size()
+		i -= size
+		if _, err := m.ReleasedLug.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	{
+		size := m.TotalLug.Size()
+		i -= size
+		if _, err := m.TotalLug.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	if len(m.Buyer) > 0 {
+		i -= len(m.Buyer)
+		copy(dAtA[i:], m.Buyer)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Buyer)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *AtomLock) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *AtomLock) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *AtomLock) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.MinAtLock.Size()
+		i -= size
+		if _, err := m.MinAtLock.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x2a
+	if m.StartHeight != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.StartHeight))
+		i--
+		dAtA[i] = 0x20
+	}
+	{
+		size := m.Amount.Size()
+		i -= size
+		if _, err := m.Amount.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	if len(m.Denom) > 0 {
+		i -= len(m.Denom)
+		copy(dAtA[i:], m.Denom)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Denom)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Depositor) > 0 {
+		i -= len(m.Depositor)
+		copy(dAtA[i:], m.Depositor)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Depositor)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *ReserveGateProposal) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *ReserveGateProposal) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *ReserveGateProposal) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.TotalPower.Size()
+		i -= size
+		if _, err := m.TotalPower.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x52
+	{
+		size := m.YesPower.Size()
+		i -= size
+		if _, err := m.YesPower.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x4a
+	if m.ExecuteAfter != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.ExecuteAfter))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.CreatedAt != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.CreatedAt))
+		i--
+		dAtA[i] = 0x38
+	}
+	if len(m.Status) > 0 {
+		i -= len(m.Status)
+		copy(dAtA[i:], m.Status)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Status)))
+		i--
+		dAtA[i] = 0x32
+	}
+	{
+		size := m.LugBurnAmount.Size()
+		i -= size
+		if _, err := m.LugBurnAmount.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x2a
+	if len(m.BtcDenom) > 0 {
+		i -= len(m.BtcDenom)
+		copy(dAtA[i:], m.BtcDenom)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.BtcDenom)))
+		i--
+		dAtA[i] = 0x22
+	}
+	{
+		size := m.AmountBtc.Size()
+		i -= size
+		if _, err := m.AmountBtc.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintGenesis(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	if len(m.DestinationCode) > 0 {
+		i -= len(m.DestinationCode)
+		copy(dAtA[i:], m.DestinationCode)
+		i = encodeVarintGenesis(dAtA, i, uint64(len(m.DestinationCode)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Id != 0 {
+		i = encodeVarintGenesis(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
 	return len(dAtA) - i, nil
 }
 
@@ -143,6 +2542,454 @@ func (m *GenesisState) Size() (n int) {
 	var l int
 	_ = l
 	l = m.Params.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if len(m.UsedDocumentHashes) > 0 {
+		for _, s := range m.UsedDocumentHashes {
+			l = len(s)
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.UsedPaymentIds) > 0 {
+		for _, s := range m.UsedPaymentIds {
+			l = len(s)
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.UsedProofIrsTokens) > 0 {
+		for _, s := range m.UsedProofIrsTokens {
+			l = len(s)
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.ChainStartTime != 0 {
+		n += 1 + sovGenesis(uint64(m.ChainStartTime))
+	}
+	if m.FounderVestingStart != 0 {
+		n += 1 + sovGenesis(uint64(m.FounderVestingStart))
+	}
+	if len(m.SavingsLocks) > 0 {
+		for _, e := range m.SavingsLocks {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.SavingsLocksSeq != 0 {
+		n += 1 + sovGenesis(uint64(m.SavingsLocksSeq))
+	}
+	if len(m.PoolPairs) > 0 {
+		for _, e := range m.PoolPairs {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.LpPositions) > 0 {
+		for _, e := range m.LpPositions {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.PoolLpSharesSeq != 0 {
+		n += 1 + sovGenesis(uint64(m.PoolLpSharesSeq))
+	}
+	if len(m.EscrowTrades) > 0 {
+		for _, e := range m.EscrowTrades {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.EscrowSeq != 0 {
+		n += 1 + sovGenesis(uint64(m.EscrowSeq))
+	}
+	l = m.OtcVault.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if len(m.BtcReserve) > 0 {
+		for _, e := range m.BtcReserve {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.MiningCapDailyBuckets) > 0 {
+		for _, e := range m.MiningCapDailyBuckets {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.PresalePositions) > 0 {
+		for _, e := range m.PresalePositions {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.PresalePositionsSeq != 0 {
+		n += 2 + sovGenesis(uint64(m.PresalePositionsSeq))
+	}
+	l = m.PresaleCommitted.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	l = m.PresaleReleased.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	l = len(m.PresaleVestingEpoch)
+	if l > 0 {
+		n += 2 + l + sovGenesis(uint64(l))
+	}
+	l = m.UsdOracleSnapshot.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	l = len(m.LastFixingDay)
+	if l > 0 {
+		n += 2 + l + sovGenesis(uint64(l))
+	}
+	l = m.LastFixingSnapshot.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	if len(m.UsdOracleDaily) > 0 {
+		for _, e := range m.UsdOracleDaily {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.NotaryPayeeAddedAt) > 0 {
+		for _, e := range m.NotaryPayeeAddedAt {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.NotarySpendWindowFrom != 0 {
+		n += 2 + sovGenesis(uint64(m.NotarySpendWindowFrom))
+	}
+	l = len(m.NotarySpendWindowSpent)
+	if l > 0 {
+		n += 2 + l + sovGenesis(uint64(l))
+	}
+	l = len(m.LastDripEpoch)
+	if l > 0 {
+		n += 2 + l + sovGenesis(uint64(l))
+	}
+	l = m.FounderVestingHeld.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	if len(m.AtomLocks) > 0 {
+		for _, e := range m.AtomLocks {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if len(m.ReserveGateProposals) > 0 {
+		for _, e := range m.ReserveGateProposals {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.ReserveGateSeq != 0 {
+		n += 2 + sovGenesis(uint64(m.ReserveGateSeq))
+	}
+	l = m.RedemptionWindow.Size()
+	n += 2 + l + sovGenesis(uint64(l))
+	if len(m.ReserveGatePower) > 0 {
+		for _, e := range m.ReserveGatePower {
+			l = e.Size()
+			n += 2 + l + sovGenesis(uint64(l))
+		}
+	}
+	if m.OraclePaused {
+		n += 3
+	}
+	return n
+}
+
+func (m *GenesisIntKV) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Key)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Value.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *GenesisStringIntKV) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Key)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	if m.Value != 0 {
+		n += 1 + sovGenesis(uint64(m.Value))
+	}
+	return n
+}
+
+func (m *GenesisDaySnapshot) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Day)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Snapshot.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *UsdOracleSnapshot) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.ChfUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.EurUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.GbpUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if m.BlockHeight != 0 {
+		n += 1 + sovGenesis(uint64(m.BlockHeight))
+	}
+	if m.UpdatedAt != 0 {
+		n += 1 + sovGenesis(uint64(m.UpdatedAt))
+	}
+	l = m.BrlUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.CadUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.BtcUsd.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *SavingsLock) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovGenesis(uint64(m.Id))
+	}
+	l = len(m.Depositor)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Amount.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if m.TrancheDays != 0 {
+		n += 1 + sovGenesis(uint64(m.TrancheDays))
+	}
+	if m.StartHeight != 0 {
+		n += 1 + sovGenesis(uint64(m.StartHeight))
+	}
+	if m.StartTime != 0 {
+		n += 1 + sovGenesis(uint64(m.StartTime))
+	}
+	if m.UnlockHeight != 0 {
+		n += 1 + sovGenesis(uint64(m.UnlockHeight))
+	}
+	l = m.YieldAccumulated.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.StakingYieldAccumulated.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.AtomYieldAccumulated.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *PoolPair) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Asset)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.LugReserve.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.AssetReserve.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.TotalLpShares.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *LpPosition) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Depositor)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = len(m.Asset)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Shares.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *EscrowTrade) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovGenesis(uint64(m.Id))
+	}
+	l = len(m.Seller)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = len(m.Buyer)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.AmountLug.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = len(m.Asset)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.AmountAsset.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if m.Status != 0 {
+		n += 1 + sovGenesis(uint64(m.Status))
+	}
+	if m.CreatedAt != 0 {
+		n += 1 + sovGenesis(uint64(m.CreatedAt))
+	}
+	if m.ExpiresAt != 0 {
+		n += 1 + sovGenesis(uint64(m.ExpiresAt))
+	}
+	return n
+}
+
+func (m *OtcRetainedAsset) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Denom)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Amount.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *OtcVault) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.AccumulatedLug.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if len(m.RetainedAssets) > 0 {
+		for _, e := range m.RetainedAssets {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
+	return n
+}
+
+func (m *PreSalePosition) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Buyer)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.TotalLug.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.ReleasedLug.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if m.StartTime != 0 {
+		n += 1 + sovGenesis(uint64(m.StartTime))
+	}
+	if m.EndTime != 0 {
+		n += 1 + sovGenesis(uint64(m.EndTime))
+	}
+	return n
+}
+
+func (m *AtomLock) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Depositor)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = len(m.Denom)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.Amount.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	if m.StartHeight != 0 {
+		n += 1 + sovGenesis(uint64(m.StartHeight))
+	}
+	l = m.MinAtLock.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	return n
+}
+
+func (m *ReserveGateProposal) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovGenesis(uint64(m.Id))
+	}
+	l = len(m.DestinationCode)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.AmountBtc.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = len(m.BtcDenom)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	l = m.LugBurnAmount.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = len(m.Status)
+	if l > 0 {
+		n += 1 + l + sovGenesis(uint64(l))
+	}
+	if m.CreatedAt != 0 {
+		n += 1 + sovGenesis(uint64(m.CreatedAt))
+	}
+	if m.ExecuteAfter != 0 {
+		n += 1 + sovGenesis(uint64(m.ExecuteAfter))
+	}
+	l = m.YesPower.Size()
+	n += 1 + l + sovGenesis(uint64(l))
+	l = m.TotalPower.Size()
 	n += 1 + l + sovGenesis(uint64(l))
 	return n
 }
@@ -212,6 +3059,3565 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.Params.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsedDocumentHashes", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UsedDocumentHashes = append(m.UsedDocumentHashes, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsedPaymentIds", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UsedPaymentIds = append(m.UsedPaymentIds, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsedProofIrsTokens", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UsedProofIrsTokens = append(m.UsedProofIrsTokens, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ChainStartTime", wireType)
+			}
+			m.ChainStartTime = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ChainStartTime |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FounderVestingStart", wireType)
+			}
+			m.FounderVestingStart = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.FounderVestingStart |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SavingsLocks", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SavingsLocks = append(m.SavingsLocks, &SavingsLock{})
+			if err := m.SavingsLocks[len(m.SavingsLocks)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SavingsLocksSeq", wireType)
+			}
+			m.SavingsLocksSeq = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SavingsLocksSeq |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PoolPairs", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PoolPairs = append(m.PoolPairs, &PoolPair{})
+			if err := m.PoolPairs[len(m.PoolPairs)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LpPositions", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.LpPositions = append(m.LpPositions, &LpPosition{})
+			if err := m.LpPositions[len(m.LpPositions)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 11:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PoolLpSharesSeq", wireType)
+			}
+			m.PoolLpSharesSeq = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PoolLpSharesSeq |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 12:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EscrowTrades", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.EscrowTrades = append(m.EscrowTrades, &EscrowTrade{})
+			if err := m.EscrowTrades[len(m.EscrowTrades)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 13:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EscrowSeq", wireType)
+			}
+			m.EscrowSeq = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EscrowSeq |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field OtcVault", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.OtcVault.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 15:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BtcReserve", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BtcReserve = append(m.BtcReserve, &OtcRetainedAsset{})
+			if err := m.BtcReserve[len(m.BtcReserve)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 16:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MiningCapDailyBuckets", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.MiningCapDailyBuckets = append(m.MiningCapDailyBuckets, &GenesisIntKV{})
+			if err := m.MiningCapDailyBuckets[len(m.MiningCapDailyBuckets)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 17:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresalePositions", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PresalePositions = append(m.PresalePositions, &PreSalePosition{})
+			if err := m.PresalePositions[len(m.PresalePositions)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 18:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresalePositionsSeq", wireType)
+			}
+			m.PresalePositionsSeq = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PresalePositionsSeq |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 19:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresaleCommitted", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.PresaleCommitted.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 20:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresaleReleased", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.PresaleReleased.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 21:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresaleVestingEpoch", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PresaleVestingEpoch = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 22:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsdOracleSnapshot", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.UsdOracleSnapshot.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 23:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LastFixingDay", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.LastFixingDay = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 24:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LastFixingSnapshot", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.LastFixingSnapshot.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 25:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsdOracleDaily", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UsdOracleDaily = append(m.UsdOracleDaily, &GenesisDaySnapshot{})
+			if err := m.UsdOracleDaily[len(m.UsdOracleDaily)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 26:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotaryPayeeAddedAt", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.NotaryPayeeAddedAt = append(m.NotaryPayeeAddedAt, &GenesisStringIntKV{})
+			if err := m.NotaryPayeeAddedAt[len(m.NotaryPayeeAddedAt)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 27:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotarySpendWindowFrom", wireType)
+			}
+			m.NotarySpendWindowFrom = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.NotarySpendWindowFrom |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 28:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotarySpendWindowSpent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.NotarySpendWindowSpent = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 29:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LastDripEpoch", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.LastDripEpoch = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 30:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FounderVestingHeld", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.FounderVestingHeld.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 31:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AtomLocks", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.AtomLocks = append(m.AtomLocks, &AtomLock{})
+			if err := m.AtomLocks[len(m.AtomLocks)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 32:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ReserveGateProposals", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ReserveGateProposals = append(m.ReserveGateProposals, &ReserveGateProposal{})
+			if err := m.ReserveGateProposals[len(m.ReserveGateProposals)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 33:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ReserveGateSeq", wireType)
+			}
+			m.ReserveGateSeq = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ReserveGateSeq |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 34:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RedemptionWindow", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.RedemptionWindow.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 35:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ReserveGatePower", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ReserveGatePower = append(m.ReserveGatePower, &GenesisIntKV{})
+			if err := m.ReserveGatePower[len(m.ReserveGatePower)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 36:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field OraclePaused", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.OraclePaused = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *GenesisIntKV) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: GenesisIntKV: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: GenesisIntKV: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Key", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Key = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Value", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Value.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *GenesisStringIntKV) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: GenesisStringIntKV: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: GenesisStringIntKV: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Key", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Key = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Value", wireType)
+			}
+			m.Value = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Value |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *GenesisDaySnapshot) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: GenesisDaySnapshot: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: GenesisDaySnapshot: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Day", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Day = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Snapshot", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Snapshot.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *UsdOracleSnapshot) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: UsdOracleSnapshot: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: UsdOracleSnapshot: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ChfUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.ChfUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EurUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.EurUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GbpUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.GbpUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BlockHeight", wireType)
+			}
+			m.BlockHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.BlockHeight |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UpdatedAt", wireType)
+			}
+			m.UpdatedAt = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UpdatedAt |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BrlUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.BrlUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CadUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.CadUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BtcUsd", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.BtcUsd.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *SavingsLock) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: SavingsLock: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: SavingsLock: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Depositor", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Depositor = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Amount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Amount.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TrancheDays", wireType)
+			}
+			m.TrancheDays = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.TrancheDays |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartHeight", wireType)
+			}
+			m.StartHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartHeight |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartTime", wireType)
+			}
+			m.StartTime = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartTime |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnlockHeight", wireType)
+			}
+			m.UnlockHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UnlockHeight |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field YieldAccumulated", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.YieldAccumulated.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StakingYieldAccumulated", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.StakingYieldAccumulated.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AtomYieldAccumulated", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AtomYieldAccumulated.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *PoolPair) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: PoolPair: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: PoolPair: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Asset", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Asset = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LugReserve", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.LugReserve.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AssetReserve", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AssetReserve.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TotalLpShares", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TotalLpShares.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *LpPosition) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: LpPosition: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: LpPosition: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Depositor", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Depositor = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Asset", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Asset = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Shares", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Shares.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *EscrowTrade) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: EscrowTrade: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: EscrowTrade: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Seller", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Seller = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Buyer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Buyer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountLug", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AmountLug.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Asset", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Asset = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountAsset", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AmountAsset.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Status", wireType)
+			}
+			m.Status = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Status |= EscrowStatus(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CreatedAt", wireType)
+			}
+			m.CreatedAt = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CreatedAt |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExpiresAt", wireType)
+			}
+			m.ExpiresAt = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ExpiresAt |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *OtcRetainedAsset) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: OtcRetainedAsset: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: OtcRetainedAsset: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Denom", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Denom = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Amount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Amount.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *OtcVault) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: OtcVault: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: OtcVault: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AccumulatedLug", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AccumulatedLug.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RetainedAssets", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.RetainedAssets = append(m.RetainedAssets, &OtcRetainedAsset{})
+			if err := m.RetainedAssets[len(m.RetainedAssets)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *PreSalePosition) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: PreSalePosition: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: PreSalePosition: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Buyer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Buyer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TotalLug", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TotalLug.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ReleasedLug", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.ReleasedLug.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartTime", wireType)
+			}
+			m.StartTime = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartTime |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EndTime", wireType)
+			}
+			m.EndTime = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EndTime |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *AtomLock) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: AtomLock: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: AtomLock: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Depositor", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Depositor = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Denom", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Denom = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Amount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Amount.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartHeight", wireType)
+			}
+			m.StartHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartHeight |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MinAtLock", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.MinAtLock.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipGenesis(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *ReserveGateProposal) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowGenesis
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: ReserveGateProposal: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: ReserveGateProposal: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DestinationCode", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.DestinationCode = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountBtc", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.AmountBtc.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BtcDenom", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BtcDenom = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LugBurnAmount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.LugBurnAmount.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Status", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Status = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CreatedAt", wireType)
+			}
+			m.CreatedAt = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CreatedAt |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExecuteAfter", wireType)
+			}
+			m.ExecuteAfter = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ExecuteAfter |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field YesPower", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.YesPower.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TotalPower", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TotalPower.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

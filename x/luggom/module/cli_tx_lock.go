@@ -43,11 +43,16 @@ func NewLockSavingsCliCmd() *cobra.Command {
 	return cmd
 }
 
-// NewUnlockSavingsCliCmd returns the cobra command for MsgUnlockSavings (early exit).
+// NewUnlockSavingsCliCmd returns the cobra command for MsgUnlockSavings.
+//
+// DESACTIVADO NA 0A (lock rígido — TOKENOMICS-0A §5): o comando continua
+// registado para compatibilidade do descritor, mas o handler recusa sempre
+// ("rigid lock"). O Short avisa explicitamente para não parecer uma
+// early-exit funcional (N-13).
 func NewUnlockSavingsCliCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "unlock-savings [lock-id]",
-		Short: "Cancel a savings lock before maturity (early exit — principal returns, pending yield stays)",
+		Short: "DISABLED on the 0A (rigid lock): early exit is refused; principal+yield release together at maturity",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			clientCtx, err := client.GetClientTxContext(cmd)

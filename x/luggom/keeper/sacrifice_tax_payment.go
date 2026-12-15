@@ -54,26 +54,28 @@ func (k Keeper) MineTaxPayment(ctx context.Context, msg *types.MsgMineTaxPayment
 	// substrings ≥6 caracteres, o que preserva o match de recibos que mascaram
 	// parte do número. Um valor que não seja 64 hex é recusado (fail-closed): a
 	// chain não aceita o ID cru de um cliente modificado.
+	//
+	// R-13 (0A, decisão firmada): o hash é OBRIGATÓRIO sempre. Com o campo vazio
+	// o bloco anti-sybil governamental era saltado por inteiro (fail-open):
+	// mineração gov→gov sem payer_tax_id passava. Agora vazio/ inválido recusa.
 	payerTaxIDHash := strings.TrimSpace(msg.PayerTaxId)
-	if payerTaxIDHash != "" {
-		if !types.IsHash64(payerTaxIDHash) {
-			return nil, types.ErrInvalidAttestation.Wrap(
-				"payer_tax_id must be a SHA-256 hex — the raw EIN/CNPJ/BN is never stored on-chain")
-		}
-		// Layer 1: blacklist params (governable list)
-		if types.IsGovernmentEntityHash(payerTaxIDHash, params.GovernmentEntityBlacklist) {
-			return nil, types.ErrGovernmentEntityCannotMine.Wrapf(
-				"payer %s is a government entity — government-to-government transfers cannot mine LUG",
-				payerTaxIDHash,
-			)
-		}
-		// Layer 2: fallback — payer ID belongs to a whitelisted tax entity (government)
-		if types.IsHashOfWhitelistedEntity(payerTaxIDHash) {
-			return nil, types.ErrGovernmentEntityCannotMine.Wrapf(
-				"payer %s is a government entity (tax whitelist) — government-to-government transfers cannot mine LUG",
-				payerTaxIDHash,
-			)
-		}
+	if !types.IsHash64(payerTaxIDHash) {
+		return nil, types.ErrInvalidAttestation.Wrap(
+			"payer_tax_id must be a SHA-256 hex — the raw EIN/CNPJ/BN is never stored on-chain")
+	}
+	// Layer 1: blacklist params (governable list)
+	if types.IsGovernmentEntityHash(payerTaxIDHash, params.GovernmentEntityBlacklist) {
+		return nil, types.ErrGovernmentEntityCannotMine.Wrapf(
+			"payer %s is a government entity — government-to-government transfers cannot mine LUG",
+			payerTaxIDHash,
+		)
+	}
+	// Layer 2: fallback — payer ID belongs to a whitelisted tax entity (government)
+	if types.IsHashOfWhitelistedEntity(payerTaxIDHash) {
+		return nil, types.ErrGovernmentEntityCannotMine.Wrapf(
+			"payer %s is a government entity (tax whitelist) — government-to-government transfers cannot mine LUG",
+			payerTaxIDHash,
+		)
 	}
 
 	// 2. Validate currency_code (BCA: USD, BRL, CAD)
@@ -269,6 +271,6 @@ func (k Keeper) MineTaxPayment(ctx context.Context, msg *types.MsgMineTaxPayment
 		AmountMined:  split.Miner,
 		TaxRoot:      split.Founder,
 		TaxStaking:   split.Staking,
-		TaxValidator: split.Pool,
+		TaxValidator: split.Validator,
 	}, nil
 }

@@ -1,3 +1,9 @@
+//go:build ignore
+
+// NOTA: fragmento de patch do fork do Cosmos SDK — copiado para deps/cosmos-sdk/
+// por scripts/prepare-cosmos-sdk-fork.sh. Excluído do build do módulo principal
+// (sem isto, `go build ./...` quebra: Keeper/ModuleName vivem no SDK, não aqui).
+
 package types
 
 import "cosmossdk.io/errors"

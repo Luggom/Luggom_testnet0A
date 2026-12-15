@@ -1,22 +1,11 @@
 package types
 
-import (
-	sdkmath "cosmossdk.io/math"
-	proto "github.com/cosmos/gogoproto/proto"
-)
+import sdkmath "cosmossdk.io/math"
 
-// PoolPair holds the reserves of a LUG↔asset pair (FASE 6A, §13.76).
-// The AMM uses the constant-product formula x·y=k (Uniswap v2 style).
-type PoolPair struct {
-	// Asset is the pool asset denom (btc/atom/usdt/usdc/xmr — §13.24).
-	Asset string `protobuf:"bytes,1,opt,name=asset,json=asset,proto3" json:"asset"`
-	// LugReserve is the LUG side of the pair (uluggom).
-	LugReserve sdkmath.Int `protobuf:"bytes,2,opt,name=lug_reserve,json=lugReserve,proto3,customtype=cosmossdk.io/math.Int" json:"lug_reserve"`
-	// AssetReserve is the asset side of the pair (base units).
-	AssetReserve sdkmath.Int `protobuf:"bytes,3,opt,name=asset_reserve,json=assetReserve,proto3,customtype=cosmossdk.io/math.Int" json:"asset_reserve"`
-	// TotalLpShares is the total LP shares minted for this pair.
-	TotalLpShares sdkmath.Int `protobuf:"bytes,4,opt,name=total_lp_shares,json=totalLpShares,proto3,customtype=cosmossdk.io/math.Int" json:"total_lp_shares"`
-}
+// PoolPair/LpPosition são structs GERADAS (genesis.pb.go, a partir de
+// genesis.proto) — desde a 0A os tipos vivem no proto gerado, com o MESMO
+// formato de fio das antigas structs manuais. Este ficheiro mantém só os
+// helpers de domínio.
 
 // NewPoolPair creates an empty pair for an asset.
 func NewPoolPair(asset string) PoolPair {
@@ -26,35 +15,6 @@ func NewPoolPair(asset string) PoolPair {
 		AssetReserve:  sdkmath.ZeroInt(),
 		TotalLpShares: sdkmath.ZeroInt(),
 	}
-}
-
-// LpPosition is a liquidity provider's position in a pair.
-type LpPosition struct {
-	// Depositor is the LP address.
-	Depositor string `protobuf:"bytes,1,opt,name=depositor,json=depositor,proto3" json:"depositor"`
-	// Asset is the pair asset denom.
-	Asset string `protobuf:"bytes,2,opt,name=asset,json=asset,proto3" json:"asset"`
-	// Shares is the LP shares held (fraction of TotalLpShares).
-	Shares sdkmath.Int `protobuf:"bytes,3,opt,name=shares,json=shares,proto3,customtype=cosmossdk.io/math.Int" json:"shares"`
-}
-
-func (m *PoolPair) Reset()         { *m = PoolPair{} }
-func (m *PoolPair) String() string { return proto.CompactTextString(m) }
-func (*PoolPair) ProtoMessage()    {}
-func (*PoolPair) Descriptor() ([]byte, []int) {
-	return nil, nil
-}
-
-func (m *LpPosition) Reset()         { *m = LpPosition{} }
-func (m *LpPosition) String() string { return proto.CompactTextString(m) }
-func (*LpPosition) ProtoMessage()    {}
-func (*LpPosition) Descriptor() ([]byte, []int) {
-	return nil, nil
-}
-
-func init() {
-	proto.RegisterType((*PoolPair)(nil), "luggom.luggom.v1.PoolPair")
-	proto.RegisterType((*LpPosition)(nil), "luggom.luggom.v1.LpPosition")
 }
 
 // LpSharesMinted computes the LP shares to mint for a deposit of (lugAmt, assetAmt)

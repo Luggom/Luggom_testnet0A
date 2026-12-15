@@ -1,9 +1,8 @@
 package types
 
 // BusinessCoreAddress is the Luggom Business Core wallet — the x/group policy
-// address that receives 5% of every mint. Phase 1 credits are retained with a
-// frozen clock and released with the Phase 2 credits 24 months after the first
-// Phase 2 mint.
+// address that receives 7% of every mint (0A, decisão de 13/dez). Direct
+// credit, no cliff, no vesting.
 //
 // It is a COMPILED constant, set at build time with:
 //

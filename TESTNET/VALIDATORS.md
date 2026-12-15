@@ -1,7 +1,8 @@
 # Validadores — testnet Luggom (por convite)
 
-> **RESET 2026-11-19:** 13 dos 16 validadores atuais passam para `luggom-test01`.
-> Não faças bond na `luggom-test`; ver [RESET-2026-11-19.md](RESET-2026-11-19.md).
+> **TESTNET 0A:** a rede atual é `luggom-testnet0a` (a `luggom-test01` de
+> 2026-11-19 é histórica). Não faças bond na `luggom-test01` nem na
+> `luggom-test`; ver [RESET-2026-11-19.md](RESET-2026-11-19.md) (histórico).
 > **13 já estão no genesis do reset; NODESYNC, Sr20de e BonyNode ficam fundados mas sem bond e podem
 > entrar depois.** O fluxo de convite abaixo é para novos validadores depois do reset.
 
@@ -32,7 +33,7 @@ luggomd version
 ## 2. Inicializar
 
 ```sh
-luggomd init "<moniker>" --chain-id luggom-test01 --home "$HOME/.luggom"
+luggomd init "<moniker>" --chain-id luggom-testnet0a --home "$HOME/.luggom"
 cp genesis.json "$HOME/.luggom/config/genesis.json"
 ```
 
@@ -100,7 +101,7 @@ luggomd tx staking create-validator \
   --amount 200000000000000000000uluggom \
   --pubkey "$PUBKEY" \
   --moniker "<moniker>" \
-  --chain-id luggom-test01 \
+  --chain-id luggom-testnet0a \
   --commission-rate 0.05 \
   --commission-max-rate 0.20 \
   --commission-max-change-rate 0.01 \

@@ -90,7 +90,7 @@ func TestLugMovementFee_ChargeOnNormalSender(t *testing.T) {
 	sender := mustAddr(0x01)
 	handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
 		return ctx, nil
-	})
+	}, nil)
 
 	if _, err := handler(sdk.Context{}, mockTx{msgs: []sdk.Msg{msgSend(t, sender)}}, false); err != nil {
 		t.Fatalf("handler devolveu erro: %v", err)
@@ -115,7 +115,7 @@ func TestLugMovementFee_DustReserveIsExempt(t *testing.T) {
 	bank := &recordingBank{}
 	handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
 		return ctx, nil
-	})
+	}, nil)
 
 	if _, err := handler(sdk.Context{}, mockTx{msgs: []sdk.Msg{msgSend(t, reserve)}}, false); err != nil {
 		t.Fatalf("handler devolveu erro: %v", err)
@@ -133,7 +133,7 @@ func TestLugMovementFee_SimulateSkipsCharge(t *testing.T) {
 	bank := &recordingBank{}
 	handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
 		return ctx, nil
-	})
+	}, nil)
 
 	if _, err := handler(sdk.Context{}, mockTx{msgs: []sdk.Msg{msgSend(t, mustAddr(0x01))}}, true); err != nil {
 		t.Fatalf("handler devolveu erro: %v", err)
@@ -149,7 +149,7 @@ func TestLugMovementFee_NoNativeSenderNoCharge(t *testing.T) {
 	bank := &recordingBank{}
 	handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
 		return ctx, nil
-	})
+	}, nil)
 
 	// Tx sem MsgSend (ex.: MsgMineTaxPayment) → não há movimento de LUG, logo
 	// não há taxa fixa. É por isto que MINERAR não paga os 0,005.
@@ -185,12 +185,53 @@ func TestLugMovementFee_MiningIsNotCharged(t *testing.T) {
 	bank := &recordingBank{}
 	handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
 		return ctx, nil
-	})
+	}, nil)
 
 	if _, err := handler(sdk.Context{}, mockTx{msgs: []sdk.Msg{msg}}, false); err != nil {
 		t.Fatalf("handler devolveu erro: %v", err)
 	}
 	if len(bank.sends) != 0 {
 		t.Fatalf("minerar NÃO pode pagar a taxa fixa de 0,005 LUG, mas houve %d cobrança(s)", len(bank.sends))
+	}
+}
+
+// R-18 (rodada 3 — teste que a rodada 2 afirmou existir e não existia):
+// as SEIS msgs que movem LUG para dentro do módulo pagam a taxa fixa de
+// 0,005 LUG (LockSavings, AddLiquidity, RemoveLiquidity, CreateEscrow,
+// BuyOtc, Redemption) — cobradas ao sender correto de cada uma.
+func TestLugMovementFee_SixMovementMsgsCharged(t *testing.T) {
+	defer SetDustReserveAddress("luggom16ffvkvwz7nxekjx22xe4fcj2ysc4sg73du0nna")
+
+	one := sdkmath.NewInt(1)
+	cases := []struct {
+		name string
+		msg  sdk.Msg
+		from sdk.AccAddress
+	}{
+		{"MsgLockSavings", &luggomtypes.MsgLockSavings{Depositor: mustAddr(0x41).String(), Amount: one, TrancheDays: 90}, mustAddr(0x41)},
+		{"MsgAddLiquidity", &luggomtypes.MsgAddLiquidity{Depositor: mustAddr(0x42).String(), Asset: "btc", AmountLug: one, AmountAsset: one}, mustAddr(0x42)},
+		{"MsgRemoveLiquidity", &luggomtypes.MsgRemoveLiquidity{Depositor: mustAddr(0x43).String(), Asset: "btc", LpShares: one}, mustAddr(0x43)},
+		{"MsgCreateEscrow", &luggomtypes.MsgCreateEscrow{Seller: mustAddr(0x44).String(), AmountLug: one, Asset: "btc", AmountAsset: one, TimeoutMinutes: 60}, mustAddr(0x44)},
+		{"MsgBuyOtc", &luggomtypes.MsgBuyOtc{Buyer: mustAddr(0x45).String(), LugAmount: one, BtcDenom: "btc"}, mustAddr(0x45)},
+		{"MsgRedemption", &luggomtypes.MsgRedemption{Redeemer: mustAddr(0x46).String(), LugAmount: one}, mustAddr(0x46)},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			bank := &recordingBank{}
+			handler := wrapAnteHandlerWithLugMovementFee(bank, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
+				return ctx, nil
+			}, nil)
+
+			if _, err := handler(sdk.Context{}, mockTx{msgs: []sdk.Msg{tc.msg}}, false); err != nil {
+				t.Fatalf("handler devolveu erro: %v", err)
+			}
+			if len(bank.sends) != 1 {
+				t.Fatalf("%s devia cobrar 1 taxa fixa, houve %d cobrança(s)", tc.name, len(bank.sends))
+			}
+			if !bank.sends[0].Equals(tc.from) {
+				t.Fatalf("%s: taxa cobrada ao sender errado (esperado %s, veio %s)", tc.name, tc.from, bank.sends[0])
+			}
+		})
 	}
 }

@@ -132,31 +132,49 @@ func (AppModule) ConsensusVersion() uint64 { return 2 }
 
 // BeginBlock contains the logic that is automatically triggered at the beginning of each block.
 // The begin block implementation is optional.
+//
+// R-08 (0A) + N-06 (pós-Segundo Juiz): NUNCA halta por falha de transferência
+// (retry no bloco seguinte) E cada tarefa é ATÔMICA via CacheContext: as
+// escritas só são commitadas (write()) se a tarefa terminar com sucesso.
+// Sem isto, o drip gravava SavingsLocks antes de moveDripToEscrow e, com o
+// erro engolido, re-creditava o yield em dobro a cada bloco (N-06).
+// Halta só em erro de store das tarefas críticas (ProcessMaturedLocks /
+// EnforceTimestampSlashing), que indica corrupção.
 func (am AppModule) BeginBlock(ctx context.Context) error {
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	log := sdkCtx.Logger()
+
+	// runAtomic executa fn num CacheContext; só persiste em sucesso total.
+	runAtomic := func(name string, fn func(context.Context) error) error {
+		cacheCtx, write := sdkCtx.CacheContext()
+		if err := fn(sdk.WrapSDKContext(cacheCtx)); err != nil {
+			log.Error(name+" failed, discarding partial writes (will retry next block)", "err", err)
+			return err
+		}
+		write()
+		return nil
+	}
+
 	// Libera automaticamente principal + yield dos locks vencidos (§13.38).
+	// Crítica: erro de store halta (corrupção); falha de transferência interna
+	// já é tratada por lock (continue) dentro de ProcessMaturedLocks.
 	if err := am.keeper.ProcessMaturedLocks(ctx); err != nil {
 		return err
 	}
-	// Drip mensal dos reservatórios de poupança — Staking + ATOM (§13.65/§13.119).
-	if err := am.keeper.RunMonthlyDrip(ctx); err != nil {
-		return err
-	}
+	// Drip mensal — Staking + ATOM (§13.65/§13.119). Atômico (N-06).
+	_ = runAtomic("RunMonthlyDrip", am.keeper.RunMonthlyDrip)
 	// FASE 3: jails validators that stopped signing for a long wall-clock period (§13.25).
 	if err := am.keeper.EnforceTimestampSlashing(ctx); err != nil {
 		return err
 	}
-	// FASE 6B: reverses expired FUNDED escrow trades (timeout protection, §13.24).
-	if err := am.keeper.ExpireStaleEscrows(ctx); err != nil {
-		return err
-	}
-	// BLOCO D: liberta o LUG vestido do pre-sale (§13.132 §4) — 1×/dia UTC.
-	if err := am.keeper.RunPreSaleVesting(ctx); err != nil {
-		return err
-	}
-	// §13.171: liberta o LUG do Fundador retido ate ao cliff de 24 meses.
-	if err := am.keeper.RunFounderVesting(ctx); err != nil {
-		return err
-	}
+	// FASE 6B: reverses expired OPEN escrow offers (§13.24). Atômico (N-06).
+	_ = runAtomic("ExpireStaleEscrows", am.keeper.ExpireStaleEscrows)
+	// BLOCO D: liberta o LUG vestido do pre-sale (§13.132 §4) — 1×/dia UTC. Atômico.
+	_ = runAtomic("RunPreSaleVesting", am.keeper.RunPreSaleVesting)
+	// §13.171: liberta o LUG do Fundador retido ate ao cliff de 24 meses. Atômico.
+	// founder_address está trancado no genesis — um erro aqui seria um halt
+	// PERMANENTE sem o CacheContext; com ele, fica retido e tenta no próximo.
+	_ = runAtomic("RunFounderVesting", am.keeper.RunFounderVesting)
 	return nil
 }
 

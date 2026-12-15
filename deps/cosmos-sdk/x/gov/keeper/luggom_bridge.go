@@ -6,6 +6,7 @@ import (
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	v1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -24,6 +25,12 @@ func (k Keeper) SDKIterateProposalVotes(
 // SDKRemoveVote remove um voto após o tally (mesmo contrato do SDK default).
 func (k Keeper) SDKRemoveVote(ctx context.Context, key collections.Pair[uint64, sdk.AccAddress]) error {
 	return k.Votes.Remove(ctx, key)
+}
+
+// SDKTotalBondedTokens expõe o total bonded do staking (para a escala do piso
+// R-07 no tally ponderado — N-04).
+func (k Keeper) SDKTotalBondedTokens(ctx context.Context) (math.Int, error) {
+	return k.sk.TotalBondedTokens(ctx)
 }
 
 // SDKIterateDelegations delegações de um votante.

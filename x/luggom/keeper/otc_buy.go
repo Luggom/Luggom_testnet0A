@@ -55,6 +55,23 @@ func (k Keeper) BuyOtc(ctx context.Context, msg *types.MsgBuyOtc) (*types.MsgBuy
 	if snap.BtcUsd.IsNil() || !snap.BtcUsd.IsPositive() {
 		return nil, types.ErrOtcPriceUnavailable.Wrap("btc_usd is missing or not positive")
 	}
+	// N-08 (pós-Segundo Juiz): banda do fixing que precifica (como no Redemption).
+	if err := validateOracleBtcUsdLeg("btc_usd", snap.BtcUsd); err != nil {
+		return nil, types.ErrOtcPriceUnavailable.Wrap(err.Error())
+	}
+	// N-01: pausa de emergência do oráculo (gate) — BuyOtc fail-closed.
+	if k.oraclePausedNow(ctx) {
+		return nil, types.ErrOtcPriceUnavailable.Wrap("oracle is paused by the reserve-gate emergency destination")
+	}
+	// R-03 (0A): frescor. A mineração pausa ao fim de 7 dias sem fixing, mas o
+	// BuyOtc vendia ao câmbio antigo para sempre. Fail-closed ao fim de
+	// UsdOracleMaxStaleSecondsFrozen (240 h = 864.000 s, decisão §5).
+	now := sdk.UnwrapSDKContext(ctx).BlockTime().Unix()
+	if now-snap.UpdatedAt > int64(types.UsdOracleMaxStaleSecondsFrozen) {
+		return nil, types.ErrOtcPriceUnavailable.Wrapf(
+			"last fixing is %ds old (max %ds): the OTC vault is paused until the feeder publishes again",
+			now-snap.UpdatedAt, types.UsdOracleMaxStaleSecondsFrozen)
+	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	usdPerLug, err := k.usdParityFromBasketRatesAt(ctx, sdkCtx.BlockTime(), snap.ChfUsd, snap.EurUsd, snap.GbpUsd)
@@ -68,6 +85,11 @@ func (k Keeper) BuyOtc(ctx context.Context, msg *types.MsgBuyOtc) (*types.MsgBuy
 	if !btcAmount.IsPositive() {
 		return nil, types.ErrOtcBtcAmountZero.Wrapf("LUG %s at basket %s / btc_usd %s",
 			msg.LugAmount, usdPerLug, snap.BtcUsd)
+	}
+	// R-05 (0A): tecto de slippage do comprador. Vazio/zero = sem tecto
+	// (compatibilidade); o CLI deve preenchê-lo sempre (campo 4 do proto 0A).
+	if !msg.MaxBtcAmount.IsNil() && msg.MaxBtcAmount.IsPositive() && btcAmount.GT(msg.MaxBtcAmount) {
+		return nil, fmt.Errorf("btc amount %s exceeds the buyer's maximum %s", btcAmount, msg.MaxBtcAmount)
 	}
 
 	buyerAddr, err := k.addressCodec.StringToBytes(msg.Buyer)
@@ -100,7 +122,7 @@ func (k Keeper) BuyOtc(ctx context.Context, msg *types.MsgBuyOtc) (*types.MsgBuy
 		}
 	}
 	if !retained {
-		vault.RetainedAssets = append(vault.RetainedAssets, types.OtcRetainedAsset{
+		vault.RetainedAssets = append(vault.RetainedAssets, &types.OtcRetainedAsset{
 			Denom:  msg.BtcDenom,
 			Amount: btcAmount,
 		})

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
 	sdkmath "cosmossdk.io/math"
 	storetypes "cosmossdk.io/store/types"
@@ -56,6 +57,10 @@ func (m *memBankKeeper) SpendableCoins(_ context.Context, addr sdk.AccAddress) s
 }
 
 func (m *memBankKeeper) MintCoins(_ context.Context, _ string, amt sdk.Coins) error {
+	return nil
+}
+
+func (m *memBankKeeper) BurnCoins(_ context.Context, _ string, _ sdk.Coins) error {
 	return nil
 }
 
@@ -173,8 +178,14 @@ func TestPool_ClosedBefore100M(t *testing.T) {
 	dep, depAddr := f.addr(t, 1)
 	f.bank.fund(depAddr, sdk.NewCoins(sdk.NewCoin("uluggom", sdkmath.NewInt(1_000_000_000_000_000_000))))
 
-	// Supply is 0 → pool closed.
-	_, err := f.keeper.AddLiquidity(f.ctx, &types.MsgAddLiquidity{
+	// 0A: pool_active=false explícito (default 0A é true — ambiente de teste).
+	params, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	params.PoolActive = false
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+
+	// Pool closed → AddLiquidity/Swap recusados.
+	_, err = f.keeper.AddLiquidity(f.ctx, &types.MsgAddLiquidity{
 		Depositor:   dep,
 		Asset:       "btc",
 		AmountLug:   sdkmath.NewInt(1_000_000_000_000_000_000),
@@ -299,6 +310,51 @@ func TestPool_SwapBothDirections(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, back.AmountOut.IsPositive())
 	require.True(t, back.AmountOut.LT(sell), "round-trip must lose the 0.3%% fee")
+}
+
+// R-15 (rodada 3 — teste que a rodada 2 afirmou existir e não existia):
+// saída ZERO por truncamento é RECUSADA antes de mover fundos, nos dois
+// caminhos (Swap e RemoveLiquidity) — o trader/LP nunca paga/perde shares
+// por 0.
+func TestPool_ZeroOutputRejected(t *testing.T) {
+	f := initPoolFixture(t)
+	f.openPool(t)
+	lp, lpAddr := f.addr(t, 1)
+	trader, traderAddr := f.addr(t, 2)
+
+	// Pool imbalanceada de propósito: reservas ENORMES de um lado ⇒ um
+	// input de poeira trunca para 0 no outro.
+	lugAmt := lug(t, "1000000000000000000000000") // 1_000_000 LUG
+	assetAmt := lug(t, "1000000000000000000")     // 1 btc (fake)
+	f.bank.fund(lpAddr, sdk.NewCoins(sdk.NewCoin("uluggom", lugAmt), sdk.NewCoin("btc", assetAmt)))
+	f.bank.fund(traderAddr, sdk.NewCoins(
+		sdk.NewCoin("uluggom", sdkmath.NewInt(1000)),
+		sdk.NewCoin("btc", sdkmath.NewInt(1000)),
+	))
+
+	addResp, err := f.keeper.AddLiquidity(f.ctx, &types.MsgAddLiquidity{
+		Depositor: lp, Asset: "btc", AmountLug: lugAmt, AmountAsset: assetAmt,
+	})
+	require.NoError(t, err)
+
+	// Swap: 1 uluggom de LUG → assetOut = 1e18×1/(1e24+1) trunca a 0.
+	_, err = f.keeper.Swap(f.ctx, &types.MsgSwap{
+		Trader: trader, Asset: "btc", BuyLug: false, AmountIn: sdkmath.NewInt(1),
+	})
+	require.Error(t, err, "swap com saída zero TEM de ser recusado (R-15)")
+	require.Contains(t, err.Error(), "amount out is zero")
+
+	// RemoveLiquidity: 1 share de poeira ⇒ lugOut/assetOut trunca a 0.
+	_, err = f.keeper.RemoveLiquidity(f.ctx, &types.MsgRemoveLiquidity{
+		Depositor: lp, Asset: "btc", LpShares: sdkmath.NewInt(1),
+	})
+	require.Error(t, err, "remoção com saída zero TEM de ser recusada (R-15)")
+	require.Contains(t, err.Error(), "would return zero")
+
+	// Posição intacta: as shares do LP não foram queimadas por 0.
+	pos, err := f.keeper.LpPositions.Get(f.ctx, collections.Join(lp, "btc"))
+	require.NoError(t, err)
+	require.Equal(t, addResp.LpShares.String(), pos.Shares.String(), "shares intactas após recusas")
 }
 
 func TestPool_ImbalanceYield(t *testing.T) {

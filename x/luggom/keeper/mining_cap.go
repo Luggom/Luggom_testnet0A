@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"cosmossdk.io/collections"
 	sdkmath "cosmossdk.io/math"
@@ -13,18 +14,20 @@ import (
 //
 //	year 0: 7,000,000,000 (7B) LUG mineable
 //	following years: −5% a.a. (7B → 6.65B → 6.32B → ...) down to ~0 (no floor/carry/flat)
-//	measurement: 365-day sliding window (sum of daily buckets)
-//	immutable code: protocol rule since genesis (strict filter rejects changes)
+//	measurement: ANO DE EPOCH (decisão R-11, 0A) — a janela é o ano corrente
+//	             alinhado ao genesis (basketYearDuration), não 365 dias
+//	             deslizantes. Com deslizante, o cap do ano N+1 (6,65B) era
+//	             comparado com a soma que ainda incluía o ano N (até 7B) e a
+//	             mineração travava até 365 dias.
+//	immutable code: protocol constants (strict filter rejects changes)
 //
-// The implementation uses DAILY buckets (key "mining_cap_" + YYYYMMDD) to avoid
-// scanning thousands of records per transaction: the 365d window sums at most 365 keys.
+// The implementation uses DAILY buckets (key YYYYMMDD): o ano de epoch soma no
+// máximo 365 chaves, e os buckets anteriores ao ano são podados (R-19).
 const (
 	// miningCapYear0 is 7B LUG in uluggom (7 × 10^9 × 10^18).
 	miningCapYear0 = "7000000000000000000000000000"
 	// miningCapDecay is the annual −5% factor.
 	miningCapDecay = "0.95"
-	// miningCapWindowDays is the sliding window (365 days).
-	miningCapWindowDays = 365
 	// Velocity caps: fraction of the current annual cap per day / 7-day window.
 	// Backstop against a compromised notary signing many receipts in one window.
 	miningCapDailyBps  = int64(100) // 1% of the annual cap per day
@@ -51,15 +54,31 @@ func (k Keeper) recordMinedAmount(ctx context.Context, amount sdkmath.Int) error
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	dayKey := sdkCtx.BlockTime().UTC().Format("20060102")
 
-	// Sum the 365-day window, the last 7 days and today's bucket in one walk.
-	windowStart := sdkCtx.BlockTime().UTC().AddDate(0, 0, -(miningCapWindowDays - 1))
-	startKey := windowStart.Format("20060102")
+	// R-11 (0A): a janela é o ANO DE EPOCH corrente (alinhado ao genesis),
+	// reutilizando a base basketYearDuration do multiplicador da cesta — os
+	// dois epochs viram no mesmo bloco. Com 365d deslizantes o ano N+1 ficava
+	// bloqueado pelo ano N.
+	epochStart, _, err := k.miningEpochStart(sdkCtx)
+	if err != nil {
+		return err
+	}
+	startKey := epochStart.UTC().Format("20060102")
 	weekStart := sdkCtx.BlockTime().UTC().AddDate(0, 0, -6).Format("20060102")
 
+	// N-11 (pós-Segundo Juiz): na virada do ano de epoch, weekStart < startKey.
+	// O velocity semanal (5%/7d) tem de contar os dias ANTES da virada, senão
+	// o ano novo ganhava 5% "grátis" sobre os 5% do fim do ano velho. O walk
+	// começa no MENOR dos dois; a poda mantém desde esse mínimo.
+	walkFrom := startKey
+	if weekStart < walkFrom {
+		walkFrom = weekStart
+	}
+
+	// Walk limitado à janela (ano de epoch ∪ últimos 7d) (R-19).
 	var windowTotal sdkmath.Int = sdkmath.ZeroInt()
 	var weekTotal sdkmath.Int = sdkmath.ZeroInt()
 	var dayTotal sdkmath.Int = sdkmath.ZeroInt()
-	err := k.MiningCapDailyBuckets.Walk(sdkCtx, nil, func(key string, val sdkmath.Int) (bool, error) {
+	err = k.MiningCapDailyBuckets.Walk(sdkCtx, (&collections.Range[string]{}).StartInclusive(walkFrom), func(key string, val sdkmath.Int) (bool, error) {
 		if key >= startKey {
 			windowTotal = windowTotal.Add(val)
 		}
@@ -75,16 +94,27 @@ func (k Keeper) recordMinedAmount(ctx context.Context, amount sdkmath.Int) error
 		return fmt.Errorf("failed to walk mining cap buckets: %w", err)
 	}
 
+	// R-19 + N-11: poda só o que é anterior a AMBOS (ano e semana) — manter os
+	// buckets da semana que cruza a virada. Idempotente em tx revertida.
+	if err := k.MiningCapDailyBuckets.Walk(sdkCtx, nil, func(key string, _ sdkmath.Int) (bool, error) {
+		if key < walkFrom {
+			return false, k.MiningCapDailyBuckets.Remove(sdkCtx, key)
+		}
+		return true, nil
+	}); err != nil {
+		return fmt.Errorf("failed to prune mining cap buckets: %w", err)
+	}
+
 	capVigente, err := k.miningCapVigente(sdkCtx)
 	if err != nil {
 		return err
 	}
 
-	// Annual cap: mined_365d + amount <= current_cap.
+	// Annual cap (ano de epoch): mined_no_ano + amount <= cap_do_ano.
 	novoTotal := windowTotal.Add(amount)
 	if novoTotal.GT(capVigente) {
 		return fmt.Errorf(
-			"mining cap exceeded: window=%s + new=%s > cap=%s (annual maximum cap)",
+			"mining cap exceeded: epoch_year=%s + new=%s > cap=%s (annual maximum cap)",
 			windowTotal.String(), amount.String(), capVigente.String(),
 		)
 	}
@@ -113,17 +143,26 @@ func (k Keeper) recordMinedAmount(ctx context.Context, amount sdkmath.Int) error
 	return nil
 }
 
-// miningCapVigente returns the current annual cap: 7B × 0.95^years_since_genesis (uluggom).
-// O epoch usa a MESMA âncora do multiplicador da cesta: o bloco 0 (§13.170
-// Grupo D — derivada, não um param).
-func (k Keeper) miningCapVigente(sdkCtx sdk.Context) (sdkmath.Int, error) {
-	blockTime := sdkCtx.BlockTime()
+// miningEpochStart devolve o início do ano de epoch corrente e o ano (R-11,
+// 0A). A base é basketYearDuration (a mesma do multiplicador da cesta,
+// oracle_usd.go) e a âncora é o bloco 0 — cesta e cap viram no mesmo bloco.
+// Divisão inteira de time.Duration (R-17): sem float64.
+func (k Keeper) miningEpochStart(sdkCtx sdk.Context) (time.Time, int, error) {
 	startTime := k.chainStartTime(sdkCtx)
-
 	years := 0
-	if blockTime.After(startTime) {
-		elapsed := blockTime.Sub(startTime)
-		years = int(elapsed.Hours() / (365 * 24))
+	if sdkCtx.BlockTime().After(startTime) {
+		years = int(sdkCtx.BlockTime().Sub(startTime) / basketYearDuration)
+	}
+	return startTime.Add(time.Duration(years) * basketYearDuration), years, nil
+}
+
+// miningCapVigente returns the current annual cap: 7B × 0.95^years_since_genesis (uluggom).
+// O epoch usa a MESMA âncora e base do multiplicador da cesta: o bloco 0
+// (§13.170 Grupo D — derivada, não um param).
+func (k Keeper) miningCapVigente(sdkCtx sdk.Context) (sdkmath.Int, error) {
+	_, years, err := k.miningEpochStart(sdkCtx)
+	if err != nil {
+		return sdkmath.ZeroInt(), err
 	}
 
 	capDec := sdkmath.LegacyMustNewDecFromStr(miningCapYear0)

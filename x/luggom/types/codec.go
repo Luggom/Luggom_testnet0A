@@ -40,6 +40,13 @@ func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 		&MsgDistributePreSaleProceeds{},
 		&MsgSpendFromReserve{},
 		&MsgBuyOtc{},
+		// 0A (Etapa 4) — Redemption, gate de reserva, LockAtom.
+		&MsgRedemption{},
+		&MsgReserveGatePropose{},
+		&MsgReserveGateExecute{},
+		&MsgReserveGateCancel{},
+		&MsgLockAtom{},
+		&MsgUnlockAtom{},
 	)
 	msgservice.RegisterMsgServiceDesc(registrar, &_Msg_serviceDesc)
 }

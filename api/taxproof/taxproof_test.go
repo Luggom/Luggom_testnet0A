@@ -122,10 +122,10 @@ func TestVerifyTlsnProof_MultipleE2E_FailsClosed(t *testing.T) {
 	body := `{"recebedorDocumento":"**.392.130/0001-**","beneficiario":"Prefeitura do Município","valor":"R$ 1.291,49","data":"15/07/2026 18:07:44","id1":"E99999991202601010000VC1YWGD3E47","id2":"E99999991202601010001VC1YWGD3E47","descricao":"ARRECADACAO IPTU"}`
 	b := Bundle{
 		SessionID:  "multi-e2e",
-		ServerName: "internetbanking.caixa.gov.br",
+		ServerName: "www.itau.com.br",
 		Transcript: Transcript{Recv: b64(httpResp(body))},
 	}
-	_, _, err := VerifyTlsnProof("caixa", b)
+	_, _, err := VerifyTlsnProof("itau", b)
 	if err == nil || !strings.Contains(err.Error(), "more than one distinct PIX E2E") {
 		t.Fatalf("recibo com 2 E2E devia falhar fechado, veio: %v", err)
 	}
@@ -194,33 +194,33 @@ func TestVerifyTlsnProofBR_RealViacrediPixFull(t *testing.T) {
 //   - o valor é string simples, SEM "R$" em lado nenhum (`"valor":"999,99"`);
 //   - o E2E do PIX aparece em `id`;
 //   - `conta.chave` é a chave PIX de um titular (UUID) — NÃO é id de pagamento.
-const caixaPixReceipt = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","autenticacao":"3F2A9C11DD550E88","usuarioPagador":{"cnpj":"","cpf":"00000000000","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
+const itauPixReceipt = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","autenticacao":"3F2A9C11DD550E88","usuarioPagador":{"cnpj":"","cpf":"00000000000","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
 
-// caixaPixReceiptWithDate é o MESMO comprovante com a data do pagamento
+// itauPixReceiptWithDate é o MESMO comprovante com a data do pagamento
 // atestada — o rail tem de a trazer para a mineração ser preçada pela data.
-const caixaPixReceiptWithDate = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","data":"17/09/2026 10:11:12","autenticacao":"3F2A9C11DD550E88","usuarioPagador":{"cnpj":"","cpf":"00000000000","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
+const itauPixReceiptWithDate = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","data":"17/09/2026 10:11:12","autenticacao":"3F2A9C11DD550E88","usuarioPagador":{"cnpj":"","cpf":"00000000000","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
 
 // O formato real capturado NÃO traz a data do pagamento. Sem data atestada não
 // há preço na data do pagamento (o prover escolheria o dia) ⇒ fail-closed.
-func TestVerifyTlsnProofCaixa_NoDate_FailsClosed(t *testing.T) {
+func TestVerifyTlsnProofItau_NoDate_FailsClosed(t *testing.T) {
 	b := Bundle{
-		SessionID:  "caixa-nodate",
-		ServerName: "internetbanking.caixa.gov.br",
-		Transcript: Transcript{Recv: b64(httpResp(caixaPixReceipt))},
+		SessionID:  "itau-nodate",
+		ServerName: "www.itau.com.br",
+		Transcript: Transcript{Recv: b64(httpResp(itauPixReceipt))},
 	}
-	_, _, err := VerifyTlsnProof("caixa", b)
+	_, _, err := VerifyTlsnProof("itau", b)
 	if err == nil || !strings.Contains(err.Error(), "no payment date") {
 		t.Fatalf("recibo sem data devia falhar fechado, veio: %v", err)
 	}
 }
 
-func TestVerifyTlsnProofCaixa_FormatoRealDePix(t *testing.T) {
+func TestVerifyTlsnProofItau_FormatoRealDePix(t *testing.T) {
 	b := Bundle{
-		SessionID:  "caixa-1",
-		ServerName: "internetbanking.caixa.gov.br",
-		Transcript: Transcript{Recv: b64(httpResp(caixaPixReceiptWithDate))},
+		SessionID:  "itau-1",
+		ServerName: "www.itau.com.br",
+		Transcript: Transcript{Recv: b64(httpResp(itauPixReceiptWithDate))},
 	}
-	claims, _, err := VerifyTlsnProof("caixa", b)
+	claims, _, err := VerifyTlsnProof("itau", b)
 	if err != nil {
 		t.Fatalf("VerifyTlsnProof: %v", err)
 	}
@@ -519,18 +519,18 @@ func TestPayerTaxID_NestedJSONPayerField(t *testing.T) {
 	}
 }
 
-const caixaPixReceiptPayerCNPJ = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","data":"17/09/2026 10:11:12","usuarioPagador":{"cnpj":"12.345.678/0001-90","cpf":"","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
+const itauPixReceiptPayerCNPJ = `{"detalheExtrato":{"E99999991202601010000VC1YWGD3E47":{"id":"E99999991202601010000VC1YWGD3E47","valor":"999,99","situacaoTransacao":"CONCLUIDA","data":"17/09/2026 10:11:12","usuarioPagador":{"cnpj":"12.345.678/0001-90","cpf":"","conta":{"agencia":null,"chave":"699dfe8a-4649-415f-8fe1-b91460d0fb87"}},"usuarioRecebedor":{"cnpj":"**.392.130/0001-**","cpf":"","conta":{"agencia":null,"chave":"22222222-3333-4444-5555-666666666666"}}}}}`
 
 // O comprovante da Caixa traz `usuarioPagador` ANTES de `usuarioRecebedor`. Com o
 // pagador a ser extraído (item 3), o CNPJ dele não pode ser confundido com o do
 // recebedor — nem no `RecipientAccount` nem no `TaxEntityMatch`.
-func TestVerifyTlsnProofCaixa_PayerIsNotTheRecipient(t *testing.T) {
+func TestVerifyTlsnProofItau_PayerIsNotTheRecipient(t *testing.T) {
 	b := Bundle{
-		SessionID:  "caixa-payer",
-		ServerName: "internetbanking.caixa.gov.br",
-		Transcript: Transcript{Recv: b64(httpResp(caixaPixReceiptPayerCNPJ))},
+		SessionID:  "itau-payer",
+		ServerName: "www.itau.com.br",
+		Transcript: Transcript{Recv: b64(httpResp(itauPixReceiptPayerCNPJ))},
 	}
-	claims, _, err := VerifyTlsnProof("caixa", b)
+	claims, _, err := VerifyTlsnProof("itau", b)
 	if err != nil {
 		t.Fatalf("VerifyTlsnProof: %v", err)
 	}

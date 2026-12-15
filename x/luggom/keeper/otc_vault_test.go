@@ -20,12 +20,12 @@ func TestMiningSplitInvariantSumsTo100Percent(t *testing.T) {
 
 	s := keeper.ComputeMiningSplitForTest(total)
 	require.Equal(t, total.String(), s.Total().String())
-	require.Equal(t, "30000000000000000000", s.Miner.String())       // 30%
-	require.Equal(t, "5000000000000000000", s.BusinessCore.String()) // 5%
-	require.Equal(t, "40000000000000000000", s.OtcVault.String())    // 40%
-	require.Equal(t, "7500000000000000000", s.Staking.String())      // 7,5%
-	require.Equal(t, "7500000000000000000", s.Atom.String())         // 7,5%
-	require.Equal(t, "5000000000000000000", s.Founder.String())      // 5%
+	require.Equal(t, "25000000000000000000", s.Miner.String())       // 25%
+	require.Equal(t, "7000000000000000000", s.BusinessCore.String()) // 7%
+	require.Equal(t, "48000000000000000000", s.OtcVault.String())    // 48%
+	require.Equal(t, "3000000000000000000", s.Staking.String())      // 3%
+	require.Equal(t, "9000000000000000000", s.Atom.String())         // 9%
+	require.Equal(t, "3000000000000000000", s.Founder.String())      // 3%
 	require.Equal(t, "3000000000000000000", s.Validator.String())    // 3%
 	require.Equal(t, "1500000000000000000", s.GovReserve.String())   // 1,5%
 	require.Equal(t, "500000000000000000", s.NotaryReserve.String()) // 0,5%
@@ -52,7 +52,7 @@ func TestOtcVaultStateRoundTrip(t *testing.T) {
 
 	want := types.OtcVault{
 		AccumulatedLug: sdkmath.NewInt(123_456),
-		RetainedAssets: []types.OtcRetainedAsset{
+		RetainedAssets: []*types.OtcRetainedAsset{
 			{Denom: "btc", Amount: sdkmath.NewInt(789)},
 		},
 	}
@@ -66,22 +66,20 @@ func TestOtcVaultStateRoundTrip(t *testing.T) {
 	require.Equal(t, "789", got.RetainedAssets[0].Amount.String())
 }
 
-// TestSellOtcVaultBatchFailClosesUntilIbc valida as regras da venda do cofre
-// (§13.117): lote mínimo 100k LUG e só BTC. A liquidação fica desligada até o IBC
-// abrir.
-func TestSellOtcVaultBatchFailClosesUntilIbc(t *testing.T) {
-	f := initMineFixture(t)
-
+// TestValidateOtcSaleRules (0A): o antigo SellOtcVaultBatch (código morto,
+// sempre ErrOtcIbcNotOpen) foi removido (R-20). A validação pura das regras da
+// venda fica em types.ValidateOtcSale; a venda real é o BuyOtc.
+func TestValidateOtcSaleRules(t *testing.T) {
 	minLot := types.MinOtcLotLug()
 	belowMin := minLot.SubRaw(1)
 
-	require.ErrorIs(t, f.keeper.SellOtcVaultBatch(f.ctx, "btc", belowMin), types.ErrOtcLotBelowMinimum)
-	require.ErrorIs(t, f.keeper.SellOtcVaultBatch(f.ctx, "paxg", minLot), types.ErrOtcAssetNotAllowed)
-	require.ErrorIs(t, f.keeper.SellOtcVaultBatch(f.ctx, "btc", minLot), types.ErrOtcIbcNotOpen)
+	require.ErrorIs(t, types.ValidateOtcSale("btc", belowMin), types.ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, types.ValidateOtcSale("paxg", minLot), types.ErrOtcAssetNotAllowed)
+	require.NoError(t, types.ValidateOtcSale("btc", minLot))
 }
 
 // TestMineContinuesFeedingOtcVaultWithoutCap verifica que cada mineração
-// alimenta o cofre com 40% e não há marco que pare a acumulação.
+// alimenta o cofre com 48% (0A) e não há marco que pare a acumulação.
 func TestMineContinuesFeedingOtcVaultWithoutCap(t *testing.T) {
 	f := initMineFixture(t)
 
@@ -97,7 +95,7 @@ func TestMineContinuesFeedingOtcVaultWithoutCap(t *testing.T) {
 
 	want := sdkmath.ZeroInt()
 	for _, m := range f.bank.mints {
-		want = want.Add(m.coins.AmountOf("uluggom").MulRaw(4000).QuoRaw(10_000))
+		want = want.Add(m.coins.AmountOf("uluggom").MulRaw(4800).QuoRaw(10_000))
 	}
 	got, err := f.keeper.OtcVaultAccumulated(f.ctx)
 	require.NoError(t, err)

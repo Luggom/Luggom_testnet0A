@@ -36,6 +36,11 @@ func validTranche(days uint32) bool {
 	return days == 90 || days == 180 || days == 365
 }
 
+// minSavingsLock é o piso anti-bloat do LockSavings (N-12): 1 LUG em uluggom.
+// Sem piso, locks de 1 uluggom enchiam o store e o Walk do BeginBlock por
+// 90–365 dias (mesma classe do escrow, R-02).
+var minSavingsLock = sdkmath.NewInt(1_000_000_000_000_000_000)
+
 // LockSavings locks LUG in the Reservoir for a tranche.
 func (k Keeper) LockSavings(ctx context.Context, msg *types.MsgLockSavings) (*types.MsgLockSavingsResponse, error) {
 	if !validTranche(msg.TrancheDays) {
@@ -43,6 +48,9 @@ func (k Keeper) LockSavings(ctx context.Context, msg *types.MsgLockSavings) (*ty
 	}
 	if msg.Amount.IsNil() || !msg.Amount.IsPositive() {
 		return nil, fmt.Errorf("amount must be positive")
+	}
+	if msg.Amount.LT(minSavingsLock) {
+		return nil, fmt.Errorf("amount %s is below the minimum %s (1 LUG, N-12 anti-bloat)", msg.Amount, minSavingsLock)
 	}
 
 	depositorAddr, err := sdk.AccAddressFromBech32(msg.Depositor)
@@ -96,54 +104,21 @@ func (k Keeper) LockSavings(ctx context.Context, msg *types.MsgLockSavings) (*ty
 // Returns the principal; the yield CREDITED so far is returned to the reservoir it
 // came from (never confiscated, and never left orphaned in the module escrow) —
 // leaving early only forfeits the incomplete period's yield (§13.38/§13.119).
+//
+// ⛔ DESACTIVADO NA 0A (lock rígido — TOKENOMICS-0A.md §5 + critério de reset
+// nº1): principal + yield só saem juntos no vencimento (ProcessMaturedLocks).
+// A msg continua decodificável (proto/bloco 2) mas o handler recusa sempre;
+// a UI não pode oferecer "Sair antes".
 func (k Keeper) UnlockSavings(ctx context.Context, msg *types.MsgUnlockSavings) (*types.MsgUnlockSavingsResponse, error) {
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	lock, err := k.SavingsLocks.Get(sdkCtx, msg.LockId)
-	if err != nil {
-		return nil, fmt.Errorf("lock not found: %w", err)
-	}
-	if lock.Depositor != msg.Depositor {
-		return nil, fmt.Errorf("lock %d does not belong to %s", msg.LockId, msg.Depositor)
-	}
-	if sdkCtx.BlockHeight() >= lock.UnlockHeight {
-		return nil, fmt.Errorf("lock %d already matured — use the automatic release", msg.LockId)
-	}
-
-	// Devolve o principal.
-	depositorAddr, err := sdk.AccAddressFromBech32(lock.Depositor)
-	if err != nil {
-		return nil, fmt.Errorf("invalid depositor address: %w", err)
-	}
-	coins := sdk.NewCoins(sdk.NewCoin("uluggom", lock.Amount))
-	if err := k.bankKeeper.SendCoinsFromModuleToAccount(ctx, types.ModuleName, depositorAddr, coins); err != nil {
-		return nil, fmt.Errorf("failed to release principal: %w", err)
-	}
-
-	// O yield já creditado volta ao reservatório de origem — o lock inexiste,
-	// portanto o LUG tem de sair do escrow do módulo (senão ficaria sem dono).
-	if err := k.returnYieldToReservoir(sdkCtx, types.StakingReservoirModuleName, lock.StakingYieldAccumulated); err != nil {
-		return nil, err
-	}
-	if err := k.returnYieldToReservoir(sdkCtx, types.AtomReservoirModuleName, lock.AtomYieldAccumulated); err != nil {
-		return nil, err
-	}
-
-	if err := k.deleteLock(ctx, lock); err != nil {
-		return nil, err
-	}
-
-	sdkCtx.EventManager().EmitEvent(sdk.NewEvent(
-		"luggom_unlock_savings",
-		sdk.NewAttribute("depositor", msg.Depositor),
-		sdk.NewAttribute("lock_id", fmt.Sprintf("%d", msg.LockId)),
-		sdk.NewAttribute("released", lock.Amount.String()),
-	))
-
-	return &types.MsgUnlockSavingsResponse{Released: lock.Amount}, nil
+	return nil, fmt.Errorf("MsgUnlockSavings is disabled on the 0A (rigid lock): principal + yield are released together at maturity")
 }
 
 // ProcessMaturedLocks libera automaticamente principal + yield dos locks vencidos (§13.38).
 // Chamado no BeginBlock de cada bloco.
+//
+// R-02 (0A): no máximo maxLockReleasesPerBlock por bloco; o resto fica para o
+// bloco seguinte. Um pico de locks vencidos no mesmo bloco não liberta todos
+// de uma vez (O(n) envios bancários no BeginBlock).
 func (k Keeper) ProcessMaturedLocks(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	height := sdkCtx.BlockHeight()
@@ -152,6 +127,10 @@ func (k Keeper) ProcessMaturedLocks(ctx context.Context) error {
 	err := k.SavingsLocks.Walk(sdkCtx, nil, func(key uint64, lock types.SavingsLock) (bool, error) {
 		if height >= lock.UnlockHeight {
 			matured = append(matured, lock)
+			// N-12: INTERROMPE ao atingir o limite (não varre a tabela inteira).
+			if len(matured) >= maxLockReleasesPerBlock {
+				return true, nil
+			}
 		}
 		return false, nil
 	})

@@ -89,6 +89,32 @@ func (k msgServer) CancelEscrow(ctx context.Context, msg *types.MsgCancelEscrow)
 	return k.Keeper.CancelEscrow(ctx, msg)
 }
 
+// --- 0A (Etapa 4): Redemption, gate de reserva, LockAtom ---
+
+// Redemption — inverso do BuyOtc (keeper/redemption.go).
+func (k msgServer) Redemption(ctx context.Context, msg *types.MsgRedemption) (*types.MsgRedemptionResponse, error) {
+	return k.Keeper.Redemption(ctx, msg)
+}
+
+// LockAtom trava ATOM como qualificador (allowlist + mínimo 250, R-12).
+func (k msgServer) LockAtom(ctx context.Context, msg *types.MsgLockAtom) (*types.MsgLockAtomResponse, error) {
+	lock, err := k.Keeper.LockAtomInternal(ctx, msg.Depositor, msg.Denom, msg.Amount)
+	if err != nil {
+		return nil, err
+	}
+	qualified := types.IsAtomDenom(lock.Denom) && types.AtomLockQualifies(lock.Amount)
+	return &types.MsgLockAtomResponse{TotalLocked: lock.Amount, Qualified: qualified}, nil
+}
+
+// UnlockAtom devolve o ATOM travado (nunca confisca).
+func (k msgServer) UnlockAtom(ctx context.Context, msg *types.MsgUnlockAtom) (*types.MsgUnlockAtomResponse, error) {
+	released, err := k.Keeper.UnlockAtomInternal(ctx, msg.Depositor)
+	if err != nil {
+		return nil, err
+	}
+	return &types.MsgUnlockAtomResponse{Released: released}, nil
+}
+
 // BLOCO D — pre-sale on-chain (§13.132 §4).
 //
 // ⛔ DESACTIVADO (2026-11-09): a pré-venda pública foi substituída pela rodada

@@ -4,14 +4,299 @@ package luggom.luggom.v1;
 import "amino/amino.proto";
 import "gogoproto/gogo.proto";
 import "luggom/luggom/v1/params.proto";
+import "luggom/luggom/v1/tx.proto";
 
 option go_package = "luggom/x/luggom/types";
 
 // GenesisState defines the luggom module's genesis state.
+//
+// R-06 (0A): além dos params, exporta TODO o estado do módulo. Sem isto, um
+// export/import (migração testnet→mainnet) apagava UsedDocumentHashes e
+// UsedPaymentIDs — permitindo re-minerar recibos já usados — além de locks,
+// pool, cofre, cap e âncoras (o cliff do fundador reiniciava). Cada coleção
+// do keeper tem aqui o seu campo; InitGenesis consome todos.
 message GenesisState {
   // params defines all the parameters of the module.
   Params params = 1 [
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
+  ];
+
+  // --- 0A (R-06): estado completo do módulo ---
+
+  // anti-replay (chaves, sem valor associado)
+  repeated string used_document_hashes = 2;
+  repeated string used_payment_ids = 3;
+  repeated string used_proof_irs_tokens = 4;
+
+  // âncoras de epoch (unix seconds; 0 = não definido → bloco 0 no import)
+  uint64 chain_start_time = 5;
+  uint64 founder_vesting_start = 6;
+
+  // comunidade de poupança
+  repeated SavingsLock savings_locks = 7;
+  uint64 savings_locks_seq = 8;
+
+  // pool
+  repeated PoolPair pool_pairs = 9;
+  repeated LpPosition lp_positions = 10;
+  uint64 pool_lp_shares_seq = 11;
+
+  // escrow (só OPEN vive no store após a poda R-02; exporta o que houver)
+  repeated EscrowTrade escrow_trades = 12;
+  uint64 escrow_seq = 13;
+
+  // cofre OTC + reserva BTC (lastro)
+  OtcVault otc_vault = 14 [(gogoproto.nullable) = false];
+  // btc_reserve é o alias de leitura do lastro retido dentro de otc_vault
+  // (RetainedAssets) — mantido para compatibilidade de API; o keeper lê do
+  // cofre. Fica vazio por omissão.
+  repeated OtcRetainedAsset btc_reserve = 15;
+
+  // cap de mineração (buckets por dia YYYYMMDD)
+  repeated GenesisIntKV mining_cap_daily_buckets = 16;
+
+  // pre-sale (desactivado na 0A; estado preservado para round-trip)
+  repeated PreSalePosition presale_positions = 17;
+  uint64 presale_positions_seq = 18;
+  string presale_committed = 19 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string presale_released = 20 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string presale_vesting_epoch = 21;
+
+  // oráculo (último snapshot + âncora da guarda de movimento)
+  UsdOracleSnapshot usd_oracle_snapshot = 22 [(gogoproto.nullable) = false];
+  string last_fixing_day = 23;
+  UsdOracleSnapshot last_fixing_snapshot = 24 [(gogoproto.nullable) = false];
+  repeated GenesisDaySnapshot usd_oracle_daily = 25;
+
+  // notariado (janela de gasto + tempo de entrada dos payees)
+  repeated GenesisStringIntKV notary_payee_added_at = 26;
+  int64 notary_spend_window_from = 27;
+  string notary_spend_window_spent = 28;
+
+  // drip + fundador
+  string last_drip_epoch = 29;
+  string founder_vesting_held = 30 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+
+  // 0A: ATOM locks, gate de reserva e janela do Redemption.
+  repeated AtomLock atom_locks = 31;
+  repeated ReserveGateProposal reserve_gate_proposals = 32;
+  uint64 reserve_gate_seq = 33;
+  GenesisIntKV redemption_window = 34 [
+    (gogoproto.nullable) = false
+  ];
+  // N-01/N-02 (pós-Segundo Juiz): poder apurado do gate + pausa do oráculo.
+  // Sem isto, ReserveGatePower perdia-se num export/import (falha R-06).
+  repeated GenesisIntKV reserve_gate_power = 35;
+  bool oracle_paused = 36;
+}
+
+// GenesisIntKV é um par chave(string)/valor(Int) para exportar mapas cujo
+// valor é cosmossdk.io/math.Int (buckets do cap).
+message GenesisIntKV {
+  string key = 1;
+  string value = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// GenesisStringIntKV é um par chave(string)/valor(int64).
+message GenesisStringIntKV {
+  string key = 1;
+  int64 value = 2;
+}
+
+// GenesisDaySnapshot é um dia de fixing do oráculo (chave YYYY-MM-DD).
+message GenesisDaySnapshot {
+  string day = 1;
+  UsdOracleSnapshot snapshot = 2 [(gogoproto.nullable) = false];
+}
+
+// --- Tipos de estado (espelho 1:1 das structs Go manuais em x/luggom/types) ---
+// Declarados aqui para o grafo do proto resolver; o código Go continua a viver
+// nos ficheiros manuais (savings_lock.go, pool.go, escrow.go, otc_vault.go,
+// presale_position.go, oracle_snapshot.go, atom_lock.go). Os números de campo
+// são os mesmos das tags protobuf dessas structs — NÃO renumerar.
+
+message UsdOracleSnapshot {
+  string chf_usd = 1 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string eur_usd = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string gbp_usd = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  int64 block_height = 4;
+  int64 updated_at = 5;
+  string brl_usd = 6 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string cad_usd = 7 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string btc_usd = 8 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message SavingsLock {
+  uint64 id = 1;
+  string depositor = 2;
+  string amount = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  uint32 tranche_days = 4;
+  int64 start_height = 5;
+  int64 start_time = 6;
+  int64 unlock_height = 7;
+  string yield_accumulated = 8 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string staking_yield_accumulated = 9 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string atom_yield_accumulated = 10 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message PoolPair {
+  string asset = 1;
+  string lug_reserve = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string asset_reserve = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string total_lp_shares = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message LpPosition {
+  string depositor = 1;
+  string asset = 2;
+  string shares = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message EscrowTrade {
+  uint64 id = 1;
+  string seller = 2;
+  string buyer = 3;
+  string amount_lug = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string asset = 5;
+  string amount_asset = 6 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  EscrowStatus status = 7;
+  int64 created_at = 8;
+  int64 expires_at = 9;
+}
+
+message OtcRetainedAsset {
+  string denom = 1;
+  string amount = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+message OtcVault {
+  string accumulated_lug = 1 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  repeated OtcRetainedAsset retained_assets = 2;
+}
+
+message PreSalePosition {
+  string buyer = 1;
+  string total_lug = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string released_lug = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  int64 start_time = 4;
+  int64 end_time = 5;
+}
+
+message AtomLock {
+  string depositor = 1;
+  string denom = 2;
+  string amount = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  int64 start_height = 4;
+  string min_at_lock = 5 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// ReserveGateProposal é uma proposta do gate de reserva BTC (0A):
+// estado PENDING → EXECUTED/CANCELLED. O destino é um código
+// ("custody"|"buyback"|"emergency") resolvido para os endereços hardcoded
+// dos params; nunca um EOA livre.
+message ReserveGateProposal {
+  uint64 id = 1;
+  string destination_code = 2;
+  string amount_btc = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string btc_denom = 4;
+  string lug_burn_amount = 5 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  // status: "pending" | "executed" | "cancelled"
+  string status = 6;
+  // created_at / execute_after em unix seconds (timelock de 14 dias).
+  int64 created_at = 7;
+  int64 execute_after = 8;
+  // yes_power / total_power no momento da execução (auditoria da votação 75%).
+  string yes_power = 9 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+  string total_power = 10 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
   ];
 }

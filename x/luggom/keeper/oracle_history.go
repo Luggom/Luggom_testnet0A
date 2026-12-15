@@ -34,6 +34,9 @@ type oracleHistoryEntry struct {
 	GbpUsd string `json:"gbp_usd"`
 	BrlUsd string `json:"brl_usd"`
 	CadUsd string `json:"cad_usd"`
+	// BtcUsd (0A): USD por 1 BTC do dia — precifica o cofre (BuyOtc/Redemption).
+	// Vazio em tabelas antigas ⇒ snapshot sem BTC (o cofre falha fechado).
+	BtcUsd string `json:"btc_usd"`
 }
 
 type oracleHistoryDoc struct {
@@ -123,6 +126,22 @@ func parseHistorySnapshot(e oracleHistoryEntry) (types.UsdOracleSnapshot, error)
 		}
 		dec[leg.name] = d
 	}
+	// BTC/USD (0A): opcional por compatibilidade (tabelas antigas sem o campo),
+	// mas quando presente TEM de ser positivo e dentro da banda [1000…10M]
+	// (N-09: validada aqui de verdade, não só no comentário).
+	var btcDec sdkmath.LegacyDec
+	if e.BtcUsd != "" {
+		d, err := sdkmath.LegacyNewDecFromStr(e.BtcUsd)
+		if err != nil {
+			return types.UsdOracleSnapshot{}, fmt.Errorf("bad btc_usd %q: %w", e.BtcUsd, err)
+		}
+		// N-09: a MESMA banda do update ([1000…10M]) — o histórico embutido
+		// precifica o cofre tanto quanto o feeder.
+		if err := validateOracleBtcUsdLeg("btc_usd", d); err != nil {
+			return types.UsdOracleSnapshot{}, err
+		}
+		btcDec = d
+	}
 
 	day, err := time.Parse(oracleDayLayout, e.Date)
 	if err != nil {
@@ -135,6 +154,7 @@ func parseHistorySnapshot(e oracleHistoryEntry) (types.UsdOracleSnapshot, error)
 		GbpUsd: dec["gbp_usd"],
 		BrlUsd: dec["brl_usd"],
 		CadUsd: dec["cad_usd"],
+		BtcUsd: btcDec,
 		// A taxa foi conhecimento público até ao fim do seu dia de fixing. É isto
 		// que a torna utilizável por um recibo datado do dia seguinte.
 		UpdatedAt: day.AddDate(0, 0, 1).Unix() - 1,

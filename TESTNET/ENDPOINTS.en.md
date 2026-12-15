@@ -1,10 +1,9 @@
 # Public testnet endpoints — Luggom
 
-> **RESET 2026-11-19:** after the reset the chain-id is `luggom-test01` with 16
-> validators. See [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md). Until then,
-> the live chain is `luggom-test`.
+> **TESTNET 0A:** the current network is `luggom-testnet0a`. `luggom-test01`
+> (the 2026-11-19 reset) is historical — see [RESET-2026-11-19.en.md](RESET-2026-11-19.en.md).
 
-**chain-id:** `luggom-test01` (from 2026-11-19; `luggom-test` before)
+**chain-id:** `luggom-testnet0a` (the current network; `luggom-test01` was the 2026-11-19 reset, historical; `luggom-test` before)
 **Status:** public testnet. It can be reset (balances and history may disappear). Nothing here has monetary value.
 
 ## Endpoints
@@ -32,11 +31,11 @@ curl https://api.luggom.com/api/v1/chain/info
 curl https://notary.luggom.com/health
 ```
 
-Expected after the reset: `chain_id = luggom-test01`, height rising, **13 validators** (NODESYNC, Sr20de and BonyNode can join later), `ok` from the notary.
+Expected after the reset: `chain_id = luggom-testnet0a`, height rising, **13 validators** (NODESYNC, Sr20de and BonyNode can join later), `ok` from the notary.
 
 ## First mining (on-chain) — historical, `luggom-test`
 
-This transaction belongs to the old chain and does not exist on `luggom-test01`.
+This transaction belongs to the old chain and does not exist on `luggom-testnet0a`.
 
 - tx: `75EEF27E00190D2117E2DBA4388B694C34962467F56F77A57CC4114A61E5141D`
 - height: `1284`

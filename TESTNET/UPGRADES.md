@@ -1,8 +1,9 @@
 # Upgrades — altura de halt
 
-> **RESET 2026-11-19 — não é um upgrade.** A testnet é re-fundada em
-> `luggom-test01`; este procedimento de halt-height não se aplica. Ver
-> [RESET-2026-11-19.md](RESET-2026-11-19.md). Os `trust_height`/`trust_hash`
+> **RESET 2026-11-19 — não é um upgrade (histórico).** A testnet foi
+> re-fundada em `luggom-test01` (hoje superada pela `luggom-testnet0a`);
+> este procedimento de halt-height não se aplica. Ver
+> [RESET-2026-11-19.md](RESET-2026-11-19.md) (histórico). Os `trust_height`/`trust_hash`
 > antigos de state-sync estão obsoletos.
 
 > **Porquê isto existe.** Enquanto o conjunto de validadores é uma máquina só, um

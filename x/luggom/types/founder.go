@@ -3,7 +3,7 @@ package types
 // VESTING DO FUNDADOR (§13.171).
 //
 // Cliff PURO de 24 meses: nada sai para o founder_address antes do cliff; aos 24
-// meses liberta-se TODO o acumulado e, daí em diante, os 5% entram livres.
+// meses liberta-se TODO o acumulado e, daí em diante, os 3% entram livres (0A).
 //
 // A duração é uma CONSTANTE COMPILADA, não um param — fica fora do alcance da
 // governança, como a cesta e o lote de 100k (§13.134 §3).

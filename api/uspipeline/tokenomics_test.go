@@ -24,13 +24,14 @@ func TestBuildTokenomicsSnapshot_SingleSplit(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := BuildTokenomicsSnapshot(tc.pool, tc.preSale, tc.atom)
 
-			if s.MinerBps != 3000 || s.BusinessCoreBps != 500 || s.OtcVaultBps != 4000 {
+			// N-05 (0A): espelho do split compilado (otc_vault.go).
+			if s.MinerBps != 2500 || s.BusinessCoreBps != 700 || s.OtcVaultBps != 4800 {
 				t.Fatalf("miner/lbc/otc: %+v", s)
 			}
-			if s.PosMintFromMiningBps != 750 || s.AtomBonusBps != 750 {
+			if s.PosMintFromMiningBps != 300 || s.AtomBonusBps != 900 {
 				t.Fatalf("staking/atom: %+v", s)
 			}
-			if s.FounderBps != 500 || s.ValidatorFixedBps != 300 {
+			if s.FounderBps != 300 || s.ValidatorFixedBps != 300 {
 				t.Fatalf("founder/validator: %+v", s)
 			}
 			if s.GovReserveBps != 150 || s.NotaryReserveBps != 50 {
@@ -39,8 +40,8 @@ func TestBuildTokenomicsSnapshot_SingleSplit(t *testing.T) {
 			if s.PreSaleBps != 0 || s.PoolTreasuryMintBps != 0 || s.LlcTreasuryBps != 0 {
 				t.Fatalf("legacy/pool/presale devem ser 0: %+v", s)
 			}
-			if s.AtomBonusCapBps != 700 {
-				t.Fatalf("atom cap: %+v", s)
+			if s.AtomBonusCapBps != 0 {
+				t.Fatalf("atom cap (removido na 0A, N-14): %+v", s)
 			}
 			if s.PoolActive != tc.pool || s.PreSaleActive != tc.preSale || s.AtomBonusActive != tc.atom {
 				t.Fatalf("flags: %+v", s)

@@ -6,16 +6,17 @@ import "strings"
 // These are params editable by 67% governance (§13.42) — NEVER tokenomics.
 
 // DefaultBankProviders returns the default TLSNotary bank provider IDs (on-chain
-// whitelist). Mirrors api/reclaimverify/providers.go — the supported banks
-// (FASE 5.2 decision: keep the current set, Fundador 2026-08-28).
+// whitelist). Mirrors api/reclaimverify/providers.go — the supported banks.
 func DefaultBankProviders() []string {
 	return []string{
 		// EUA (7)
 		"chase", "wells_fargo", "bank_of_america", "citi", "capital_one", "us_bank", "pnc",
-		// Brasil (9) — Nubank/C6 removidos (app-only, sem web via TLSNotary, §13.101/§13.102);
-		// +caixa adicionado (muito usado no Brasil, Fundador 2026-09-02, §13.106).
+		// Brasil (10) — lista FINAL da 0A (decisoes_0a.md §2): sai "caixa";
+		// entra "mercado_pago" (id canónico) e "cresol" (rail, sem E2E — aceite).
+		// E2E obrigatório para todos os BR na 0A (Banco do Brasil a re-testar
+		// após o GAP do oráculo; Mercado Pago a completar; Cresol = rail).
 		"itau", "bradesco", "banco_do_brasil", "santander",
-		"sicredi", "viacredi", "sicoob", "inter", "caixa",
+		"sicredi", "viacredi", "sicoob", "inter", "mercado_pago", "cresol",
 		// Canadá (5) — Big Five
 		"rbc", "td", "scotiabank", "bmo", "cibc",
 	}

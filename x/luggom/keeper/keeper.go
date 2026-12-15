@@ -56,7 +56,7 @@ type Keeper struct {
 	// FASE 6B — Escrow P2P on-chain (§13.76/§13.24)
 	EscrowTrades collections.Map[uint64, types.EscrowTrade]
 	EscrowSeq    collections.Sequence
-	// OTC LOCKED vault (§13.132) — acumula 40% de cada mint (contínuo, sem tecto).
+	// OTC LOCKED vault (§13.132) — acumula 48% de cada mint (0A) (contínuo, sem tecto).
 	OtcVault collections.Item[types.OtcVault]
 	// BLOCO D — pre-sale on-chain (§13.132 §4): posições de vesting + contadores.
 	PreSalePositions    collections.Map[uint64, types.PreSalePosition]
@@ -69,6 +69,13 @@ type Keeper struct {
 	FounderVestingHeld  collections.Item[sdkmath.Int]
 	// §13.170 Grupo D — âncora do epoch anual (bloco 0), derivada e não governável.
 	ChainStartTime collections.Item[uint64]
+	// 0A (Etapa 4) — Redemption (janela do cap) + gate de reserva BTC (75%).
+	RedemptionWindow     collections.Item[types.GenesisIntKV]
+	ReserveGateProposals collections.Map[uint64, types.ReserveGateProposal]
+	ReserveGateSeq       collections.Sequence
+	ReserveGatePower     collections.Map[string, types.GenesisIntKV]
+	// N-01: pausa de emergência do oráculo (destino "emergency" do gate).
+	OraclePaused collections.Item[bool]
 }
 
 func NewKeeper(
@@ -132,6 +139,12 @@ func NewKeeper(
 		FounderVestingStart: collections.NewItem(sb, types.FounderVestingStartKey, "founder_vesting_start", collections.Uint64Value),
 		FounderVestingHeld:  collections.NewItem(sb, types.FounderVestingHeldKey, "founder_vesting_held", sdk.IntValue),
 		ChainStartTime:      collections.NewItem(sb, types.ChainStartTimeKey, "chain_start_time", collections.Uint64Value),
+		// 0A (Etapa 4) — Redemption + gate de reserva.
+		RedemptionWindow:     collections.NewItem(sb, types.RedemptionWindowPrefix, "redemption_window", codec.CollValue[types.GenesisIntKV](cdc)),
+		ReserveGateProposals: collections.NewMap(sb, types.ReserveGateProposalsPrefix, "reserve_gate_props", collections.Uint64Key, codec.CollValue[types.ReserveGateProposal](cdc)),
+		ReserveGateSeq:       collections.NewSequence(sb, types.ReserveGateSequenceKey, "reserve_gate_seq"),
+		ReserveGatePower:     collections.NewMap(sb, types.ReserveGatePowerPrefix, "reserve_gate_power", collections.StringKey, codec.CollValue[types.GenesisIntKV](cdc)),
+		OraclePaused:         collections.NewItem(sb, types.OraclePausedKey, "oracle_paused", collections.BoolValue),
 	}
 
 	schema, err := sb.Build()
@@ -146,6 +159,17 @@ func NewKeeper(
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
+}
+
+// DustReserveAddress devolve a conta isenta da taxa fixa de movimento
+// (R-22, 0A): params.dust_reserve_address (governável/rotable). Vazio =
+// ninguém isento.
+func (k Keeper) DustReserveAddress(ctx context.Context) string {
+	params, err := k.Params.Get(ctx)
+	if err != nil {
+		return ""
+	}
+	return params.DustReserveAddress
 }
 
 // GetApiVerifierAddress returns the expected attestation signer from on-chain params.

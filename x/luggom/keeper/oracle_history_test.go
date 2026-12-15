@@ -22,7 +22,10 @@ import (
 // depender de nada que um nó leia em runtime. Se este hash mudar sem intenção,
 // o preço de todos os recibos da janela muda — é o teste mais importante do
 // ficheiro.
-const oracleHistorySHA256 = "cfe926208319ff427848a8823987b78fae2e8ecbceff7e250c81f1a0fbfb417c"
+//
+// 0A (Etapa 4): regenerada com btc_usd diário (Coinbase) cobrindo o GAP
+// 2026-10-23..2026-12-20 (425 dias, 2025-10-22..2026-12-20).
+const oracleHistorySHA256 = "a376455c8d7904e1cc167d3277486b70df285ae7d303f878e334bc6cf8b9dc8a"
 
 func ctxAt(ctx context.Context, at time.Time) context.Context {
 	return sdk.WrapSDKContext(sdk.UnwrapSDKContext(ctx).WithBlockTime(at))
@@ -61,7 +64,7 @@ func TestOracleHistoryCoversWindow(t *testing.T) {
 		require.True(t, ok, "dia em falta na tabela: %s", key)
 		for name, v := range map[string]sdkmath.LegacyDec{
 			"chf": snap.ChfUsd, "eur": snap.EurUsd, "gbp": snap.GbpUsd,
-			"brl": snap.BrlUsd, "cad": snap.CadUsd,
+			"brl": snap.BrlUsd, "cad": snap.CadUsd, "btc": snap.BtcUsd,
 		} {
 			require.True(t, v.IsPositive(), "%s inválido em %s: %s", name, key, v)
 		}

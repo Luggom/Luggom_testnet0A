@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"io"
 
 	clienthelpers "cosmossdk.io/client/v2/helpers"
@@ -198,7 +199,11 @@ func New(
 	// FASE 5.3: strict filter first (rejects tokenomics-changing MsgUpdateParams),
 	// then the 0.005 LUG fee on native LUG transfers.
 	if ah := app.AnteHandler(); ah != nil {
-		app.SetAnteHandler(wrapAnteHandlerWithLugMovementFee(app.BankKeeper, strictFilterAnteHandler(ah)))
+		// R-22 (0A): a conta isenta da taxa vem de params.dust_reserve_address.
+		dustResolver := dustReserveResolver(func(ctx context.Context) string {
+			return app.LuggomKeeper.DustReserveAddress(ctx)
+		})
+		app.SetAnteHandler(wrapAnteHandlerWithLugMovementFee(app.BankKeeper, strictFilterAnteHandler(ah), dustResolver))
 	}
 
 	// register legacy modules

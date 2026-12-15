@@ -49,7 +49,10 @@ func Country(providerID string) string {
 		return "CA"
 	case "chase", "wells_fargo", "bank_of_america", "citi", "capital_one", "us_bank", "pnc", "mock_chase", "mock_wells_fargo", "mock_boa", "mock_citi", "mock_capital_one", "mock_us_bank", "mock_pnc":
 		return "US"
-	case "itau", "bradesco", "banco_do_brasil", "santander", "sicredi", "viacredi", "sicoob", "inter", "caixa", "mock_itau", "mock_bradesco", "mock_bb", "mock_sicredi", "mock_viacredi", "mock_sicoob", "mock_inter", "mock_caixa":
+	// N-05 (0A): lista BR final — sai "caixa"; entram "mercado_pago" (id
+	// canónico) e "cresol" (rail). Sem isto Country() devolvia "" e a
+	// extração de imposto do Mercado Pago quebrava no fluxo de mineração.
+	case "itau", "bradesco", "banco_do_brasil", "santander", "sicredi", "viacredi", "sicoob", "inter", "mercado_pago", "cresol", "mock_itau", "mock_bradesco", "mock_bb", "mock_sicredi", "mock_viacredi", "mock_sicoob", "mock_inter", "mock_mercado_pago", "mock_cresol":
 		return "BR"
 	}
 	return ""
@@ -69,15 +72,15 @@ func Hash(f Fragment) string {
 // (BR.GOV.BR/AREC), DARF/GPS/IPTU/IPVA receipts.
 var (
 	brBarcodeRe  = regexp.MustCompile(`\b\d{44}\b`)
-	brPixArrecRe  = regexp.MustCompile(`(?i)arrecada[cç][aã]o|BR\.GOV\.BR[^\s]*`)
-	brTaxKindRe   = regexp.MustCompile(`(?i)\b(DARF|GPS|IPTU|IPVA|ISS|ICMS|ITR|taxa)\b`)
+	brPixArrecRe = regexp.MustCompile(`(?i)arrecada[cç][aã]o|BR\.GOV\.BR[^\s]*`)
+	brTaxKindRe  = regexp.MustCompile(`(?i)\b(DARF|GPS|IPTU|IPVA|ISS|ICMS|ITR|taxa)\b`)
 	// CNPJ: casar tanto o completo ("46.392.130/0001-18") quanto o mascarado
 	// ("**392.130/0001-**", comum em comprovantes bancários que ocultam os 2
 	// primeiros e os 2 últimos dígitos com `*`). Os extremos aceitam [0-9*].
 	// Nota: Go RE2 não interpreta \d dentro de [..] — usar [0-9*].
-	brCnpjRe      = regexp.MustCompile(`[0-9*]{2,}(\.[0-9*]{3})?\.?[0-9*]{3}/[0-9*]{4}-[0-9*]{2,}`)
+	brCnpjRe       = regexp.MustCompile(`[0-9*]{2,}(\.[0-9*]{3})?\.?[0-9*]{3}/[0-9*]{4}-[0-9*]{2,}`)
 	brCnpjMaskedRe = regexp.MustCompile(`[0-9*]{2,}(\.[0-9*]{3})?\.?[0-9*]{3}/[0-9*]{4}-[0-9*]{2,}`)
-	brPixCommonRe = regexp.MustCompile(`(?i)pix|copia e cola|transfer[eê]ncia`)
+	brPixCommonRe  = regexp.MustCompile(`(?i)pix|copia e cola|transfer[eê]ncia`)
 )
 
 // ExtractBR returns a tax-nature fragment from a Brazilian proof, or an error
@@ -163,7 +166,7 @@ var (
 	usEinRe         = regexp.MustCompile(`\b\d{2}-\d{7}\b`)
 	// State revenue departments by name/domain (FASE 4-D). No EIN for states —
 	// the recipient name identifies the state tax authority.
-	usStateRe = regexp.MustCompile(`(?i)(franchise tax board|cdtfa|department of (taxation|revenue)|dept of (taxation|revenue)|comptroller|department of treasury|department of finance|tax commission|revenue service|board of equalization|dorr|dor\b|mytax|revenue department)`)
+	usStateRe     = regexp.MustCompile(`(?i)(franchise tax board|cdtfa|department of (taxation|revenue)|dept of (taxation|revenue)|comptroller|department of treasury|department of finance|tax commission|revenue service|board of equalization|dorr|dor\b|mytax|revenue department)`)
 	usStateSlugRe = regexp.MustCompile(`(?i)(california|calif|ca\b|new york|ny\b|texas|tx\b|florida|fl\b|illinois|il\b|pennsylvania|pa\b|ohio|oh\b|georgia|ga\b|north carolina|nc\b|michigan|mi\b|virginia|va\b|washington|wa\b|new jersey|nj\b|massachusetts|ma\b|arizona|az\b|colorado|co\b|maryland|md\b|minnesota|mn\b|wisconsin|wi\b|tennessee|tn\b|missouri|mo\b|indiana|in\b|south carolina|sc\b|alabama|al\b|kentucky|ky\b|louisiana|la\b|oklahoma|ok\b|oregon|or\b|connecticut|ct\b|utah|ut\b|nevada|nv\b|new mexico|nm\b|arkansas|ar\b|mississippi|ms\b|kansas|ks\b|iowa|ia\b|nebraska|ne\b|idaho|id\b|new hampshire|nh\b|maine|me\b|rhode island|ri\b|montana|mt\b|delaware|de\b|south dakota|sd\b|north dakota|nd\b|alaska|ak\b|hawaii|hi\b|vermont|vt\b|west virginia|wv\b|wyoming|wy\b)`)
 	// Evidência fiscal mínima (opção b): exige-se, além do EIN na whitelist, um
 	// indício de que o pagamento é fiscal (evita aceitar taxa de água/licença de

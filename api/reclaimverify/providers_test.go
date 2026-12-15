@@ -14,7 +14,13 @@ func TestProviderHostAllowed(t *testing.T) {
 		{"viacredi", "VIACREDI.COOP.BR"},              // case-insensitive
 		{"viacredi", "contaonline.viacredi.coop.br."}, // ponto final
 		{"viacredi", "viacredi.coop.br:443"},          // porta
-		{"caixa", "internetbanking.caixa.gov.br"},
+		{"itau", "www.itau.com.br"},                   // N-05: caixa saiu da 0A; itau é o BR de referência
+		// Mercado Pago (decisão do dono 13/dez/2026, rodada 3): o host TLSNotary
+		// do E2E real é mercadopago.com.br (ou subdomínio) — Domain fixo.
+		{"mercado_pago", "mercadopago.com.br"},       // domínio raiz
+		{"mercado_pago", "www.mercadopago.com.br"},   // subdomínio www
+		{"mercado_pago", "conta.mercadopago.com.br"}, // subdomínio qualquer
+		{"mercado_pago", "WWW.MERCADOPAGO.COM.BR"},   // case-insensitive
 	}
 	for _, c := range allowed {
 		if err := ProviderHostAllowed(c.provider, c.host); err != nil {
@@ -30,6 +36,12 @@ func TestProviderHostAllowed(t *testing.T) {
 		{"viacredi", "viacredi.coop.br.attacker.net", "dominio do atacante"},
 		{"viacredi", "contaonline.viacredi.coop.br.evil.io", "subdominio falso"},
 		{"nubank", "nubank.com.br", "provider desconhecido (fail-closed)"},
+		// Mercado Pago: host de terceiros NUNCA passa (decisão 1, rodada 3).
+		{"mercado_pago", "evil.com", "host de terceiros"},
+		{"mercado_pago", "mercadopago.com.br.evil.com", "sufixo forjado"},
+		{"mercado_pago", "fakemercadopago.com.br", "prefixo colado ao dominio"},
+		{"mercado_pago", "mercadopago.com", "dominio .com≠.com.br (fail-closed)"},
+		{"mercado_pago", "", "host vazio"},
 	}
 	for _, c := range rejected {
 		if err := ProviderHostAllowed(c.provider, c.host); err == nil {

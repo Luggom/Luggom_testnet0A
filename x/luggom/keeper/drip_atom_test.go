@@ -63,18 +63,24 @@ func lockLug(t *testing.T, f *mineFixture, depositor string, amount sdkmath.Int,
 	return resp.LockId
 }
 
-// TestAtomDrip_SleepsBeforeIbc: sem IBC (AtomBonusActive=false) só o Staking paga;
-// o Atom Reservoir não é tocado.
+// TestAtomDrip_SleepsBeforeIbc: com a pool FECHADA (pool_active=false) só o
+// Staking paga; o Atom Reservoir não é tocado. (0A: o default é pool_active=true
+// como ambiente de teste — este teste desliga explicitamente para exercitar o
+// ramo "dorme".)
 func TestAtomDrip_SleepsBeforeIbc(t *testing.T) {
 	f := initMineFixture(t)
 	depositor, _ := makeAddr(t, f.addressCodec, 0x71)
+
+	params := types.DefaultParams()
+	params.PoolActive = false
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 
 	id := lockLug(t, f, depositor, lugInt(1000), 365)
 	stakingBal, atomBal := lugInt(1000), lugInt(500)
 	fundReservoirs(f, stakingBal, atomBal)
 
 	// Dá ATOM ao depositor — sem efeito enquanto o IBC estiver fechado.
-	_, err := f.keeper.LockAtom(f.ctx, depositor, "atom", types.MinAtomLock())
+	_, err := f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", types.MinAtomLock())
 	require.NoError(t, err)
 
 	markAndDrip(t, f)
@@ -98,7 +104,7 @@ func TestAtomDrip_PaysQualifiedAfterIbc(t *testing.T) {
 	params.PoolActive = true
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 
-	_, err := f.keeper.LockAtom(f.ctx, depositor, "atom", types.MinAtomLock())
+	_, err := f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", types.MinAtomLock())
 	require.NoError(t, err)
 
 	markAndDrip(t, f)
@@ -131,7 +137,7 @@ func TestAtomDrip_OnlyQualifiedReceives(t *testing.T) {
 	params := types.DefaultParams()
 	params.PoolActive = true
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
-	_, err := f.keeper.LockAtom(f.ctx, holder, "atom", types.MinAtomLock())
+	_, err := f.keeper.LockAtomInternal(f.ctx, holder, "uatom", types.MinAtomLock())
 	require.NoError(t, err)
 
 	markAndDrip(t, f)
@@ -162,7 +168,7 @@ func TestAtomDrip_CombinedCapApplies(t *testing.T) {
 	params := types.DefaultParams()
 	params.PoolActive = true
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
-	_, err := f.keeper.LockAtom(f.ctx, depositor, "atom", types.MinAtomLock())
+	_, err := f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", types.MinAtomLock())
 	require.NoError(t, err)
 
 	markAndDrip(t, f)
@@ -172,8 +178,9 @@ func TestAtomDrip_CombinedCapApplies(t *testing.T) {
 	require.Equal(t, monthlyCap(principal).String(), lock.YieldAccumulated.String())
 }
 
-// TestEarlyUnlock_ReturnsYieldToReservoirs: sair antes do vencimento devolve o
-// yield já creditado ao reservatório de origem (nunca fica órfão no escrow).
+// TestEarlyUnlock_ReturnsYieldToReservoirs (0A — lock rígido): sair antes do
+// vencimento já NÃO existe. MsgUnlockSavings recusa sempre; o yield creditado
+// fica no lock até ao vencimento (libertado junto com o principal).
 func TestEarlyUnlock_ReturnsYieldToReservoirs(t *testing.T) {
 	f := initMineFixture(t)
 	depositor, _ := makeAddr(t, f.addressCodec, 0x77)
@@ -184,7 +191,7 @@ func TestEarlyUnlock_ReturnsYieldToReservoirs(t *testing.T) {
 	params := types.DefaultParams()
 	params.PoolActive = true
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
-	_, err := f.keeper.LockAtom(f.ctx, depositor, "atom", types.MinAtomLock())
+	_, err := f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", types.MinAtomLock())
 	require.NoError(t, err)
 
 	fundReservoirs(f, stakingBal, atomBal)
@@ -195,22 +202,13 @@ func TestEarlyUnlock_ReturnsYieldToReservoirs(t *testing.T) {
 	require.True(t, lock.StakingYieldAccumulated.IsPositive())
 	require.True(t, lock.AtomYieldAccumulated.IsPositive())
 
-	// Antes do unlock: quanto os reservatórios já receberam de volta = 0.
-	stakingAddr := authtypes.NewModuleAddress(types.StakingReservoirModuleName)
-	atomAddr := authtypes.NewModuleAddress(types.AtomReservoirModuleName)
-	require.True(t, sentToAmount(f.bank, stakingAddr).IsZero())
-	require.True(t, sentToAmount(f.bank, atomAddr).IsZero())
-
+	// Lock rígido: o unlock antecipado é recusado e o lock permanece intacto.
 	_, err = f.keeper.UnlockSavings(f.ctx, &types.MsgUnlockSavings{Depositor: depositor, LockId: id})
-	require.NoError(t, err)
-
-	// Após o unlock: o yield creditado voltou a cada reservatório.
-	require.Equal(t, lock.StakingYieldAccumulated.String(), sentToAmount(f.bank, stakingAddr).String())
-	require.Equal(t, lock.AtomYieldAccumulated.String(), sentToAmount(f.bank, atomAddr).String())
-
-	// O lock deixou de existir.
-	_, err = f.keeper.GetLock(f.ctx, id)
 	require.Error(t, err)
+	require.Contains(t, err.Error(), "rigid lock")
+
+	_, err = f.keeper.GetLock(f.ctx, id)
+	require.NoError(t, err, "o lock tem de continuar (não libertado nem confiscado)")
 }
 
 // TestAtomLock_QualificationAndUnlock: o ATOM trava, qualifica e é devolvido no unlock.
@@ -219,21 +217,21 @@ func TestAtomLock_QualificationAndUnlock(t *testing.T) {
 	depositor, _ := makeAddr(t, f.addressCodec, 0x76)
 
 	// Abaixo do mínimo: não qualifica.
-	_, err := f.keeper.LockAtom(f.ctx, depositor, "atom", types.MinAtomLock().SubRaw(1))
+	_, err := f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", types.MinAtomLock().SubRaw(1))
 	require.NoError(t, err)
 	qualified, err := f.keeper.IsAtomQualified(f.ctx, depositor)
 	require.NoError(t, err)
-	require.False(t, qualified, "abaixo de 100 ATOM não qualifica")
+	require.False(t, qualified, "abaixo de 250 ATOM não qualifica")
 
-	// Completa até ao mínimo: qualifica.
-	_, err = f.keeper.LockAtom(f.ctx, depositor, "atom", sdkmath.NewInt(1))
+	// Completa até ao mínimo: qualifica. (0A: denom na allowlist — "uatom".)
+	_, err = f.keeper.LockAtomInternal(f.ctx, depositor, "uatom", sdkmath.NewInt(1))
 	require.NoError(t, err)
 	qualified, err = f.keeper.IsAtomQualified(f.ctx, depositor)
 	require.NoError(t, err)
 	require.True(t, qualified)
 
 	// Unlock devolve tudo e remove o qualificador.
-	released, err := f.keeper.UnlockAtom(f.ctx, depositor)
+	released, err := f.keeper.UnlockAtomInternal(f.ctx, depositor)
 	require.NoError(t, err)
 	require.Equal(t, types.MinAtomLock().String(), released.String())
 	qualified, err = f.keeper.IsAtomQualified(f.ctx, depositor)

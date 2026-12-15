@@ -11,9 +11,8 @@ import (
 func TestDefaultParams_GovWeights(t *testing.T) {
 	params := DefaultParams()
 
-	if params.GovValidatorMinForWeightShift != 100 {
-		t.Fatalf("expected default gov_validator_min_for_weight_shift=100, got %d", params.GovValidatorMinForWeightShift)
-	}
+	// NOTA (0A): gov_validator_min_for_weight_shift REMOVIDO (param morto,
+	// campo 15 reservado no proto) — o assert dele foi removido com o campo.
 	// DECISÃO DO FUNDADOR (2026-09-18): pré-pool o Fundador decide sozinho.
 	if params.GovLlcVoteWeightBps != 0 || params.GovFounderVoteWeightBps != 10000 || params.GovValidatorsVoteWeightBps != 0 {
 		t.Fatalf("unexpected default gov BPS: %d/%d/%d", params.GovLlcVoteWeightBps, params.GovFounderVoteWeightBps, params.GovValidatorsVoteWeightBps)
@@ -71,10 +70,77 @@ func TestFrozenConstants(t *testing.T) {
 	if !DynamicUsdOracleEnabledFrozen {
 		t.Fatalf("o oráculo dinâmico está congelado ligado")
 	}
-	if UsdOracleMaxStaleSecondsFrozen != 129_600 {
-		t.Fatalf("staleness congelada em 36 h")
+	// 0A (decisão §5): 240 h = 864.000 s (era 36 h na testnet01).
+	if UsdOracleMaxStaleSecondsFrozen != 864_000 {
+		t.Fatalf("staleness congelada em 240 h (864000 s)")
 	}
 	if TaxPaymentMaxAgeDaysFrozen != 365 {
 		t.Fatalf("janela do comprovante congelada em 365 dias")
+	}
+}
+
+// N-03 (pós-Segundo Juiz): os 8 campos novos da 0A validam em Validate().
+func TestParamsValidate_New0AFields(t *testing.T) {
+	base := DefaultParams()
+
+	// Cap 0 recusado (fail-closed — nunca desliga silenciosamente).
+	bad := base
+	bad.RedemptionWindowCapBps = 0
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("cap 0 tem de ser recusado")
+	}
+	// Cap > 10000 recusado.
+	bad = base
+	bad.RedemptionWindowCapBps = 10_001
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("cap >10000 tem de ser recusado")
+	}
+	// Retenção > 10000 recusada.
+	bad = base
+	bad.RedemptionRetentionBps = 10_001
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("retenção >10000 tem de ser recusada")
+	}
+	// redemption_btc_denom = uluggom recusado (R-04 estendido).
+	bad = base
+	bad.RedemptionBtcDenom = "uluggom"
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("redemption_btc_denom=uluggom tem de ser recusado")
+	}
+	// otc_btc_denom = uluggom recusado (R-04).
+	bad = base
+	bad.OtcBtcDenom = "uluggom"
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("otc_btc_denom=uluggom tem de ser recusado")
+	}
+	// Dust inválido recusado; válido aceite.
+	bad = base
+	bad.DustReserveAddress = "não-é-endereço"
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("dust_reserve_address inválido tem de ser recusado")
+	}
+	// Destino do gate inválido recusado.
+	bad = base
+	bad.ReserveGateDestinationBuyback = "lixo"
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("destino do gate inválido tem de ser recusado")
+	}
+	// N-15 (rodada 3): redemption_btc_denom preenchido tem de IGUALAR
+	// otc_btc_denom — senão o cofre receberia um denom no BuyOtc e pagaria
+	// outro no Redemption (fallback divergente).
+	bad = base
+	bad.RedemptionBtcDenom = "ibc/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("redemption_btc_denom divergente de otc_btc_denom tem de ser recusado (N-15)")
+	}
+	// Preenchido e IGUAL: válido (o fallback é ele próprio).
+	good := base
+	good.RedemptionBtcDenom = good.OtcBtcDenom
+	if err := good.Validate(); err != nil {
+		t.Fatalf("redemption_btc_denom == otc_btc_denom tem de ser válido: %v", err)
+	}
+	// Default válido.
+	if err := base.Validate(); err != nil {
+		t.Fatalf("default tem de ser válido: %v", err)
 	}
 }

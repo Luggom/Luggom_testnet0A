@@ -1,4 +1,4 @@
-# Tokenomics — split único (vigente em 2026-11-13)
+# Tokenomics — split único (0A, vigente em 2026-12-14)
 
 > Regra canónica das percentagens de cada mineração. O split é **único e
 > permanente**; o supply não o altera. A única transição é de **governança**:
@@ -8,12 +8,12 @@
 
 | Componente | % |
 |---|---:|
-| Minerador | 30 |
-| **LBC — Luggom Business Core** | **5** (directo, sem cliff) |
-| **OTC LOCKED** | **40** |
-| Reserva de staking | 7,5 |
-| Reserva ATOM | 7,5 |
-| Fundador | 5 (cliff de 24 meses) |
+| Minerador | 25 |
+| **LBC — Luggom Business Core** | **7** (directo, sem cliff) |
+| **OTC LOCKED** | **48** |
+| Reserva ATOM | 9 |
+| Staking (normal) | 3 |
+| Fundador | 3 (cliff de 24 meses) |
 | Validadores | 3 |
 | Governança (tesouraria) | 1,5 |
 | Notariado | 0,5 |
@@ -22,7 +22,7 @@
 
 ## Luggom Business Core (LBC)
 
-- **5% de cada mint, directo** para o multisig 3-de-5 (`BusinessCoreAddress`,
+- **7% de cada mint, directo** para o multisig 3-de-5 (`BusinessCoreAddress`,
   compilado com `-ldflags`).
 - **Sem cliff.** O único cliff é o do Fundador (24 meses).
 - O endereço é fail-closed: sem `BusinessCoreAddress`, a mineração falha.
@@ -32,13 +32,19 @@
 
 ## OTC LOCKED
 
-- **40% de cada mint**, contínuo e sem tecto, para o cofre do protocolo.
+- **48% de cada mint**, contínuo e sem tecto, para o cofre do protocolo.
 - O cofre vende LUG **só por BTC via IBC** (`ibc/<HASH>`), em lotes mínimos de
-  **100.000 LUG**, ao **preço da cesta do dia**.
-- O BTC recebido é **lastro permanente**: nunca sai, nunca é queimado, nunca é
-  trocado por LUG; só migra de custódia com 87% e para custódia igual ou mais forte.
-- **Gate de lotes:** o cofre começa a 0 e recebe 40% de cada mint. Só tem 100k LUG
-  depois de **250k LUG minerados** — é a primeira altura em que uma venda OTC é
+  **100.000 LUG**, ao **preço da cesta do dia** (lado de compra 1:1, sem retenção;
+  `MsgBuyOtc.max_btc_amount` protege contra slippage).
+- O BTC recebido é **lastro de reserva**: sai só por (a) **Redemption**
+  permissionless (mín. 10 LUG queimados → 85% do valor oracle em BTC, retenção de
+  15% na reserva, cap por janela ancorado na abertura) e (b) **gate de reserva**
+  (75% + quórum 40% + timelock 14d, destinos hardcoded, contrapartida
+  proporcional de LUG queimada da tesouraria do protocolo — **execução
+  DESABILITADA** até o wiring real com o tally do x/gov existir, N-02).
+  "Emergency" só **pausa o oráculo** — nunca move BTC.
+- **Gate de lotes:** o cofre começa a 0 e recebe 48% de cada mint. Só tem 100k LUG
+  depois de ~208k LUG minerados — é a primeira altura em que uma venda OTC é
   possível. Sem pré-mineração para o cofre.
 - A compra on-chain (`MsgBuyOtc`) exige o preço **BTC/USD** do dia no oráculo
   (`btc_usd`); sem fixing, falha. O BTC do comprador passa para o cofre e o LUG do
@@ -94,16 +100,21 @@
 
 ## Teto, cesta e invariantes
 
-- Teto: **7B LUG no ano 0, −5% ao ano**, janela móvel de 365 dias; máximo vitalício
-  teórico ~140B LUG.
+- Teto: **7B LUG no ano 0, −5% ao ano**, medido por **ano de epoch** alinhado ao
+  genesis (base `basketYearDuration`); máximo vitalício teórico ~140B LUG.
 - Cesta: `(EUR/USD + GBP/USD + CHF/USD) / 3 × 3`, **+10% ao ano** composto;
   fatores ×1,00 / ×1,61 / ×2,59. A **fórmula** é compilada; os valores do dia vêm
   do oráculo (`usd_oracle_updater_address`). **Não existe preço fixo em USD**: o
   valor em dólar é a fixing do oráculo do dia.
-- Guardrails: piso anti-crash **0,75×**; guarda de movimento **10%/dia e 50%**;
-  pausa sem fixing em **7 dias**.
+- Guardrails: piso anti-crash **0,75×**; guarda de movimento **10%/dia fiat e
+  25%/dia BTC** (tetos 50%/90%); banda do BTC **[1000…10M USD]** validada na
+  escrita, no histórico embutido e nos preços do cofre; pausa de mineração sem
+  fixing em **7 dias**; pausa do cofre (BuyOtc/Redemption) após **240h** sem fixing.
 - **Sem venda pública/pré-venda.** `MsgBuyPreSale` está desabilitado.
 - USDT via **IBC — Kava (primária) / Osmosis (secundária)**, denom real
   `ibc/<HASH>`; **USDC/Noble fora**.
-- Taxas: transferência **0,005 LUG**; tentativa de mineração **0,000001 LUG**;
+- Taxas: transferência/movimento **0,005 LUG** (cobre Send/MultiSend/Swap/
+  LockSavings/Add+RemoveLiquidity/CreateEscrow/BuyOtc/Redemption; conta-isenta
+  via `params.dust_reserve_address`, vazio = ninguém isento); tentativa de
+  mineração **0,000001 LUG**;
   dust de carteira nova **0,00000000001 LUG** (1× por endereço, máx. 5/hora/IP).
