@@ -7,22 +7,33 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestValidateOtcSale valida as regras da venda do cofre: lote mínimo de 100k LUG
-// e apenas BTC (§13.117). O PAXG foi descartado (claim regulado com freeze).
+// TestValidateOtcSale valida as regras da venda do cofre: lote mínimo vindo do
+// parâmetro protegido do genesis (default 100 LUG) e apenas BTC (§13.117).
 func TestValidateOtcSale(t *testing.T) {
-	minLot := MinOtcLotLug()
+	minLot := DefaultOtcMinLotLug()
 
-	require.NoError(t, ValidateOtcSale("btc", minLot))
-	require.NoError(t, ValidateOtcSale("btc", minLot.MulRaw(2)))
+	require.NoError(t, ValidateOtcSale("btc", minLot, minLot))
+	require.NoError(t, ValidateOtcSale("btc", minLot.MulRaw(2), minLot))
 
-	require.ErrorIs(t, ValidateOtcSale("btc", minLot.SubRaw(1)), ErrOtcLotBelowMinimum)
-	require.ErrorIs(t, ValidateOtcSale("btc", sdkmath.ZeroInt()), ErrOtcLotBelowMinimum)
-	require.ErrorIs(t, ValidateOtcSale("btc", sdkmath.Int{}), ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, ValidateOtcSale("btc", minLot.SubRaw(1), minLot), ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, ValidateOtcSale("btc", sdkmath.ZeroInt(), minLot), ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, ValidateOtcSale("btc", sdkmath.Int{}, minLot), ErrOtcLotBelowMinimum)
 
-	require.ErrorIs(t, ValidateOtcSale("paxg", minLot), ErrOtcAssetNotAllowed)
-	require.ErrorIs(t, ValidateOtcSale("eth", minLot), ErrOtcAssetNotAllowed)
-	require.ErrorIs(t, ValidateOtcSale("uluggom", minLot), ErrOtcAssetNotAllowed)
-	require.ErrorIs(t, ValidateOtcSale("", minLot), ErrOtcAssetNotAllowed)
+	require.ErrorIs(t, ValidateOtcSale("paxg", minLot, minLot), ErrOtcAssetNotAllowed)
+	require.ErrorIs(t, ValidateOtcSale("eth", minLot, minLot), ErrOtcAssetNotAllowed)
+	require.ErrorIs(t, ValidateOtcSale("uluggom", minLot, minLot), ErrOtcAssetNotAllowed)
+	require.ErrorIs(t, ValidateOtcSale("", minLot, minLot), ErrOtcAssetNotAllowed)
+}
+
+// TestOtcMinLotComesFromParam (R4): o lote é o parâmetro, não uma constante
+// compilada — um parâmetro maior recusa o que o default aceitaria.
+func TestOtcMinLotComesFromParam(t *testing.T) {
+	paramMin := DefaultOtcMinLotLug().MulRaw(5) // 500 LUG configurado no genesis
+	require.ErrorIs(t, ValidateOtcLot(DefaultOtcMinLotLug(), paramMin), ErrOtcLotBelowMinimum)
+	require.NoError(t, ValidateOtcLot(paramMin, paramMin))
+	// Parâmetro ausente/inválido falha fechado.
+	require.ErrorIs(t, ValidateOtcLot(paramMin, sdkmath.ZeroInt()), ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, ValidateOtcLot(paramMin, sdkmath.Int{}), ErrOtcLotBelowMinimum)
 }
 
 func TestOtcAllowedAssets(t *testing.T) {
@@ -37,8 +48,8 @@ func TestOtcAllowedAssets(t *testing.T) {
 	require.Equal(t, "btc", OtcAllowedAssets()[0])
 }
 
-func TestMinOtcLotLugIs100k(t *testing.T) {
-	want, ok := sdkmath.NewIntFromString("100000000000000000000000") // 100_000 × 10^18
+func TestDefaultOtcMinLotLugIs100Lug(t *testing.T) {
+	want, ok := sdkmath.NewIntFromString("100000000000000000000") // 100 × 10^18
 	require.True(t, ok)
-	require.Equal(t, want.String(), MinOtcLotLug().String())
+	require.Equal(t, want.String(), DefaultOtcMinLotLug().String())
 }

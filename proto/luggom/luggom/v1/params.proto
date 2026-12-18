@@ -25,7 +25,7 @@ message Params {
   option (amino.name) = "luggom/x/luggom/Params";
   option (gogoproto.equal) = true;
 
-  reserved 1, 2, 4, 5, 7, 8, 9, 10, 12, 14, 15, 19, 22, 23, 25, 26, 27, 28, 29, 30;
+  reserved 1, 2, 4, 5, 7, 8, 9, 10, 12, 14, 15, 19, 22, 23, 25, 26, 27, 28, 29, 30, 38;
   reserved "parity_mvp", "whitelist_tax_ids", "governance_quorum", "veto_threshold",
            "llc_treasury_address", "pool_treasury_address",
            "validator_operator_commission_bps", "commission_on_pre_pool_boost",
@@ -36,7 +36,11 @@ message Params {
            "validator_cap_avg_multiplier", "validator_stake_limit_pct",
            // 0A (Etapa 4): param morto removido — o tally nunca o leu
            // (resolveWeights ignora-o). O campo 15 fica reservado para sempre.
-           "gov_validator_min_for_weight_shift";
+           "gov_validator_min_for_weight_shift",
+           // Decisão do dono 13/dez/2026 (R4): a retenção fixa de 15% foi
+           // substituída pela retenção progressiva de 10%..50% (tabela
+           // determinística da janela). O campo 38 fica reservado.
+           "redemption_retention_bps";
 
   // --- C: endereços ---
 
@@ -107,19 +111,13 @@ message Params {
   // denom sem tocar na compra). Vazio = usa otc_btc_denom.
   string redemption_btc_denom = 37;
 
-  // redemption_retention_bps: retenção do resgate sobre o valor oracle
-  // (decisão de 13/dez: 1500 = 15%; o utilizador recebe oracle × 0,85).
-  // Governável (param), NÃO compilado — a governança pode ajustar. O BuyOtc
-  // é 1:1 sem retenção; só o Redemption retém.
-  uint32 redemption_retention_bps = 38;
-
   // redemption_window_cap_bps: cap por janela do BTC liberado no resgate
-  // (proteção anti-drenagem: % da reserva BTC por janela de 30 dias).
-  // 0 = SEM cap (fail-open de desenho — o genesis da 0A tem de o fixar > 0;
-  // a validação recusa 0 quando o resgate está ativo... ver Validate()).
+  // (proteção anti-drenagem: % da reserva BTC na abertura da janela de 30 dias).
+  // Decisão do dono 13/dez/2026 (R4): 2500 = 25% da reserva por janela.
+  // 0 = inválido (fail-closed: recusado em Validate e bloqueia em runtime).
   uint32 redemption_window_cap_bps = 39;
 
-  // redemption_window_days: duração da janela do cap (dias). 0 = 30.
+  // redemption_window_days: duração da janela do cap (dias). Decisão 13/dez: 30.
   uint32 redemption_window_days = 40;
 
   // reserve_gate_destination_custody / _buyback / _emergency: endereços de
@@ -129,4 +127,21 @@ message Params {
   string reserve_gate_destination_custody = 41 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string reserve_gate_destination_buyback = 42 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string reserve_gate_destination_emergency = 43 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+
+  // otc_min_lot_lug: lote mínimo da venda do cofre OTC (uluggom). Decisão do
+  // dono 13/dez/2026 (R4): 100 LUG (100 × 10^18). Substitui a constante
+  // compilada de 100.000 LUG; é parâmetro protegido no genesis (params_guard).
+  string otc_min_lot_lug = 44 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+
+  // redemption_twap_min_liquidity: liquidez mínima do par LUG/USDCTest para o
+  // TWAP local de 24h, em unidades base de USDCTest (6 decimais). Um par com
+  // reserva de USDCTest abaixo deste valor bloqueia o Redemption (fail-closed).
+  // Parâmetro protegido no genesis (params_guard).
+  string redemption_twap_min_liquidity = 45 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
 }

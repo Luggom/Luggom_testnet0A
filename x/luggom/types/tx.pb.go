@@ -462,7 +462,9 @@ type MsgUpdateUsdOracleBasket struct {
 	RateDate string                      `protobuf:"bytes,5,opt,name=rate_date,json=rateDate,proto3" json:"rate_date,omitempty"`
 	BrlUsd   cosmossdk_io_math.LegacyDec `protobuf:"bytes,6,opt,name=brl_usd,json=brlUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"brl_usd"`
 	CadUsd   cosmossdk_io_math.LegacyDec `protobuf:"bytes,7,opt,name=cad_usd,json=cadUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"cad_usd"`
-	// btc_usd: USD por 1 BTC, usado na venda OTC do cofre (lote ≥100k LUG).
+	// btc_usd: USD por 1 BTC, usado na venda OTC do cofre pelo preço da cesta
+	// (lote mínimo = params.otc_min_lot_lug, default 100 LUG) e na conversão do
+	// Redemption (valor TWAP LUG/USDCTest → BTC).
 	BtcUsd cosmossdk_io_math.LegacyDec `protobuf:"bytes,8,opt,name=btc_usd,json=btcUsd,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"btc_usd"`
 }
 
@@ -2459,12 +2461,14 @@ func (m *MsgCancelEscrowResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgCancelEscrowResponse proto.InternalMessageInfo
 
-// MsgRedemption — fluxo inverso do BuyOtc (decisoes_0a.md §6):
+// MsgRedemption — fluxo inverso do BuyOtc (decisao do dono 13/dez/2026):
 // o portador entrega LUG ao protocolo → o LUG é QUEIMADO → o protocolo paga
-// BTC ao fixing do dia (BTC = (LUG × preço_LUG_cesta) ÷ btc_usd), retendo
-// redemption_retention_bps (15%) na reserva: o utilizador recebe oracle ×
-// 0,85. Mínimo 10 LUG. Permissionless e by-par (não passa pelo gate de 75%):
-// é um caso específico em código, não gasto discricionário.
+// BTC ao fixing do dia: payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷
+// btc_usd. O preço NÃO usa a cesta; o btc_usd só converte o valor TWAP em BTC.
+// A retenção é progressiva (10%..50% conforme a utilização projetada da janela
+// de 30 dias, cap de 25% da reserva na abertura). Mínimo 10 LUG. Permissionless
+// e by-par (não passa pelo gate de 75%): é um caso específico em código, não
+// gasto discricionário.
 type MsgRedemption struct {
 	// redeemer entrega o LUG e recebe o BTC.
 	Redeemer string `protobuf:"bytes,1,opt,name=redeemer,proto3" json:"redeemer,omitempty"`
@@ -2532,7 +2536,7 @@ type MsgRedemptionResponse struct {
 	BtcAmountOracle cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=btc_amount_oracle,json=btcAmountOracle,proto3,customtype=cosmossdk.io/math.Int" json:"btc_amount_oracle"`
 	// btc_amount é o BTC efetivamente pago (oracle × (1 − retenção)).
 	BtcAmount cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=btc_amount,json=btcAmount,proto3,customtype=cosmossdk.io/math.Int" json:"btc_amount"`
-	// btc_retained é a retenção de 15% que ficou na reserva.
+	// btc_retained é a retenção progressiva (10%..50%) que ficou na reserva.
 	BtcRetained cosmossdk_io_math.Int `protobuf:"bytes,4,opt,name=btc_retained,json=btcRetained,proto3,customtype=cosmossdk.io/math.Int" json:"btc_retained"`
 }
 

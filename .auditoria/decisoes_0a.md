@@ -151,3 +151,36 @@
 6. **Pausa de emergência do oráculo:** opção A — **SOMENTE automática** (stale 240h ou BTC fora
    da banda [1000, 10M]). Não criar `Msg`/chave de pausa nova em runtime; o destino
    `emergency` do gate continua inócuo na 0A (Execute desabilitado).
+
+---
+
+## 11. Decisões do dono — 13/dez/2026 (rodada final testnet0A — SUBSTITUEM o Redemption anterior)
+
+> Estas decisões substituem o desenho anterior do Redemption (§6: preço pela cesta,
+> retenção fixa de 15%, cap de 20%, lote OTC de 100.000 LUG compilado). Registo antes das
+> correções da rodada R4; o código é a fonte de verdade e é auditado contra esta lista.
+
+1. **TWAP local de 24h:** o preço do Redemption é a média ponderada no tempo (TWAP) de 24h
+   **somente** do par **LUG/USDCTest** da pool da própria rede. Observações/acumulador
+   persistidos on-chain e exportados/importados no genesis.
+2. **Nenhuma cesta no preço do Redemption:** a cesta (EUR/GBP/CHF × multiplicador) deixa de
+   precificar o Redemption. O `btc_usd` continua a ser exigido (válido/fresco/banda, pausa)
+   **apenas** para converter o valor TWAP (USDCTest) em BTC.
+3. **Lote mínimo da OTC:** **100 LUG**, como **parâmetro protegido no genesis**
+   (`otc_min_lot_lug`), substituindo a constante compilada de 100.000 LUG. Default de genesis:
+   100 LUG. Validado em `Params.Validate` e trancado em `params_guard`.
+4. **Compra na OTC (`BuyOtc`):** continua pela **cesta cheia**, denom BTC protegido,
+   frescor/banda do oráculo e `max_btc_amount`; **sem teto percentual de saída do cofre** —
+   qualquer quantidade ≥ `otc_min_lot_lug` pode ser comprada até esgotar o saldo.
+5. **Cap do Redemption:** **25% da reserva por janela de 30 dias**, ancorado na abertura da
+   janela.
+6. **Retenção do Redemption:** variável de **10% a 50%** conforme a pressão (utilização
+   projetada) da janela, incluindo o resgate atual: `<25% = 10%`, `<50% = 20%`, `<75% = 30%`,
+   `<90% = 40%`, `>=90% = 50%`. Se nem com 50% couber no cap restante, rejeitar. A retenção
+   fixa de 15% e o parâmetro `redemption_retention_bps` ficam superados.
+7. **Ativos de teste (somente no genesis):** alocação de **10 BTCtest** (8 decimais, denom
+   de teste proposto `btctest`) e **1.000.000 USDCTest** (6 decimais, denom de teste proposto
+   `usdctest`). Não usar denom IBC real inventado; a tabela de distribuição é apresentada ao
+   dono antes de fechar o genesis final.
+8. **Sem tokenfactory, faucet ou mint de teste no código.** Nenhum `MsgMint`, tokenfactory ou
+   faucet novo; os ativos de teste existem apenas como saldos de genesis.

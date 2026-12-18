@@ -10,9 +10,10 @@ import (
 // em `usdt` (denom nativo, 6 casas); o LUG fica em `luggom_presale` (que acumula
 // os 35% da Fase 1) e sai à medida que veste.
 //
-// Preço, cap e duração são CONSTANTES COMPILADAS — tal como a cesta ×3 e o lote
-// de 100k (§13.134 §3): um `const` não é param nenhum, logo fica fora
-// do alcance da governança. É a mesma garantia do "o LUG só sai comprado à cesta".
+// Preço, cap e duração são CONSTANTES COMPILADAS — tal como a cesta ×3
+// (§13.134 §3): um `const` não é param nenhum, logo fica fora do alcance da
+// governança. É a mesma garantia do "o LUG só sai comprado à cesta". O lote
+// mínimo da OTC é um parâmetro protegido do genesis (default 100 LUG).
 const (
 	// PreSaleUsdtDenom é o denom aceite na venda.
 	PreSaleUsdtDenom = "usdt"

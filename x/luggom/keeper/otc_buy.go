@@ -30,7 +30,9 @@ func (k Keeper) BuyOtc(ctx context.Context, msg *types.MsgBuyOtc) (*types.MsgBuy
 	if msg.BtcDenom != params.OtcBtcDenom {
 		return nil, types.ErrOtcAssetNotAllowed.Wrapf("%q (expected %q)", msg.BtcDenom, params.OtcBtcDenom)
 	}
-	if err := types.ValidateOtcLot(msg.LugAmount); err != nil {
+	// R4 (13/dez/2026): o lote mínimo da OTC é o parâmetro protegido do genesis
+	// (params.otc_min_lot_lug, default 100 LUG) — não uma constante compilada.
+	if err := types.ValidateOtcLot(msg.LugAmount, params.OtcMinLotLug); err != nil {
 		return nil, err
 	}
 

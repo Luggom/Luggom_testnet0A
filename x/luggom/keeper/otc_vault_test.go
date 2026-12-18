@@ -70,12 +70,12 @@ func TestOtcVaultStateRoundTrip(t *testing.T) {
 // sempre ErrOtcIbcNotOpen) foi removido (R-20). A validação pura das regras da
 // venda fica em types.ValidateOtcSale; a venda real é o BuyOtc.
 func TestValidateOtcSaleRules(t *testing.T) {
-	minLot := types.MinOtcLotLug()
+	minLot := types.DefaultOtcMinLotLug()
 	belowMin := minLot.SubRaw(1)
 
-	require.ErrorIs(t, types.ValidateOtcSale("btc", belowMin), types.ErrOtcLotBelowMinimum)
-	require.ErrorIs(t, types.ValidateOtcSale("paxg", minLot), types.ErrOtcAssetNotAllowed)
-	require.NoError(t, types.ValidateOtcSale("btc", minLot))
+	require.ErrorIs(t, types.ValidateOtcSale("btc", belowMin, minLot), types.ErrOtcLotBelowMinimum)
+	require.ErrorIs(t, types.ValidateOtcSale("paxg", minLot, minLot), types.ErrOtcAssetNotAllowed)
+	require.NoError(t, types.ValidateOtcSale("btc", minLot, minLot))
 }
 
 // TestMineContinuesFeedingOtcVaultWithoutCap verifica que cada mineração

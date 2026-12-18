@@ -17,11 +17,12 @@ import (
 // Comandos CLI da 0A (N-13): Redemption, LockAtom/UnlockAtom, gate de reserva.
 // Registados em GetTxCmd (cli_tx.go) — o autocli não os expõe sozinho.
 
-// NewRedemptionCliCmd — queima LUG (mín. 10) e recebe 85% do valor oracle em BTC.
+// NewRedemptionCliCmd — queima LUG (mín. 10) e recebe BTC pelo TWAP local
+// LUG/USDCTest de 24h, com retenção progressiva 10%..50% e cap 25%/30d.
 func NewRedemptionCliCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "redemption",
-		Short: "Redeem LUG for BTC: burn LUG (min 10) and receive 85% of the oracle value in BTC",
+		Short: "Redeem LUG for BTC: burn LUG (min 10); TWAP 24h LUG/USDCTest, progressive retention 10%..50%, 25%/30d cap",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			clientCtx, err := client.GetClientTxContext(cmd)

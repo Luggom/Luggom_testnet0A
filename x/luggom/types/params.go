@@ -23,13 +23,16 @@ func NewParams() Params {
 		// 0A (decisoes_0a.md §0): pool_active=true como AMBIENTE DE TESTE
 		// (empresas testando, mineração sem valor, só coleta de dados).
 		PoolActive: true,
-		// 0A (Etapa 4) — Redemption/gate: defaults SEGUROS (N-03):
-		// retenção 15% (decisão de 13/dez); cap 20%/janela de 30d — NUNCA 0
-		// (0 bloquearia... ver Validate: cap 0 é recusado). O genesis da 0A
-		// pode ajustar o % via params protegidos (params_guard).
-		RedemptionRetentionBps:    1500,
-		RedemptionWindowCapBps:    2000, // 20% da reserva por janela (default seguro)
+		// 0A (Etapa 4) — Redemption/gate: defaults SEGUROS (N-03).
+		// Decisão do dono 13/dez/2026 (R4): cap 25% da reserva por janela de
+		// 30 dias (2500 bps — NUNCA 0: Validate recusa). A retenção fixa de
+		// 15% foi substituída pela retenção progressiva 10%..50% calculada
+		// pela utilização da janela (não é param).
+		RedemptionWindowCapBps:    2500, // 25% da reserva na abertura da janela
 		RedemptionWindowDays:      30,
+		RedemptionTwapMinLiquidity: DefaultTwapMinLiquidity(),
+		// R4: lote mínimo da OTC como parâmetro protegido no genesis (default 100 LUG).
+		OtcMinLotLug:              DefaultOtcMinLotLug(),
 		TaxEntityWhitelist:        DefaultGlobalTaxEntities(),
 		GovernmentEntityBlacklist: DefaultGovernmentEntities(),
 		BankProviders:             DefaultBankProviders(),
@@ -165,14 +168,21 @@ func (p Params) Validate() error {
 	// Retenção/cap/janela do resgate: faixas sanas; cap 0 é RECUSADO
 	// (fail-closed: cap desligado nunca é um estado válido — o Redemption
 	// também recusa em runtime se o store trouxer 0, ver redemption.go).
-	if p.RedemptionRetentionBps > 10_000 {
-		return fmt.Errorf("redemption_retention_bps %d out of range [0,10000]", p.RedemptionRetentionBps)
-	}
+	// R4: a retenção fixa (campo 38) foi removida; a retenção progressiva
+	// 10%..50% é determinística pela utilização da janela.
 	if p.RedemptionWindowCapBps == 0 || p.RedemptionWindowCapBps > 10_000 {
 		return fmt.Errorf("redemption_window_cap_bps %d must be in (0,10000]: a zero cap would silently disable the redemption window cap (fail-closed, N-03)", p.RedemptionWindowCapBps)
 	}
-	if p.RedemptionWindowDays > 366 {
-		return fmt.Errorf("redemption_window_days %d out of range [0,366]", p.RedemptionWindowDays)
+	if p.RedemptionWindowDays == 0 || p.RedemptionWindowDays > 366 {
+		return fmt.Errorf("redemption_window_days %d must be in (0,366]", p.RedemptionWindowDays)
+	}
+	// R4: lote mínimo da OTC é parâmetro protegido no genesis (default 100 LUG).
+	if p.OtcMinLotLug.IsNil() || !p.OtcMinLotLug.IsPositive() {
+		return errors.New("otc_min_lot_lug must be positive")
+	}
+	// R4: liquidez mínima do TWAP LUG/USDCTest (unidades base, 6 decimais).
+	if p.RedemptionTwapMinLiquidity.IsNil() || !p.RedemptionTwapMinLiquidity.IsPositive() {
+		return errors.New("redemption_twap_min_liquidity must be positive")
 	}
 	// dust_reserve_address: quando preenchido, bech32 válido (Grupo C rotável).
 	if p.DustReserveAddress != "" {

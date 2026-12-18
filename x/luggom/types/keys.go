@@ -54,11 +54,11 @@ const (
 	ReserveGov    = "gov"
 	ReserveNotary = "notary"
 
-	// OtcVaultModuleName is the OTC LOCKED vault (§13.132). It receives 40% of
-	// each mint (no cap) while mining exists. The LUG is sold for BTC
-	// at the basket price (min lot 100k LUG); BTC only enters via IBC, so settlement
-	// is deferred. The BTC received is PERMANENT collateral — it never leaves the
-	// vault. It is NOT a spendable treasury.
+	// OtcVaultModuleName is the OTC LOCKED vault (§13.132). It receives 48% of
+	// each mint (0A, no cap) while mining exists. The LUG is sold for BTC at
+	// the basket price (min lot = params.otc_min_lot_lug, genesis default 100
+	// LUG); the BTC received is collateral released only by Redemption (TWAP
+	// local LUG/USDCTest) or the 75% reserve gate. It is NOT a spendable treasury.
 	OtcVaultModuleName = "luggom_otc_vault"
 
 	// FounderVestingModuleName retem a fatia de 3% do Fundador (0A) ate ao cliff de 24
@@ -214,6 +214,19 @@ var ReserveGatePowerPrefix = collections.NewPrefix("reserve_gate_pow")
 // OraclePausedKey guarda a pausa de emergência do oráculo (N-01: o destino
 // "emergency" do gate PAUSA o oráculo — nunca move BTC). Valor bool.
 var OraclePausedKey = collections.NewPrefix("oracle_paused")
+
+// --- R4 (13/dez/2026): TWAP local LUG/USDCTest + abertura da janela ---
+
+// TwapAccumulatorKey guarda o acumulador persistido do TWAP LUG/USDCTest.
+var TwapAccumulatorKey = collections.NewPrefix("twap_acc")
+
+// TwapObservationsPrefix guarda as observações persistidas (chave = unix
+// timestamp, valor = cumulativo do preço).
+var TwapObservationsPrefix = collections.NewPrefix("twap_obs_")
+
+// RedemptionWindowOpeningKey guarda a reserva BTC na abertura da janela do cap
+// do Redemption (o cap de 25% ancora nesse valor, não no saldo corrente).
+var RedemptionWindowOpeningKey = collections.NewPrefix("redemption_open")
 
 // Event types
 const (

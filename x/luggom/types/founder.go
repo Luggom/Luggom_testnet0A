@@ -6,7 +6,8 @@ package types
 // meses liberta-se TODO o acumulado e, daí em diante, os 3% entram livres (0A).
 //
 // A duração é uma CONSTANTE COMPILADA, não um param — fica fora do alcance da
-// governança, como a cesta e o lote de 100k (§13.134 §3).
+// governança, como a cesta (§13.134 §3). O lote mínimo da OTC é um parâmetro
+// protegido do genesis (default 100 LUG), não uma constante.
 const (
 	// founderVestingCliffSeconds é o cliff: 24 meses ≈ 720 dias (30 dias/mês).
 	founderVestingCliffSeconds = int64(24 * 30 * 24 * 60 * 60)

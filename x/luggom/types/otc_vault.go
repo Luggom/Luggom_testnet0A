@@ -9,29 +9,34 @@ import sdkmath "cosmossdk.io/math"
 //
 // OTC LOCKED vault state. Split ÚNICO: o cofre acumula 48% de cada mineração
 // (0A), sem tecto, e vende o LUG só por BTC, sempre ao preço da cesta, em
-// lotes mínimos de 100.000 LUG.
+// lotes mínimos definidos no genesis por params.otc_min_lot_lug (default 100
+// LUG) — sem teto percentual de saída do cofre.
 //
-// O BTC recebido é LASTRO: sai por (a) Redemption permissionless (LUG
-// queimado, 85% do valor oracle) e (b) gate de reserva a 75% + quórum 40% +
-// timelock 14d, só para destinos hardcoded (custódia 1:1, buyback-&-burn,
-// emergência do oráculo). O LUG do cofre só sai COMPRADO, nunca por voto.
+// O BTC recebido é LASTRO: sai por (a) Redemption permissionless (TWAP local
+// LUG/USDCTest 24h, retenção progressiva 10%..50%, cap 25%/30d) e (b) gate de
+// reserva a 75% + quórum 40% + timelock 14d, só para destinos hardcoded
+// (custódia 1:1, buyback-&-burn, emergência do oráculo). O LUG do cofre só sai
+// COMPRADO, nunca por voto.
 
 // otcAllowedAssets são os únicos ativos aceites na venda do cofre (§13.117):
 // o LUG do cofre troca só por BTC. O PAXG foi descartado — é um claim regulado
 // (Paxos) com capacidade de freeze, o que contradiz a promesa anti-freeze.
 var otcAllowedAssets = []string{"btc"}
 
-// otcMinLotLug é o lote mínimo de venda do cofre: 100.000 LUG em uluggom
-// (§13.132; era 10.000 no §13.117 e 100.000 no §13.116). Com os lotes de 100k o
-// tecto é GROSSISTA: a descoberta de preço fica nos pools externos e o cofre faz
-// o tecto. Constante compilada ⇒ fora do alcance da governança.
-var otcMinLotLug = func() sdkmath.Int {
-	v, ok := sdkmath.NewIntFromString("100000000000000000000000") // 100_000 × 10^18
+// defaultOtcMinLotLug é o lote mínimo DEFAULT de genesis da venda do cofre:
+// 100 LUG em uluggom (100 × 10^18). Decisão do dono 13/dez/2026 (R4): o lote
+// efetivo é o parâmetro protegido params.otc_min_lot_lug; esta constante só
+// alimenta o default de NewParams(). Não é o valor aplicado em runtime.
+var defaultOtcMinLotLug = func() sdkmath.Int {
+	v, ok := sdkmath.NewIntFromString("100000000000000000000") // 100 × 10^18
 	if !ok {
-		panic("bad otcMinLotLug")
+		panic("bad defaultOtcMinLotLug")
 	}
 	return v
 }()
+
+// DefaultOtcMinLotLug devolve o default de genesis do lote mínimo da OTC (100 LUG).
+func DefaultOtcMinLotLug() sdkmath.Int { return defaultOtcMinLotLug }
 
 // OtcAllowedAssets devolve os denoms aceites na venda do cofre.
 func OtcAllowedAssets() []string {
@@ -48,29 +53,27 @@ func IsOtcAllowedAsset(denom string) bool {
 	return false
 }
 
-// MinOtcLotLug devolve o lote mínimo de venda (100.000 LUG) em uluggom.
-func MinOtcLotLug() sdkmath.Int { return otcMinLotLug }
-
-// ValidateOtcSale valida as regras da venda do cofre: só BTC e lote mínimo de
-// 100.000 LUG (§13.132). O preço é a cesta (§13.132: a cesta daquele dia e ano,
-// calculada pelo oráculo — o cofre NUNCA vende abaixo dela), aplicado na
-// liquidação.
-func ValidateOtcSale(assetDenom string, lugAmount sdkmath.Int) error {
+// ValidateOtcSale valida as regras da venda do cofre: só BTC e lote mínimo
+// parametrizado no genesis (params.otc_min_lot_lug). O preço é a cesta do dia.
+func ValidateOtcSale(assetDenom string, lugAmount, minLot sdkmath.Int) error {
 	if !IsOtcAllowedAsset(assetDenom) {
 		return ErrOtcAssetNotAllowed.Wrapf("%q (só BTC)", assetDenom)
 	}
-	return ValidateOtcLot(lugAmount)
+	return ValidateOtcLot(lugAmount, minLot)
 }
 
-// ValidateOtcLot valida só o lote mínimo de 100.000 LUG. O denom do BTC é
-// validado contra params.otc_btc_denom no keeper (o denom real é ibc/<HASH>).
-func ValidateOtcLot(lugAmount sdkmath.Int) error {
+// ValidateOtcLot valida o lote mínimo da OTC contra o parâmetro protegido do
+// genesis. O denom do BTC é validado contra params.otc_btc_denom no keeper.
+func ValidateOtcLot(lugAmount, minLot sdkmath.Int) error {
 	if lugAmount.IsNil() || !lugAmount.IsPositive() {
 		return ErrOtcLotBelowMinimum.Wrap("amount must be positive")
 	}
-	if lugAmount.LT(otcMinLotLug) {
-		return ErrOtcLotBelowMinimum.Wrapf("lot %s is below the 100k LUG minimum %s",
-			lugAmount.String(), otcMinLotLug.String())
+	if minLot.IsNil() || !minLot.IsPositive() {
+		return ErrOtcLotBelowMinimum.Wrap("otc_min_lot_lug is not configured or not positive")
+	}
+	if lugAmount.LT(minLot) {
+		return ErrOtcLotBelowMinimum.Wrapf("lot %s is below the minimum %s",
+			lugAmount.String(), minLot.String())
 	}
 	return nil
 }
@@ -78,7 +81,8 @@ func ValidateOtcLot(lugAmount sdkmath.Int) error {
 // --- 0A (Etapa 4): Redemption + gate de reserva ---
 
 // MinRedemptionLug é o lote mínimo do resgate: 10 LUG em uluggom
-// (decisoes_0a.md §6 — só a partir de 10 LUG; o 100k é só do buy side).
+// (decisão do dono 13/dez — só a partir de 10 LUG; o lote do buy side é o
+// parâmetro protegido params.otc_min_lot_lug, default 100 LUG).
 var minRedemptionLug = func() sdkmath.Int {
 	v, ok := sdkmath.NewIntFromString("10000000000000000000") // 10 × 10^18
 	if !ok {

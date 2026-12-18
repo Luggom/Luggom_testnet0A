@@ -3,8 +3,17 @@ package keeper
 import (
 	"fmt"
 
+	sdkmath "cosmossdk.io/math"
+
 	"luggom/x/luggom/types"
 )
+
+func sameIntParam(a, b sdkmath.Int) bool {
+	if a.IsNil() || b.IsNil() {
+		return a.IsNil() && b.IsNil()
+	}
+	return a.Equal(b)
+}
 
 // §13.170 §4 — a promessa "imutável" tem de ser verdadeira POR QUALQUER CAMINHO.
 //
@@ -47,12 +56,22 @@ func validateUpdateParamsProtected(current, next types.Params) error {
 	if next.OtcBtcDenom != current.OtcBtcDenom {
 		return fmt.Errorf("strict filter: otc_btc_denom is locked at genesis (N-15) — it is the redemption fallback denom; changing the BTC backing denom requires the 75%% reserve-gate path, not a plain UpdateParams")
 	}
-	// N-03: Redemption/gate trancados após o genesis.
+	// N-03: Redemption/gate trancados após o genesis. R4 (13/dez/2026): a
+	// retenção fixa (campo 38) foi substituída pela tabela progressiva, logo
+	// não há param de retenção a proteger; cap/janela/janela-dias continuam
+	// trancados.
 	if next.RedemptionBtcDenom != current.RedemptionBtcDenom ||
-		next.RedemptionRetentionBps != current.RedemptionRetentionBps ||
 		next.RedemptionWindowCapBps != current.RedemptionWindowCapBps ||
 		next.RedemptionWindowDays != current.RedemptionWindowDays {
-		return fmt.Errorf("strict filter: redemption params are locked at genesis (N-03) — changing the retention/cap/window requires the 75%% reserve-gate path, not a plain UpdateParams")
+		return fmt.Errorf("strict filter: redemption params are locked at genesis (N-03) — changing the cap/window requires the 75%% reserve-gate path, not a plain UpdateParams")
+	}
+	// R4 (13/dez/2026): lote mínimo da OTC e liquidez mínima do TWAP
+	// LUG/USDCTest são parâmetros protegidos no genesis (não governáveis).
+	if !sameIntParam(next.OtcMinLotLug, current.OtcMinLotLug) {
+		return fmt.Errorf("strict filter: otc_min_lot_lug is locked at genesis (R4) — the OTC minimum lot is a protected genesis param")
+	}
+	if !sameIntParam(next.RedemptionTwapMinLiquidity, current.RedemptionTwapMinLiquidity) {
+		return fmt.Errorf("strict filter: redemption_twap_min_liquidity is locked at genesis (R4) — the TWAP liquidity floor is a protected genesis param")
 	}
 	if next.ReserveGateDestinationCustody != current.ReserveGateDestinationCustody ||
 		next.ReserveGateDestinationBuyback != current.ReserveGateDestinationBuyback ||

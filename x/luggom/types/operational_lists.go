@@ -24,8 +24,10 @@ func DefaultBankProviders() []string {
 
 // DefaultPoolAssets returns the default whitelist of pool assets (denoms).
 // Pool final = BTC, ATOM, USDT, USDC, XMR (§13.24/§13.32 — XMR imprescindível).
+// 0A (R4): btctest/usdctest são os ativos de teste nativos propostos no genesis
+// (nenhum denom IBC inventado); usdctest é o par obrigatório do TWAP local.
 func DefaultPoolAssets() []string {
-	return []string{"btc", "atom", "usdt", "usdc", "xmr"}
+	return []string{"btc", "atom", "usdt", "usdc", "xmr", "btctest", "usdctest"}
 }
 
 // IsBankProviderWhitelisted indica se o banco está na whitelist ON-CHAIN

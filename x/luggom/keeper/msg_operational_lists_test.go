@@ -95,17 +95,17 @@ func TestMsgAddRemovePoolAsset(t *testing.T) {
 	require.NoError(t, err)
 
 	got, _ := f.keeper.Params.Get(f.ctx)
-	require.Equal(t, []string{"btc", "atom", "usdt", "usdc", "xmr"}, got.PoolAssets)
+	require.Equal(t, []string{"btc", "atom", "usdt", "usdc", "xmr", "btctest", "usdctest"}, got.PoolAssets)
 
 	_, err = ms.AddPoolAsset(f.ctx, &types.MsgAddPoolAsset{Authority: authorityStr, Asset: "dai"})
 	require.NoError(t, err)
 	got, _ = f.keeper.Params.Get(f.ctx)
-	require.Len(t, got.PoolAssets, 6)
+	require.Len(t, got.PoolAssets, 8)
 
 	_, err = ms.RemovePoolAsset(f.ctx, &types.MsgRemovePoolAsset{Authority: authorityStr, Asset: "dai"})
 	require.NoError(t, err)
 	got, _ = f.keeper.Params.Get(f.ctx)
-	require.Len(t, got.PoolAssets, 5)
+	require.Len(t, got.PoolAssets, 7)
 
 	// Wrong authority
 	_, err = ms.RemovePoolAsset(f.ctx, &types.MsgRemovePoolAsset{Authority: "wrong", Asset: "btc"})

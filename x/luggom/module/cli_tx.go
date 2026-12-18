@@ -39,6 +39,10 @@ func (AppModule) GetTxCmd() *cobra.Command {
 	cmd.AddCommand(NewReserveGateProposeCliCmd())
 	cmd.AddCommand(NewReserveGateExecuteCliCmd())
 	cmd.AddCommand(NewReserveGateCancelCliCmd())
+	// Adendo pool.luggom.com: pool AMM (swap/add/remove liquidity).
+	cmd.AddCommand(NewSwapCliCmd())
+	cmd.AddCommand(NewAddLiquidityCliCmd())
+	cmd.AddCommand(NewRemoveLiquidityCliCmd())
 	return cmd
 }
 
@@ -152,6 +156,17 @@ const (
 	flagAmountBtc       = "amount-btc"
 	flagLugBurnAmount   = "lug-burn-amount"
 	flagProposalID      = "proposal-id"
+	// Adendo pool.luggom.com: pool AMM + proteções de slippage.
+	flagAsset           = "asset"
+	flagBuyLug          = "buy-lug"
+	flagAmountIn        = "amount-in"
+	flagMinAmountOut    = "min-amount-out"
+	flagAmountLug       = "amount-lug"
+	flagAmountAsset     = "amount-asset"
+	flagMinLpShares     = "min-lp-shares"
+	flagLpShares        = "lp-shares"
+	flagMinLugOut       = "min-lug-out"
+	flagMinAssetOut     = "min-asset-out"
 )
 
 // NewUpdateUsdOracleBasketCliCmd returns the cobra command for
@@ -268,7 +283,7 @@ func NewBuyOtcCliCmd() *cobra.Command {
 			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
 		},
 	}
-	cmd.Flags().String(flagLugAmount, "", "LUG amount in uluggom (integer, min 100000000000000000000000)")
+	cmd.Flags().String(flagLugAmount, "", "LUG amount in uluggom (integer, min = params.otc_min_lot_lug, genesis default 100 LUG = 100000000000000000000)")
 	cmd.Flags().String(flagBtcDenom, "", "IBC BTC denom (ex.: ibc/<HASH>)")
 	cmd.Flags().String(flagMaxBtcAmount, "", "R-05 (0A): tecto de BTC (satoshis) que aceita pagar — vazio = sem tecto; preenche sempre")
 	_ = cmd.MarkFlagRequired(flagLugAmount)
@@ -381,6 +396,160 @@ func NewSpendFromReserveCliCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired(flagReserve)
 	_ = cmd.MarkFlagRequired(flagDestination)
 	_ = cmd.MarkFlagRequired(flagAmount)
+	flags.AddTxFlagsToCmd(cmd)
+	return cmd
+}
+
+// NewSwapCliCmd — MsgSwap (pool AMM): troca LUG ↔ asset (x·y=k, fee 0,3%).
+func NewSwapCliCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "swap",
+		Short: "Swap LUG <-> pool asset (AMM x*y=k, 0.3% fee stays in the pair)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+			asset, _ := cmd.Flags().GetString(flagAsset)
+			buyLug, _ := cmd.Flags().GetBool(flagBuyLug)
+			amtInStr, _ := cmd.Flags().GetString(flagAmountIn)
+			amtIn, ok := sdkmath.NewIntFromString(strings.TrimSpace(amtInStr))
+			if !ok {
+				return fmt.Errorf("amount-in: %q não é um inteiro (unidades base)", amtInStr)
+			}
+			minOutStr, _ := cmd.Flags().GetString(flagMinAmountOut)
+			var minOut sdkmath.Int
+			if strings.TrimSpace(minOutStr) != "" {
+				var ok2 bool
+				minOut, ok2 = sdkmath.NewIntFromString(strings.TrimSpace(minOutStr))
+				if !ok2 {
+					return fmt.Errorf("min-amount-out: %q não é um inteiro (unidades base)", minOutStr)
+				}
+			}
+			msg := &types.MsgSwap{
+				Trader:       clientCtx.GetFromAddress().String(),
+				Asset:        strings.TrimSpace(asset),
+				BuyLug:       buyLug,
+				AmountIn:     amtIn,
+				MinAmountOut: minOut,
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+	cmd.Flags().String(flagAsset, "", "pool asset denom (ex.: usdctest — par LUG/USDCTest)")
+	cmd.Flags().Bool(flagBuyLug, false, "true = vender asset -> receber LUG; false = vender LUG -> receber asset")
+	cmd.Flags().String(flagAmountIn, "", "montante de entrada em unidades base (LUG: 18 casas; asset: casas do denom)")
+	cmd.Flags().String(flagMinAmountOut, "", "mínimo que aceita receber (unidades base) — proteção de slippage; preenche sempre")
+	_ = cmd.MarkFlagRequired(flagAsset)
+	_ = cmd.MarkFlagRequired(flagAmountIn)
+	flags.AddTxFlagsToCmd(cmd)
+	return cmd
+}
+
+// NewAddLiquidityCliCmd — MsgAddLiquidity: deposita LUG + asset, cunha LP shares.
+func NewAddLiquidityCliCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "add-liquidity",
+		Short: "Add liquidity to a LUG pool pair and mint LP shares (requires pool_active)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+			asset, _ := cmd.Flags().GetString(flagAsset)
+			lugStr, _ := cmd.Flags().GetString(flagAmountLug)
+			lug, ok := sdkmath.NewIntFromString(strings.TrimSpace(lugStr))
+			if !ok {
+				return fmt.Errorf("amount-lug: %q não é um inteiro (uluggom, 18 casas)", lugStr)
+			}
+			assetStr, _ := cmd.Flags().GetString(flagAmountAsset)
+			assetAmt, ok := sdkmath.NewIntFromString(strings.TrimSpace(assetStr))
+			if !ok {
+				return fmt.Errorf("amount-asset: %q não é um inteiro (unidades base)", assetStr)
+			}
+			minStr, _ := cmd.Flags().GetString(flagMinLpShares)
+			var minShares sdkmath.Int
+			if strings.TrimSpace(minStr) != "" {
+				var ok2 bool
+				minShares, ok2 = sdkmath.NewIntFromString(strings.TrimSpace(minStr))
+				if !ok2 {
+					return fmt.Errorf("min-lp-shares: %q não é um inteiro", minStr)
+				}
+			}
+			msg := &types.MsgAddLiquidity{
+				Depositor:   clientCtx.GetFromAddress().String(),
+				Asset:       strings.TrimSpace(asset),
+				AmountLug:   lug,
+				AmountAsset: assetAmt,
+				MinLpShares: minShares,
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+	cmd.Flags().String(flagAsset, "", "pool asset denom (ex.: usdctest — par LUG/USDCTest)")
+	cmd.Flags().String(flagAmountLug, "", "montante LUG em uluggom (18 casas)")
+	cmd.Flags().String(flagAmountAsset, "", "montante do asset em unidades base")
+	cmd.Flags().String(flagMinLpShares, "", "LP shares mínimas aceites — proteção de slippage; preenche sempre")
+	_ = cmd.MarkFlagRequired(flagAsset)
+	_ = cmd.MarkFlagRequired(flagAmountLug)
+	_ = cmd.MarkFlagRequired(flagAmountAsset)
+	flags.AddTxFlagsToCmd(cmd)
+	return cmd
+}
+
+// NewRemoveLiquidityCliCmd — MsgRemoveLiquidity: queima LP shares, retira as reservas.
+func NewRemoveLiquidityCliCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "remove-liquidity",
+		Short: "Burn LP shares and withdraw the proportional pair reserves (requires pool_active)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+			asset, _ := cmd.Flags().GetString(flagAsset)
+			shrStr, _ := cmd.Flags().GetString(flagLpShares)
+			shares, ok := sdkmath.NewIntFromString(strings.TrimSpace(shrStr))
+			if !ok {
+				return fmt.Errorf("lp-shares: %q não é um inteiro", shrStr)
+			}
+			minLugStr, _ := cmd.Flags().GetString(flagMinLugOut)
+			var minLug sdkmath.Int
+			if strings.TrimSpace(minLugStr) != "" {
+				var ok2 bool
+				minLug, ok2 = sdkmath.NewIntFromString(strings.TrimSpace(minLugStr))
+				if !ok2 {
+					return fmt.Errorf("min-lug-out: %q não é um inteiro (uluggom)", minLugStr)
+				}
+			}
+			minAssetStr, _ := cmd.Flags().GetString(flagMinAssetOut)
+			var minAsset sdkmath.Int
+			if strings.TrimSpace(minAssetStr) != "" {
+				var ok2 bool
+				minAsset, ok2 = sdkmath.NewIntFromString(strings.TrimSpace(minAssetStr))
+				if !ok2 {
+					return fmt.Errorf("min-asset-out: %q não é um inteiro (unidades base)", minAssetStr)
+				}
+			}
+			msg := &types.MsgRemoveLiquidity{
+				Depositor:   clientCtx.GetFromAddress().String(),
+				Asset:       strings.TrimSpace(asset),
+				LpShares:    shares,
+				MinLugOut:   minLug,
+				MinAssetOut: minAsset,
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+	cmd.Flags().String(flagAsset, "", "pool asset denom (ex.: usdctest — par LUG/USDCTest)")
+	cmd.Flags().String(flagLpShares, "", "LP shares a queimar (da posição do remetente)")
+	cmd.Flags().String(flagMinLugOut, "", "mínimo de LUG a receber (uluggom) — proteção de slippage")
+	cmd.Flags().String(flagMinAssetOut, "", "mínimo do asset a receber (unidades base) — proteção de slippage")
+	_ = cmd.MarkFlagRequired(flagAsset)
+	_ = cmd.MarkFlagRequired(flagLpShares)
 	flags.AddTxFlagsToCmd(cmd)
 	return cmd
 }

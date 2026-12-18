@@ -28,6 +28,7 @@ type memBankKeeper struct {
 	balances map[string]sdk.Coins // key: bech32 address
 	supply   map[string]sdkmath.Int
 	module   string
+	burns    []sdk.Coins
 }
 
 func newMemBankKeeper() *memBankKeeper {
@@ -60,7 +61,8 @@ func (m *memBankKeeper) MintCoins(_ context.Context, _ string, amt sdk.Coins) er
 	return nil
 }
 
-func (m *memBankKeeper) BurnCoins(_ context.Context, _ string, _ sdk.Coins) error {
+func (m *memBankKeeper) BurnCoins(_ context.Context, _ string, coins sdk.Coins) error {
+	m.burns = append(m.burns, coins)
 	return nil
 }
 

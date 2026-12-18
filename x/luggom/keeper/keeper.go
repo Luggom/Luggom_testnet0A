@@ -76,6 +76,11 @@ type Keeper struct {
 	ReserveGatePower     collections.Map[string, types.GenesisIntKV]
 	// N-01: pausa de emergência do oráculo (destino "emergency" do gate).
 	OraclePaused collections.Item[bool]
+	// R4 (13/dez/2026): TWAP local 24h do par LUG/USDCTest + abertura da janela
+	// do cap do Redemption (ancorada na abertura).
+	TwapAccumulator         collections.Item[types.TwapAccumulator]
+	TwapObservations        collections.Map[int64, types.TwapObservation]
+	RedemptionWindowOpening collections.Item[sdkmath.Int]
 }
 
 func NewKeeper(
@@ -145,6 +150,10 @@ func NewKeeper(
 		ReserveGateSeq:       collections.NewSequence(sb, types.ReserveGateSequenceKey, "reserve_gate_seq"),
 		ReserveGatePower:     collections.NewMap(sb, types.ReserveGatePowerPrefix, "reserve_gate_power", collections.StringKey, codec.CollValue[types.GenesisIntKV](cdc)),
 		OraclePaused:         collections.NewItem(sb, types.OraclePausedKey, "oracle_paused", collections.BoolValue),
+		// R4 (13/dez/2026): TWAP local LUG/USDCTest + opening da janela.
+		TwapAccumulator:         collections.NewItem(sb, types.TwapAccumulatorKey, "twap_accumulator", codec.CollValue[types.TwapAccumulator](cdc)),
+		TwapObservations:        collections.NewMap(sb, types.TwapObservationsPrefix, "twap_observations", collections.Int64Key, codec.CollValue[types.TwapObservation](cdc)),
+		RedemptionWindowOpening: collections.NewItem(sb, types.RedemptionWindowOpeningKey, "redemption_window_opening", sdk.IntValue),
 	}
 
 	schema, err := sb.Build()

@@ -3,6 +3,8 @@ package types
 import (
 	"strings"
 	"testing"
+
+	sdkmath "cosmossdk.io/math"
 )
 
 // §13.170 A–E: os params de comissão/staleness/flags foram apagados ou
@@ -95,11 +97,19 @@ func TestParamsValidate_New0AFields(t *testing.T) {
 	if err := bad.Validate(); err == nil {
 		t.Fatalf("cap >10000 tem de ser recusado")
 	}
-	// Retenção > 10000 recusada.
-	bad = base
-	bad.RedemptionRetentionBps = 10_001
-	if err := bad.Validate(); err == nil {
-		t.Fatalf("retenção >10000 tem de ser recusada")
+	// Retenção fixa (campo 38) foi SUBSTITUÍDA pela progressiva 10%..50% (R4);
+	// o default da 0A é cap 2500 (25%) / janela 30d / OTC 100 LUG / TWAP 1.000 USDCTest.
+	if base.RedemptionWindowCapBps != 2500 {
+		t.Fatalf("cap default deve ser 25%% (2500 bps), got %d", base.RedemptionWindowCapBps)
+	}
+	if base.RedemptionWindowDays != 30 {
+		t.Fatalf("janela default deve ser 30 dias, got %d", base.RedemptionWindowDays)
+	}
+	if base.OtcMinLotLug.String() != DefaultOtcMinLotLug().String() {
+		t.Fatalf("otc_min_lot_lug default deve ser 100 LUG, got %s", base.OtcMinLotLug)
+	}
+	if base.RedemptionTwapMinLiquidity.String() != DefaultTwapMinLiquidity().String() {
+		t.Fatalf("redemption_twap_min_liquidity default inesperado: %s", base.RedemptionTwapMinLiquidity)
 	}
 	// redemption_btc_denom = uluggom recusado (R-04 estendido).
 	bad = base
@@ -112,6 +122,27 @@ func TestParamsValidate_New0AFields(t *testing.T) {
 	bad.OtcBtcDenom = "uluggom"
 	if err := bad.Validate(); err == nil {
 		t.Fatalf("otc_btc_denom=uluggom tem de ser recusado")
+	}
+	// R4: lote mínimo da OTC e liquidez mínima do TWAP têm de ser positivos.
+	bad = base
+	bad.OtcMinLotLug = sdkmath.ZeroInt()
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("otc_min_lot_lug=0 tem de ser recusado")
+	}
+	bad = base
+	bad.OtcMinLotLug = sdkmath.Int{}
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("otc_min_lot_lug nil tem de ser recusado")
+	}
+	bad = base
+	bad.RedemptionTwapMinLiquidity = sdkmath.ZeroInt()
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("redemption_twap_min_liquidity=0 tem de ser recusado")
+	}
+	bad = base
+	bad.RedemptionWindowDays = 0
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("redemption_window_days=0 tem de ser recusado")
 	}
 	// Dust inválido recusado; válido aceite.
 	bad = base

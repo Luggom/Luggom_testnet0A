@@ -6,6 +6,7 @@ import "cosmos/base/query/v1beta1/pagination.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
+import "luggom/luggom/v1/genesis.proto";
 import "luggom/luggom/v1/params.proto";
 
 option go_package = "luggom/x/luggom/types";
@@ -23,6 +24,28 @@ service Query {
   // reads to walk a wild move back towards the median.
   rpc OracleFixing(QueryOracleFixingRequest) returns (QueryOracleFixingResponse) {
     option (google.api.http).get = "/luggom/luggom/v1/oracle_fixing/{day}";
+  }
+
+  // PoolPair returns the LUG<->asset pair (reserves and LP shares).
+  rpc PoolPair(QueryPoolPairRequest) returns (QueryPoolPairResponse) {
+    option (google.api.http).get = "/luggom/luggom/v1/pool_pair/{denom}";
+  }
+
+  // OtcVault returns the OTC LOCKED vault: accumulated LUG, retained BTC
+  // reserve and the permanent redemption burn counter.
+  rpc OtcVault(QueryOtcVaultRequest) returns (QueryOtcVaultResponse) {
+    option (google.api.http).get = "/luggom/luggom/v1/otc_vault";
+  }
+
+  // TwapLugUsdctest returns the current 24h local TWAP of the LUG/USDCTest
+  // pair (USDCTest per 1 LUG), with the same fail-closed errors as Redemption.
+  rpc TwapLugUsdctest(QueryTwapLugUsdctestRequest) returns (QueryTwapLugUsdctestResponse) {
+    option (google.api.http).get = "/luggom/luggom/v1/twap/lug_usdctest";
+  }
+
+  // EscrowTrades lists OPEN escrow offers (paginated, newest first).
+  rpc EscrowTrades(QueryEscrowTradesRequest) returns (QueryEscrowTradesResponse) {
+    option (google.api.http).get = "/luggom/luggom/v1/escrow_trades";
   }
 }
 
@@ -78,4 +101,47 @@ message QueryOracleFixingResponse {
   // source diz de onde veio o valor: "history" (tabela compilada), "store"
   // (escrito on-chain) ou "none". É o que permite auditar o registo on-chain.
   string source = 8;
+}
+
+// QueryPoolPairRequest asks for one pair by asset denom (e.g. "usdctest").
+message QueryPoolPairRequest {
+  string denom = 1;
+}
+
+// QueryPoolPairResponse carries the pair reserves and LP shares (base units).
+message QueryPoolPairResponse {
+  PoolPair pair = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryOtcVaultRequest — no input.
+message QueryOtcVaultRequest {}
+
+// QueryOtcVaultResponse carries the OTC vault (accumulated LUG, retained BTC
+// reserve, permanent redemption burn counter).
+message QueryOtcVaultResponse {
+  OtcVault vault = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryTwapLugUsdctestRequest — no input (the pair is fixed: LUG/USDCTest).
+message QueryTwapLugUsdctestRequest {}
+
+// QueryTwapLugUsdctestResponse carries the 24h TWAP in USDCTest per 1 LUG.
+message QueryTwapLugUsdctestResponse {
+  string twap_lug_usdctest = 1 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// QueryEscrowTradesRequest — simple pagination over OPEN offers.
+message QueryEscrowTradesRequest {
+  uint64 limit = 1;
+  uint64 offset = 2;
+}
+
+// QueryEscrowTradesResponse carries one page of OPEN escrow offers (newest first).
+message QueryEscrowTradesResponse {
+  repeated EscrowTrade trades = 1;
+  uint64 total = 2;
 }

@@ -195,7 +195,9 @@ message MsgUpdateUsdOracleBasket {
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];
-  // btc_usd: USD por 1 BTC, usado na venda OTC do cofre (lote ≥100k LUG).
+  // btc_usd: USD por 1 BTC, usado na venda OTC do cofre pelo preço da cesta
+  // (lote mínimo = params.otc_min_lot_lug, default 100 LUG) e na conversão do
+  // Redemption (valor TWAP LUG/USDCTest → BTC).
   string btc_usd = 8 [
     (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
@@ -759,12 +761,14 @@ message MsgCancelEscrowResponse {}
 
 // --- 0A (Etapa 4): Redemption, gate de reserva BTC, LockAtom ---
 
-// MsgRedemption — fluxo inverso do BuyOtc (decisoes_0a.md §6):
+// MsgRedemption — fluxo inverso do BuyOtc (decisao do dono 13/dez/2026):
 // o portador entrega LUG ao protocolo → o LUG é QUEIMADO → o protocolo paga
-// BTC ao fixing do dia (BTC = (LUG × preço_LUG_cesta) ÷ btc_usd), retendo
-// redemption_retention_bps (15%) na reserva: o utilizador recebe oracle ×
-// 0,85. Mínimo 10 LUG. Permissionless e by-par (não passa pelo gate de 75%):
-// é um caso específico em código, não gasto discricionário.
+// BTC ao fixing do dia: payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷
+// btc_usd. O preço NÃO usa a cesta; o btc_usd só converte o valor TWAP em BTC.
+// A retenção é progressiva (10%..50% conforme a utilização projetada da janela
+// de 30 dias, cap de 25% da reserva na abertura). Mínimo 10 LUG. Permissionless
+// e by-par (não passa pelo gate de 75%): é um caso específico em código, não
+// gasto discricionário.
 message MsgRedemption {
   option (amino.name) = "luggom/x/luggom/MsgRedemption";
   option (cosmos.msg.v1.signer) = "redeemer";
@@ -808,7 +812,7 @@ message MsgRedemptionResponse {
     (gogoproto.customtype) = "cosmossdk.io/math.Int",
     (gogoproto.nullable) = false
   ];
-  // btc_retained é a retenção de 15% que ficou na reserva.
+  // btc_retained é a retenção progressiva (10%..50%) que ficou na reserva.
   string btc_retained = 4 [
     (cosmos_proto.scalar) = "cosmos.Int",
     (gogoproto.customtype) = "cosmossdk.io/math.Int",

@@ -36,14 +36,15 @@ import (
 //
 // A POOL não tem dotação: a LLC pode abrir uma pool como LP normal (AddLiquidity)
 // quando a governança ligar `pool_active`. Sem pool, o OTC LOCKED é a única via
-// de compra do protocolo: só BTC via IBC, lotes de 100k LUG, ao preço da cesta.
+// de compra do protocolo: só BTC, lote mínimo = params.otc_min_lot_lug (default
+// 100 LUG no genesis), ao preço da cesta.
 //
 // O OTC LOCKED é contínuo e SEM TECTO: 48% de toda a mineração. O BTC recebido
-// é LASTRO — sai por (a) Redemption permissionless (LUG queimado, 85% do valor
-// oracle em BTC) e (b) gate de reserva a 75% + quórum 40% + timelock 14d, só
-// para destinos hardcoded (custódia 1:1, buyback-&-burn, emergência do
-// oráculo). O LUG do cofre só sai COMPRADO, nunca por voto: não é tesouraria,
-// é parede de oferta.
+// é LASTRO — sai por (a) Redemption permissionless (TWAP local 24h LUG/USDCTest,
+// LUG queimado, retenção progressiva 10%..50%, cap 25%/30d) e (b) gate de reserva
+// a 75% + quórum 40% + timelock 14d, só para destinos hardcoded (custódia 1:1,
+// buyback-&-burn, emergência do oráculo). O LUG do cofre só sai COMPRADO, nunca
+// por voto: não é tesouraria, é parede de oferta.
 //
 // §13.64: a fatia ATOM vai SEMPRE para o Atom Reservoir (luggom_atom_reservoir).
 const (

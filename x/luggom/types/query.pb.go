@@ -232,51 +232,434 @@ func (m *QueryOracleFixingResponse) GetSource() string {
 	return ""
 }
 
+// QueryPoolPairRequest asks for one pair by asset denom (e.g. "usdctest").
+type QueryPoolPairRequest struct {
+	Denom string `protobuf:"bytes,1,opt,name=denom,proto3" json:"denom,omitempty"`
+}
+
+func (m *QueryPoolPairRequest) Reset()         { *m = QueryPoolPairRequest{} }
+func (m *QueryPoolPairRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryPoolPairRequest) ProtoMessage()    {}
+func (*QueryPoolPairRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{4}
+}
+func (m *QueryPoolPairRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryPoolPairRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryPoolPairRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryPoolPairRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryPoolPairRequest.Merge(m, src)
+}
+func (m *QueryPoolPairRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryPoolPairRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryPoolPairRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryPoolPairRequest proto.InternalMessageInfo
+
+func (m *QueryPoolPairRequest) GetDenom() string {
+	if m != nil {
+		return m.Denom
+	}
+	return ""
+}
+
+// QueryPoolPairResponse carries the pair reserves and LP shares (base units).
+type QueryPoolPairResponse struct {
+	Pair PoolPair `protobuf:"bytes,1,opt,name=pair,proto3" json:"pair"`
+}
+
+func (m *QueryPoolPairResponse) Reset()         { *m = QueryPoolPairResponse{} }
+func (m *QueryPoolPairResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryPoolPairResponse) ProtoMessage()    {}
+func (*QueryPoolPairResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{5}
+}
+func (m *QueryPoolPairResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryPoolPairResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryPoolPairResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryPoolPairResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryPoolPairResponse.Merge(m, src)
+}
+func (m *QueryPoolPairResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryPoolPairResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryPoolPairResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryPoolPairResponse proto.InternalMessageInfo
+
+func (m *QueryPoolPairResponse) GetPair() PoolPair {
+	if m != nil {
+		return m.Pair
+	}
+	return PoolPair{}
+}
+
+// QueryOtcVaultRequest — no input.
+type QueryOtcVaultRequest struct {
+}
+
+func (m *QueryOtcVaultRequest) Reset()         { *m = QueryOtcVaultRequest{} }
+func (m *QueryOtcVaultRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryOtcVaultRequest) ProtoMessage()    {}
+func (*QueryOtcVaultRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{6}
+}
+func (m *QueryOtcVaultRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryOtcVaultRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryOtcVaultRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryOtcVaultRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryOtcVaultRequest.Merge(m, src)
+}
+func (m *QueryOtcVaultRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryOtcVaultRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryOtcVaultRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryOtcVaultRequest proto.InternalMessageInfo
+
+// QueryOtcVaultResponse carries the OTC vault (accumulated LUG, retained BTC
+// reserve, permanent redemption burn counter).
+type QueryOtcVaultResponse struct {
+	Vault OtcVault `protobuf:"bytes,1,opt,name=vault,proto3" json:"vault"`
+}
+
+func (m *QueryOtcVaultResponse) Reset()         { *m = QueryOtcVaultResponse{} }
+func (m *QueryOtcVaultResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryOtcVaultResponse) ProtoMessage()    {}
+func (*QueryOtcVaultResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{7}
+}
+func (m *QueryOtcVaultResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryOtcVaultResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryOtcVaultResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryOtcVaultResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryOtcVaultResponse.Merge(m, src)
+}
+func (m *QueryOtcVaultResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryOtcVaultResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryOtcVaultResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryOtcVaultResponse proto.InternalMessageInfo
+
+func (m *QueryOtcVaultResponse) GetVault() OtcVault {
+	if m != nil {
+		return m.Vault
+	}
+	return OtcVault{}
+}
+
+// QueryTwapLugUsdctestRequest — no input (the pair is fixed: LUG/USDCTest).
+type QueryTwapLugUsdctestRequest struct {
+}
+
+func (m *QueryTwapLugUsdctestRequest) Reset()         { *m = QueryTwapLugUsdctestRequest{} }
+func (m *QueryTwapLugUsdctestRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryTwapLugUsdctestRequest) ProtoMessage()    {}
+func (*QueryTwapLugUsdctestRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{8}
+}
+func (m *QueryTwapLugUsdctestRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryTwapLugUsdctestRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryTwapLugUsdctestRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryTwapLugUsdctestRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryTwapLugUsdctestRequest.Merge(m, src)
+}
+func (m *QueryTwapLugUsdctestRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryTwapLugUsdctestRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryTwapLugUsdctestRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryTwapLugUsdctestRequest proto.InternalMessageInfo
+
+// QueryTwapLugUsdctestResponse carries the 24h TWAP in USDCTest per 1 LUG.
+type QueryTwapLugUsdctestResponse struct {
+	TwapLugUsdctest cosmossdk_io_math.LegacyDec `protobuf:"bytes,1,opt,name=twap_lug_usdctest,json=twapLugUsdctest,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"twap_lug_usdctest"`
+}
+
+func (m *QueryTwapLugUsdctestResponse) Reset()         { *m = QueryTwapLugUsdctestResponse{} }
+func (m *QueryTwapLugUsdctestResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryTwapLugUsdctestResponse) ProtoMessage()    {}
+func (*QueryTwapLugUsdctestResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{9}
+}
+func (m *QueryTwapLugUsdctestResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryTwapLugUsdctestResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryTwapLugUsdctestResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryTwapLugUsdctestResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryTwapLugUsdctestResponse.Merge(m, src)
+}
+func (m *QueryTwapLugUsdctestResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryTwapLugUsdctestResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryTwapLugUsdctestResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryTwapLugUsdctestResponse proto.InternalMessageInfo
+
+// QueryEscrowTradesRequest — simple pagination over OPEN offers.
+type QueryEscrowTradesRequest struct {
+	Limit  uint64 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset uint64 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+}
+
+func (m *QueryEscrowTradesRequest) Reset()         { *m = QueryEscrowTradesRequest{} }
+func (m *QueryEscrowTradesRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryEscrowTradesRequest) ProtoMessage()    {}
+func (*QueryEscrowTradesRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{10}
+}
+func (m *QueryEscrowTradesRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryEscrowTradesRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryEscrowTradesRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryEscrowTradesRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryEscrowTradesRequest.Merge(m, src)
+}
+func (m *QueryEscrowTradesRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryEscrowTradesRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryEscrowTradesRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryEscrowTradesRequest proto.InternalMessageInfo
+
+func (m *QueryEscrowTradesRequest) GetLimit() uint64 {
+	if m != nil {
+		return m.Limit
+	}
+	return 0
+}
+
+func (m *QueryEscrowTradesRequest) GetOffset() uint64 {
+	if m != nil {
+		return m.Offset
+	}
+	return 0
+}
+
+// QueryEscrowTradesResponse carries one page of OPEN escrow offers (newest first).
+type QueryEscrowTradesResponse struct {
+	Trades []*EscrowTrade `protobuf:"bytes,1,rep,name=trades,proto3" json:"trades,omitempty"`
+	Total  uint64         `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+}
+
+func (m *QueryEscrowTradesResponse) Reset()         { *m = QueryEscrowTradesResponse{} }
+func (m *QueryEscrowTradesResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryEscrowTradesResponse) ProtoMessage()    {}
+func (*QueryEscrowTradesResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_44af95e2dd155fb8, []int{11}
+}
+func (m *QueryEscrowTradesResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryEscrowTradesResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryEscrowTradesResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryEscrowTradesResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryEscrowTradesResponse.Merge(m, src)
+}
+func (m *QueryEscrowTradesResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryEscrowTradesResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryEscrowTradesResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryEscrowTradesResponse proto.InternalMessageInfo
+
+func (m *QueryEscrowTradesResponse) GetTrades() []*EscrowTrade {
+	if m != nil {
+		return m.Trades
+	}
+	return nil
+}
+
+func (m *QueryEscrowTradesResponse) GetTotal() uint64 {
+	if m != nil {
+		return m.Total
+	}
+	return 0
+}
+
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "luggom.luggom.v1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "luggom.luggom.v1.QueryParamsResponse")
 	proto.RegisterType((*QueryOracleFixingRequest)(nil), "luggom.luggom.v1.QueryOracleFixingRequest")
 	proto.RegisterType((*QueryOracleFixingResponse)(nil), "luggom.luggom.v1.QueryOracleFixingResponse")
+	proto.RegisterType((*QueryPoolPairRequest)(nil), "luggom.luggom.v1.QueryPoolPairRequest")
+	proto.RegisterType((*QueryPoolPairResponse)(nil), "luggom.luggom.v1.QueryPoolPairResponse")
+	proto.RegisterType((*QueryOtcVaultRequest)(nil), "luggom.luggom.v1.QueryOtcVaultRequest")
+	proto.RegisterType((*QueryOtcVaultResponse)(nil), "luggom.luggom.v1.QueryOtcVaultResponse")
+	proto.RegisterType((*QueryTwapLugUsdctestRequest)(nil), "luggom.luggom.v1.QueryTwapLugUsdctestRequest")
+	proto.RegisterType((*QueryTwapLugUsdctestResponse)(nil), "luggom.luggom.v1.QueryTwapLugUsdctestResponse")
+	proto.RegisterType((*QueryEscrowTradesRequest)(nil), "luggom.luggom.v1.QueryEscrowTradesRequest")
+	proto.RegisterType((*QueryEscrowTradesResponse)(nil), "luggom.luggom.v1.QueryEscrowTradesResponse")
 }
 
 func init() { proto.RegisterFile("luggom/luggom/v1/query.proto", fileDescriptor_44af95e2dd155fb8) }
 
 var fileDescriptor_44af95e2dd155fb8 = []byte{
-	// 531 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x93, 0xc1, 0x6e, 0xd3, 0x30,
-	0x18, 0xc7, 0x9b, 0x96, 0x66, 0x9b, 0xe1, 0x30, 0x4c, 0x41, 0x59, 0x18, 0x59, 0x15, 0x31, 0x31,
-	0x15, 0x16, 0x2b, 0xe3, 0xc8, 0xad, 0x9a, 0x38, 0x20, 0x24, 0x20, 0x12, 0x17, 0x2e, 0x95, 0x93,
-	0xb8, 0x6e, 0x44, 0x12, 0x67, 0x71, 0x52, 0x16, 0x21, 0x2e, 0x3c, 0x01, 0x12, 0x12, 0x12, 0x6f,
-	0xc0, 0x91, 0x03, 0x0f, 0xb1, 0xe3, 0x04, 0x07, 0x10, 0x87, 0x09, 0xb5, 0x48, 0xbc, 0x06, 0x8a,
-	0xed, 0x49, 0x40, 0x56, 0x31, 0xf5, 0x52, 0xfb, 0xfb, 0xfc, 0xff, 0x7e, 0xfd, 0xd7, 0xfe, 0x17,
-	0x6c, 0xc6, 0x25, 0xa5, 0x2c, 0x41, 0x6a, 0x99, 0xba, 0xe8, 0xa0, 0x24, 0x79, 0xe5, 0x64, 0x39,
-	0x2b, 0x18, 0x5c, 0x97, 0x6d, 0x47, 0x2d, 0x53, 0xd7, 0xbc, 0x8c, 0x93, 0x28, 0x65, 0x48, 0x7c,
-	0x4a, 0x91, 0x39, 0x08, 0x18, 0x4f, 0x18, 0x47, 0x3e, 0xe6, 0x44, 0x4e, 0xa3, 0xa9, 0xeb, 0x93,
-	0x02, 0xbb, 0x28, 0xc3, 0x34, 0x4a, 0x71, 0x11, 0xb1, 0x54, 0x69, 0x37, 0xa4, 0x76, 0x24, 0x2a,
-	0x24, 0x0b, 0x75, 0xd4, 0xa3, 0x8c, 0x32, 0xd9, 0xaf, 0x77, 0xaa, 0xbb, 0x49, 0x19, 0xa3, 0x31,
-	0x41, 0x38, 0x8b, 0x10, 0x4e, 0x53, 0x56, 0x08, 0xda, 0xe9, 0xcc, 0x8d, 0x86, 0xfb, 0x0c, 0xe7,
-	0x38, 0x51, 0xc7, 0x76, 0x0f, 0xc0, 0x27, 0xb5, 0x9f, 0xc7, 0xa2, 0xe9, 0x91, 0x83, 0x92, 0xf0,
-	0xc2, 0xf6, 0xc0, 0x95, 0xbf, 0xba, 0x3c, 0x63, 0x29, 0x27, 0xf0, 0x1e, 0xd0, 0xe5, 0xb0, 0xa1,
-	0xf5, 0xb5, 0x9d, 0x8b, 0x7b, 0x86, 0xf3, 0xef, 0x8f, 0x77, 0xe4, 0xc4, 0x70, 0xed, 0xe8, 0x64,
-	0xab, 0xf5, 0xe1, 0xd7, 0xc7, 0x81, 0xe6, 0xa9, 0x11, 0xfb, 0x0e, 0x30, 0x04, 0xf3, 0x51, 0x8e,
-	0x83, 0x98, 0xdc, 0x8f, 0x0e, 0xa3, 0x94, 0xaa, 0xef, 0x83, 0xeb, 0xa0, 0x13, 0xe2, 0x4a, 0x50,
-	0xd7, 0xbc, 0x7a, 0x6b, 0x7f, 0xed, 0x80, 0x8d, 0x33, 0xe4, 0xca, 0x48, 0x43, 0x0f, 0x7b, 0xa0,
-	0x3b, 0x66, 0x65, 0x1a, 0x1a, 0xed, 0xbe, 0xb6, 0xb3, 0xea, 0xc9, 0x02, 0x3e, 0x00, 0x2b, 0xc1,
-	0x64, 0x3c, 0x2a, 0x79, 0x68, 0x74, 0x6a, 0xed, 0xd0, 0xad, 0x7d, 0x7d, 0x3f, 0xd9, 0xba, 0x2e,
-	0xef, 0x95, 0x87, 0xcf, 0x9d, 0x88, 0xa1, 0x04, 0x17, 0x13, 0xe7, 0x21, 0xa1, 0x38, 0xa8, 0xf6,
-	0x49, 0xf0, 0xf9, 0xd3, 0x2e, 0x50, 0xd7, 0xbe, 0x4f, 0x02, 0x4f, 0x0f, 0x26, 0xe3, 0xa7, 0x5c,
-	0xb0, 0x48, 0x99, 0x0b, 0xd6, 0x85, 0xa5, 0x59, 0xa4, 0xcc, 0x15, 0x8b, 0xfa, 0x99, 0x60, 0x75,
-	0x97, 0x66, 0x51, 0x3f, 0x53, 0x2c, 0x3f, 0x8f, 0x05, 0x4b, 0x5f, 0x9a, 0xe5, 0xe7, 0xb1, 0x62,
-	0x05, 0x38, 0x14, 0xac, 0x95, 0xe5, 0xef, 0x0b, 0x87, 0x35, 0xeb, 0x1a, 0xd0, 0x39, 0x2b, 0xf3,
-	0x80, 0x18, 0xab, 0xe2, 0x99, 0x54, 0xb5, 0xf7, 0xbe, 0x0d, 0xba, 0xe2, 0x65, 0xe1, 0x0b, 0xa0,
-	0xcb, 0xb8, 0xc0, 0x9b, 0xcd, 0x20, 0x35, 0x53, 0x69, 0x6e, 0xff, 0x47, 0x25, 0xc3, 0x61, 0xf7,
-	0x5f, 0x7f, 0xf9, 0xf9, 0xb6, 0x6d, 0x42, 0x03, 0x2d, 0x88, 0x3e, 0x7c, 0xa7, 0x81, 0x4b, 0x7f,
-	0xe6, 0x0a, 0x0e, 0x16, 0x90, 0xcf, 0xc8, 0xaa, 0x79, 0xfb, 0x5c, 0x5a, 0xe5, 0x65, 0x57, 0x78,
-	0xb9, 0x05, 0xb7, 0x9b, 0x5e, 0x98, 0xd0, 0x8f, 0xc6, 0x62, 0x00, 0xbd, 0x0c, 0x71, 0xf5, 0x6a,
-	0x88, 0x8e, 0x66, 0x96, 0x76, 0x3c, 0xb3, 0xb4, 0x1f, 0x33, 0x4b, 0x7b, 0x33, 0xb7, 0x5a, 0xc7,
-	0x73, 0xab, 0xf5, 0x6d, 0x6e, 0xb5, 0x9e, 0x5d, 0x55, 0x83, 0x87, 0xa7, 0x84, 0xa2, 0xca, 0x08,
-	0xf7, 0x75, 0xf1, 0x2f, 0xbe, 0xfb, 0x3b, 0x00, 0x00, 0xff, 0xff, 0x76, 0xb2, 0x92, 0xa5, 0xa4,
-	0x04, 0x00, 0x00,
+	// 875 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x56, 0xcf, 0x8f, 0xdb, 0x44,
+	0x14, 0x5e, 0x77, 0x13, 0x37, 0x9d, 0x56, 0x6a, 0x3b, 0xa4, 0x95, 0xeb, 0xdd, 0x64, 0x83, 0xcb,
+	0xb2, 0xab, 0x6d, 0x37, 0x56, 0x96, 0x1f, 0x17, 0x6e, 0x51, 0x41, 0x08, 0x15, 0x6d, 0xb1, 0x5a,
+	0x0e, 0x48, 0x28, 0x9a, 0xd8, 0x13, 0xc7, 0xc2, 0xf1, 0xb8, 0x9e, 0x71, 0xd2, 0xa8, 0x5a, 0x09,
+	0x71, 0xe2, 0x58, 0x09, 0x89, 0x1b, 0x77, 0x8e, 0x1c, 0xf8, 0x23, 0x7a, 0xac, 0xe0, 0x00, 0xea,
+	0xa1, 0x42, 0xbb, 0x48, 0xfc, 0x1b, 0xc8, 0x33, 0xcf, 0x90, 0xc4, 0xb6, 0x76, 0x95, 0x4b, 0xec,
+	0x79, 0xf3, 0xbd, 0xef, 0x7d, 0x7e, 0xf3, 0xbe, 0x51, 0xd0, 0x76, 0x98, 0xfa, 0x3e, 0x9b, 0xd8,
+	0xf0, 0x98, 0xf6, 0xec, 0xa7, 0x29, 0x4d, 0xe6, 0xdd, 0x38, 0x61, 0x82, 0xe1, 0x1b, 0x2a, 0xdc,
+	0x85, 0xc7, 0xb4, 0x67, 0xde, 0x24, 0x93, 0x20, 0x62, 0xb6, 0xfc, 0x55, 0x20, 0xf3, 0xc0, 0x65,
+	0x7c, 0xc2, 0xb8, 0x3d, 0x24, 0x9c, 0xaa, 0x6c, 0x7b, 0xda, 0x1b, 0x52, 0x41, 0x7a, 0x76, 0x4c,
+	0xfc, 0x20, 0x22, 0x22, 0x60, 0x11, 0x60, 0xef, 0x28, 0xec, 0x40, 0xae, 0x6c, 0xb5, 0x80, 0xad,
+	0xa6, 0xcf, 0x7c, 0xa6, 0xe2, 0xd9, 0x1b, 0x44, 0xb7, 0x7d, 0xc6, 0xfc, 0x90, 0xda, 0x24, 0x0e,
+	0x6c, 0x12, 0x45, 0x4c, 0x48, 0xb6, 0x3c, 0xa7, 0x5d, 0x50, 0xef, 0xd3, 0x88, 0xf2, 0x20, 0xdf,
+	0x6f, 0x15, 0xf6, 0x63, 0x92, 0x90, 0x09, 0x6c, 0x5b, 0x4d, 0x84, 0xbf, 0xc8, 0xf4, 0x3e, 0x92,
+	0x41, 0x87, 0x3e, 0x4d, 0x29, 0x17, 0x96, 0x83, 0xde, 0x5a, 0x8a, 0xf2, 0x98, 0x45, 0x9c, 0xe2,
+	0x8f, 0x90, 0xae, 0x92, 0x0d, 0xad, 0xa3, 0xed, 0x5f, 0x3d, 0x32, 0xba, 0xab, 0xcd, 0xe9, 0xaa,
+	0x8c, 0xfe, 0x95, 0x97, 0x6f, 0x76, 0x36, 0x7e, 0xfe, 0xe7, 0x97, 0x03, 0xcd, 0x81, 0x14, 0xeb,
+	0x3e, 0x32, 0x24, 0xe7, 0x71, 0x42, 0xdc, 0x90, 0x7e, 0x12, 0x3c, 0x0b, 0x22, 0x1f, 0xea, 0xe1,
+	0x1b, 0x68, 0xd3, 0x23, 0x73, 0xc9, 0x7a, 0xc5, 0xc9, 0x5e, 0xad, 0x3f, 0x36, 0xd1, 0x9d, 0x12,
+	0x38, 0x08, 0x29, 0xe0, 0x71, 0x13, 0xd5, 0x47, 0x2c, 0x8d, 0x3c, 0xe3, 0x52, 0x47, 0xdb, 0x6f,
+	0x38, 0x6a, 0x81, 0x3f, 0x43, 0x97, 0xdd, 0xf1, 0x68, 0x90, 0x72, 0xcf, 0xd8, 0xcc, 0xb0, 0xfd,
+	0x5e, 0xa6, 0xeb, 0xf5, 0x9b, 0x9d, 0x2d, 0xd5, 0x77, 0xee, 0x7d, 0xd3, 0x0d, 0x98, 0x3d, 0x21,
+	0x62, 0xdc, 0x7d, 0x48, 0x7d, 0xe2, 0xce, 0x1f, 0x50, 0xf7, 0xb7, 0x5f, 0x0f, 0x11, 0x1c, 0xcb,
+	0x03, 0xea, 0x3a, 0xba, 0x3b, 0x1e, 0x3d, 0xe1, 0x92, 0x8b, 0xa6, 0x89, 0xe4, 0xaa, 0xad, 0xcd,
+	0x45, 0xd3, 0x04, 0xb8, 0xfc, 0x61, 0x2c, 0xb9, 0xea, 0x6b, 0x73, 0xf9, 0xc3, 0x18, 0xb8, 0x86,
+	0x49, 0x28, 0xb9, 0xf4, 0xb5, 0xb9, 0x86, 0x49, 0x08, 0x5c, 0x2e, 0xf1, 0x24, 0xd7, 0xe5, 0xf5,
+	0xfb, 0x45, 0xbc, 0x8c, 0xeb, 0x36, 0xd2, 0x39, 0x4b, 0x13, 0x97, 0x1a, 0x0d, 0x79, 0x4c, 0xb0,
+	0xb2, 0xee, 0xa3, 0xa6, 0x9a, 0x2d, 0xc6, 0xc2, 0x47, 0x24, 0x48, 0xf2, 0x19, 0x68, 0xa2, 0xba,
+	0x47, 0x23, 0x36, 0x81, 0x53, 0x55, 0x0b, 0xeb, 0x73, 0x74, 0x6b, 0x05, 0x0d, 0x23, 0xf0, 0x3e,
+	0xaa, 0xc5, 0x24, 0x48, 0x60, 0x12, 0xcd, 0x92, 0x49, 0x84, 0x8c, 0x7e, 0x2d, 0xfb, 0x06, 0x47,
+	0xa2, 0xad, 0xdb, 0x50, 0xfc, 0x58, 0xb8, 0x5f, 0x92, 0x34, 0x14, 0xf9, 0xc0, 0x1f, 0x43, 0x99,
+	0xff, 0xe3, 0x50, 0xe6, 0x43, 0x54, 0x9f, 0x66, 0x81, 0xea, 0x3a, 0x79, 0x0a, 0xd4, 0x51, 0x70,
+	0xab, 0x85, 0xb6, 0x24, 0xe1, 0xe3, 0x19, 0x89, 0x1f, 0xa6, 0xfe, 0x13, 0xee, 0xb9, 0x82, 0xf2,
+	0xff, 0xea, 0x9d, 0xa0, 0xed, 0xf2, 0x6d, 0x28, 0xfb, 0x35, 0xba, 0x29, 0x66, 0x24, 0x1e, 0x84,
+	0xa9, 0x9f, 0x9d, 0x86, 0xdc, 0x54, 0x8d, 0x59, 0xe7, 0x48, 0xae, 0x8b, 0xe5, 0x32, 0xd6, 0xa7,
+	0xe0, 0xc5, 0x8f, 0xb9, 0x9b, 0xb0, 0xd9, 0xe3, 0x84, 0x78, 0x94, 0x2f, 0x9c, 0x43, 0x18, 0x4c,
+	0x02, 0x55, 0xae, 0xe6, 0xa8, 0x45, 0x76, 0x9a, 0x6c, 0x34, 0xe2, 0x54, 0x48, 0x83, 0xd5, 0x1c,
+	0x58, 0x59, 0x63, 0xb0, 0xe9, 0x32, 0x13, 0x7c, 0xc5, 0x07, 0x48, 0x17, 0x32, 0x62, 0x68, 0x9d,
+	0xcd, 0xfd, 0xab, 0x47, 0xad, 0x62, 0xf7, 0x16, 0xf2, 0x1c, 0x00, 0x67, 0x0a, 0x04, 0x13, 0x24,
+	0x84, 0x52, 0x6a, 0x71, 0xf4, 0x5a, 0x47, 0x75, 0x59, 0x0a, 0xcf, 0x90, 0xae, 0xae, 0x19, 0xfc,
+	0x4e, 0x91, 0xb0, 0x78, 0x9b, 0x99, 0xbb, 0xe7, 0xa0, 0x94, 0x5a, 0xab, 0xf3, 0xdd, 0xef, 0x7f,
+	0xff, 0x70, 0xc9, 0xc4, 0x86, 0x5d, 0x71, 0x65, 0xe2, 0x1f, 0x35, 0x74, 0x6d, 0xf1, 0x3e, 0xc2,
+	0x07, 0x15, 0xcc, 0x25, 0x77, 0x9c, 0x79, 0xef, 0x42, 0x58, 0xd0, 0x72, 0x28, 0xb5, 0xec, 0xe1,
+	0xdd, 0xa2, 0x16, 0x26, 0xf1, 0x83, 0x91, 0x4c, 0xb0, 0x9f, 0x7b, 0x64, 0x7e, 0x82, 0xbf, 0xd7,
+	0x50, 0x23, 0x9f, 0x77, 0xfc, 0x6e, 0xd5, 0xe7, 0x2e, 0x1b, 0xce, 0xdc, 0x3b, 0x17, 0x07, 0x62,
+	0xee, 0x49, 0x31, 0xbb, 0xf8, 0x6e, 0x49, 0x63, 0x18, 0x0b, 0x07, 0x99, 0xb3, 0xec, 0xe7, 0xd2,
+	0xaf, 0x27, 0xf8, 0x5b, 0x0d, 0x35, 0x72, 0x4b, 0x54, 0x4a, 0x59, 0xb1, 0x5f, 0xa5, 0x94, 0x55,
+	0x3b, 0x5a, 0x77, 0xa5, 0x94, 0x16, 0xde, 0x2a, 0xe9, 0x8b, 0x70, 0x07, 0xd2, 0x7b, 0xf8, 0x27,
+	0x0d, 0x5d, 0x5f, 0x31, 0x16, 0x3e, 0xac, 0xa8, 0x50, 0xee, 0x4f, 0xb3, 0x7b, 0x51, 0xf8, 0xf9,
+	0x2d, 0xca, 0xbc, 0x67, 0x2f, 0xfa, 0x18, 0xbf, 0xd0, 0xd0, 0xb5, 0x45, 0xbf, 0x54, 0x8e, 0x51,
+	0x89, 0x3d, 0x2b, 0xc7, 0xa8, 0xcc, 0x80, 0xd6, 0x9e, 0x94, 0xf5, 0x36, 0xde, 0x29, 0xca, 0xa2,
+	0x12, 0x3f, 0x50, 0x96, 0xeb, 0xdb, 0x2f, 0x4f, 0xdb, 0xda, 0xab, 0xd3, 0xb6, 0xf6, 0xd7, 0x69,
+	0x5b, 0x7b, 0x71, 0xd6, 0xde, 0x78, 0x75, 0xd6, 0xde, 0xf8, 0xf3, 0xac, 0xbd, 0xf1, 0xd5, 0x2d,
+	0x48, 0x79, 0x96, 0xe7, 0x8a, 0x79, 0x4c, 0xf9, 0x50, 0x97, 0x7f, 0x1f, 0xde, 0xfb, 0x37, 0x00,
+	0x00, 0xff, 0xff, 0xdb, 0xaa, 0x72, 0x3e, 0x3d, 0x09, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -298,6 +681,16 @@ type QueryClient interface {
 	// receipt dated the following day is priced with, and it is what the feeder
 	// reads to walk a wild move back towards the median.
 	OracleFixing(ctx context.Context, in *QueryOracleFixingRequest, opts ...grpc.CallOption) (*QueryOracleFixingResponse, error)
+	// PoolPair returns the LUG<->asset pair (reserves and LP shares).
+	PoolPair(ctx context.Context, in *QueryPoolPairRequest, opts ...grpc.CallOption) (*QueryPoolPairResponse, error)
+	// OtcVault returns the OTC LOCKED vault: accumulated LUG, retained BTC
+	// reserve and the permanent redemption burn counter.
+	OtcVault(ctx context.Context, in *QueryOtcVaultRequest, opts ...grpc.CallOption) (*QueryOtcVaultResponse, error)
+	// TwapLugUsdctest returns the current 24h local TWAP of the LUG/USDCTest
+	// pair (USDCTest per 1 LUG), with the same fail-closed errors as Redemption.
+	TwapLugUsdctest(ctx context.Context, in *QueryTwapLugUsdctestRequest, opts ...grpc.CallOption) (*QueryTwapLugUsdctestResponse, error)
+	// EscrowTrades lists OPEN escrow offers (paginated, newest first).
+	EscrowTrades(ctx context.Context, in *QueryEscrowTradesRequest, opts ...grpc.CallOption) (*QueryEscrowTradesResponse, error)
 }
 
 type queryClient struct {
@@ -326,6 +719,42 @@ func (c *queryClient) OracleFixing(ctx context.Context, in *QueryOracleFixingReq
 	return out, nil
 }
 
+func (c *queryClient) PoolPair(ctx context.Context, in *QueryPoolPairRequest, opts ...grpc.CallOption) (*QueryPoolPairResponse, error) {
+	out := new(QueryPoolPairResponse)
+	err := c.cc.Invoke(ctx, "/luggom.luggom.v1.Query/PoolPair", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) OtcVault(ctx context.Context, in *QueryOtcVaultRequest, opts ...grpc.CallOption) (*QueryOtcVaultResponse, error) {
+	out := new(QueryOtcVaultResponse)
+	err := c.cc.Invoke(ctx, "/luggom.luggom.v1.Query/OtcVault", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) TwapLugUsdctest(ctx context.Context, in *QueryTwapLugUsdctestRequest, opts ...grpc.CallOption) (*QueryTwapLugUsdctestResponse, error) {
+	out := new(QueryTwapLugUsdctestResponse)
+	err := c.cc.Invoke(ctx, "/luggom.luggom.v1.Query/TwapLugUsdctest", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) EscrowTrades(ctx context.Context, in *QueryEscrowTradesRequest, opts ...grpc.CallOption) (*QueryEscrowTradesResponse, error) {
+	out := new(QueryEscrowTradesResponse)
+	err := c.cc.Invoke(ctx, "/luggom.luggom.v1.Query/EscrowTrades", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// Parameters queries the parameters of the module.
@@ -335,6 +764,16 @@ type QueryServer interface {
 	// receipt dated the following day is priced with, and it is what the feeder
 	// reads to walk a wild move back towards the median.
 	OracleFixing(context.Context, *QueryOracleFixingRequest) (*QueryOracleFixingResponse, error)
+	// PoolPair returns the LUG<->asset pair (reserves and LP shares).
+	PoolPair(context.Context, *QueryPoolPairRequest) (*QueryPoolPairResponse, error)
+	// OtcVault returns the OTC LOCKED vault: accumulated LUG, retained BTC
+	// reserve and the permanent redemption burn counter.
+	OtcVault(context.Context, *QueryOtcVaultRequest) (*QueryOtcVaultResponse, error)
+	// TwapLugUsdctest returns the current 24h local TWAP of the LUG/USDCTest
+	// pair (USDCTest per 1 LUG), with the same fail-closed errors as Redemption.
+	TwapLugUsdctest(context.Context, *QueryTwapLugUsdctestRequest) (*QueryTwapLugUsdctestResponse, error)
+	// EscrowTrades lists OPEN escrow offers (paginated, newest first).
+	EscrowTrades(context.Context, *QueryEscrowTradesRequest) (*QueryEscrowTradesResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -346,6 +785,18 @@ func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsReq
 }
 func (*UnimplementedQueryServer) OracleFixing(ctx context.Context, req *QueryOracleFixingRequest) (*QueryOracleFixingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method OracleFixing not implemented")
+}
+func (*UnimplementedQueryServer) PoolPair(ctx context.Context, req *QueryPoolPairRequest) (*QueryPoolPairResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PoolPair not implemented")
+}
+func (*UnimplementedQueryServer) OtcVault(ctx context.Context, req *QueryOtcVaultRequest) (*QueryOtcVaultResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OtcVault not implemented")
+}
+func (*UnimplementedQueryServer) TwapLugUsdctest(ctx context.Context, req *QueryTwapLugUsdctestRequest) (*QueryTwapLugUsdctestResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TwapLugUsdctest not implemented")
+}
+func (*UnimplementedQueryServer) EscrowTrades(ctx context.Context, req *QueryEscrowTradesRequest) (*QueryEscrowTradesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method EscrowTrades not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -388,6 +839,78 @@ func _Query_OracleFixing_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_PoolPair_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryPoolPairRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).PoolPair(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/luggom.luggom.v1.Query/PoolPair",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).PoolPair(ctx, req.(*QueryPoolPairRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_OtcVault_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryOtcVaultRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).OtcVault(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/luggom.luggom.v1.Query/OtcVault",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).OtcVault(ctx, req.(*QueryOtcVaultRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_TwapLugUsdctest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryTwapLugUsdctestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).TwapLugUsdctest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/luggom.luggom.v1.Query/TwapLugUsdctest",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).TwapLugUsdctest(ctx, req.(*QueryTwapLugUsdctestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_EscrowTrades_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryEscrowTradesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).EscrowTrades(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/luggom.luggom.v1.Query/EscrowTrades",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).EscrowTrades(ctx, req.(*QueryEscrowTradesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "luggom.luggom.v1.Query",
@@ -400,6 +923,22 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OracleFixing",
 			Handler:    _Query_OracleFixing_Handler,
+		},
+		{
+			MethodName: "PoolPair",
+			Handler:    _Query_PoolPair_Handler,
+		},
+		{
+			MethodName: "OtcVault",
+			Handler:    _Query_OtcVault_Handler,
+		},
+		{
+			MethodName: "TwapLugUsdctest",
+			Handler:    _Query_TwapLugUsdctest_Handler,
+		},
+		{
+			MethodName: "EscrowTrades",
+			Handler:    _Query_EscrowTrades_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -589,6 +1128,256 @@ func (m *QueryOracleFixingResponse) MarshalToSizedBuffer(dAtA []byte) (int, erro
 	return len(dAtA) - i, nil
 }
 
+func (m *QueryPoolPairRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryPoolPairRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryPoolPairRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Denom) > 0 {
+		i -= len(m.Denom)
+		copy(dAtA[i:], m.Denom)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Denom)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryPoolPairResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryPoolPairResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryPoolPairResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.Pair.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryOtcVaultRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryOtcVaultRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryOtcVaultRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryOtcVaultResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryOtcVaultResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryOtcVaultResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.Vault.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryTwapLugUsdctestRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryTwapLugUsdctestRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryTwapLugUsdctestRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryTwapLugUsdctestResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryTwapLugUsdctestResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryTwapLugUsdctestResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.TwapLugUsdctest.Size()
+		i -= size
+		if _, err := m.TwapLugUsdctest.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryEscrowTradesRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryEscrowTradesRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryEscrowTradesRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Offset != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Offset))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Limit != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Limit))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryEscrowTradesResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryEscrowTradesResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryEscrowTradesResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Total != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Total))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Trades) > 0 {
+		for iNdEx := len(m.Trades) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.Trades[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintQuery(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0xa
+		}
+	}
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -659,6 +1448,103 @@ func (m *QueryOracleFixingResponse) Size() (n int) {
 	l = len(m.Source)
 	if l > 0 {
 		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryPoolPairRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Denom)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryPoolPairResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.Pair.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryOtcVaultRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *QueryOtcVaultResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.Vault.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryTwapLugUsdctestRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *QueryTwapLugUsdctestResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.TwapLugUsdctest.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryEscrowTradesRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Limit != 0 {
+		n += 1 + sovQuery(uint64(m.Limit))
+	}
+	if m.Offset != 0 {
+		n += 1 + sovQuery(uint64(m.Offset))
+	}
+	return n
+}
+
+func (m *QueryEscrowTradesResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if len(m.Trades) > 0 {
+		for _, e := range m.Trades {
+			l = e.Size()
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
+	if m.Total != 0 {
+		n += 1 + sovQuery(uint64(m.Total))
 	}
 	return n
 }
@@ -1167,6 +2053,629 @@ func (m *QueryOracleFixingResponse) Unmarshal(dAtA []byte) error {
 			}
 			m.Source = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryPoolPairRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryPoolPairRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryPoolPairRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Denom", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Denom = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryPoolPairResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryPoolPairResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryPoolPairResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Pair", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Pair.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryOtcVaultRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryOtcVaultRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryOtcVaultRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryOtcVaultResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryOtcVaultResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryOtcVaultResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vault", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Vault.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryTwapLugUsdctestRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryTwapLugUsdctestRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryTwapLugUsdctestRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryTwapLugUsdctestResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryTwapLugUsdctestResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryTwapLugUsdctestResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TwapLugUsdctest", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TwapLugUsdctest.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryEscrowTradesRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryEscrowTradesRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryEscrowTradesRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Limit", wireType)
+			}
+			m.Limit = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Limit |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Offset", wireType)
+			}
+			m.Offset = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Offset |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryEscrowTradesResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryEscrowTradesResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryEscrowTradesResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Trades", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Trades = append(m.Trades, &EscrowTrade{})
+			if err := m.Trades[len(m.Trades)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Total", wireType)
+			}
+			m.Total = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Total |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipQuery(dAtA[iNdEx:])

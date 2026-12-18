@@ -124,6 +124,34 @@ func TestUpdateParams_RejectsOtcBtcDenomChange(t *testing.T) {
 	require.Equal(t, "btc", got.OtcBtcDenom, "os params não podem ter mudado")
 }
 
+// R4: otc_min_lot_lug e redemption_twap_min_liquidity são parâmetros protegidos
+// no genesis (não mudam por MsgUpdateParams comum).
+func TestUpdateParams_RejectsOtcMinLotAndTwapLiquidityChanges(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	require.NoError(t, err)
+	require.NoError(t, f.keeper.Params.Set(f.ctx, types.DefaultParams()))
+
+	next := types.DefaultParams()
+	next.OtcMinLotLug = types.DefaultOtcMinLotLug().MulRaw(2)
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Authority: authorityStr, Params: next})
+	require.Error(t, err, "mudar otc_min_lot_lug TEM de ser recusado (R4)")
+	require.Contains(t, err.Error(), "otc_min_lot_lug is locked")
+
+	next = types.DefaultParams()
+	next.RedemptionTwapMinLiquidity = types.DefaultTwapMinLiquidity().MulRaw(2)
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Authority: authorityStr, Params: next})
+	require.Error(t, err, "mudar redemption_twap_min_liquidity TEM de ser recusado (R4)")
+	require.Contains(t, err.Error(), "redemption_twap_min_liquidity is locked")
+
+	got, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, types.DefaultOtcMinLotLug().String(), got.OtcMinLotLug.String())
+	require.Equal(t, types.DefaultTwapMinLiquidity().String(), got.RedemptionTwapMinLiquidity.String())
+}
+
 func TestUpdateParams_AllowsOperationalListsAndKeyRotation(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)

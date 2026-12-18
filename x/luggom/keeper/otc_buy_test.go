@@ -72,7 +72,7 @@ func TestBuyOtc_PaysBasketInBtcAndMovesLug(t *testing.T) {
 
 func TestBuyOtc_RejectsBelowLot(t *testing.T) {
 	f, _, buyer := otcBuyFixture(t)
-	below := types.MinOtcLotLug().SubRaw(1)
+	below := types.DefaultOtcMinLotLug().SubRaw(1)
 
 	_, err := f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
 		Buyer:     buyer,
@@ -80,6 +80,88 @@ func TestBuyOtc_RejectsBelowLot(t *testing.T) {
 		BtcDenom:  "ibc/BTC",
 	})
 	require.ErrorIs(t, err, types.ErrOtcLotBelowMinimum)
+}
+
+// TestBuyOtc_LotBoundaries99And100_100RejectedAccepted (R4): lote mínimo
+// parametrizado (default 100 LUG): 99 LUG recusado, 100 LUG aceito.
+func TestBuyOtc_LotBoundaries99And100_100RejectedAccepted(t *testing.T) {
+	f := initMineFixture(t)
+	params := devParamsForTest()
+	params.OtcBtcDenom = "ibc/BTC"
+	params.OtcMinLotLug = types.DefaultOtcMinLotLug() // 100 LUG
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+
+	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
+	require.NoError(t, err)
+	snap.BtcUsd = sdkmath.LegacyNewDec(100_000)
+	require.NoError(t, f.keeper.UsdOracleSnapshot.Set(f.ctx, snap))
+
+	vaultLug := mustInt(t, "1000000000000000000000") // 1.000 LUG no cofre
+	require.NoError(t, f.keeper.OtcVault.Set(f.ctx, types.OtcVault{AccumulatedLug: vaultLug}))
+	buyer, _ := makeAddr(t, f.addressCodec, 0x52)
+
+	lug99 := mustInt(t, "99000000000000000000") // 99 LUG
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
+		Buyer: buyer, LugAmount: lug99, BtcDenom: "ibc/BTC",
+	})
+	require.ErrorIs(t, err, types.ErrOtcLotBelowMinimum)
+	vault, err := f.keeper.OtcVault.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, vaultLug.String(), vault.AccumulatedLug.String(), "lote inválido não pode mexer no cofre")
+
+	lug100 := mustInt(t, "100000000000000000000") // 100 LUG
+	resp, err := f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
+		Buyer: buyer, LugAmount: lug100, BtcDenom: "ibc/BTC",
+	})
+	require.NoError(t, err)
+	require.Equal(t, lug100.String(), resp.LugAmount.String())
+	require.True(t, resp.BtcAmount.IsPositive())
+	vault, err = f.keeper.OtcVault.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, vaultLug.Sub(lug100).String(), vault.AccumulatedLug.String())
+}
+
+// TestBuyOtc_WholeVaultBalance: qualquer quantidade >= lote pode comprar até
+// esgotar o saldo do cofre (sem teto percentual de saída).
+func TestBuyOtc_WholeVaultBalance(t *testing.T) {
+	f := initMineFixture(t)
+	params := devParamsForTest()
+	params.OtcBtcDenom = "ibc/BTC"
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
+	require.NoError(t, err)
+	snap.BtcUsd = sdkmath.LegacyNewDec(100_000)
+	require.NoError(t, f.keeper.UsdOracleSnapshot.Set(f.ctx, snap))
+
+	vaultLug := mustInt(t, "1234500000000000000000") // 1.234,5 LUG — saldo inteiro
+	require.NoError(t, f.keeper.OtcVault.Set(f.ctx, types.OtcVault{AccumulatedLug: vaultLug}))
+	buyer, _ := makeAddr(t, f.addressCodec, 0x53)
+
+	resp, err := f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{
+		Buyer: buyer, LugAmount: vaultLug, BtcDenom: "ibc/BTC",
+	})
+	require.NoError(t, err, "comprar o saldo inteiro do cofre tem de ser aceito")
+	require.Equal(t, vaultLug.String(), resp.LugAmount.String())
+	vault, err := f.keeper.OtcVault.Get(f.ctx)
+	require.NoError(t, err)
+	require.True(t, vault.AccumulatedLug.IsZero(), "o cofre fica vazio após comprar todo o saldo")
+}
+
+// TestBuyOtc_MinLotIsParameter: um valor maior no genesis muda o lote aplicado.
+func TestBuyOtc_MinLotIsParameter(t *testing.T) {
+	f, _, buyer := otcBuyFixture(t)
+	params, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	params.OtcMinLotLug = mustInt(t, "500000000000000000000") // 500 LUG
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+
+	lug100 := mustInt(t, "100000000000000000000")
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{Buyer: buyer, LugAmount: lug100, BtcDenom: "ibc/BTC"})
+	require.ErrorIs(t, err, types.ErrOtcLotBelowMinimum)
+
+	lug500 := mustInt(t, "500000000000000000000")
+	_, err = f.keeper.BuyOtc(f.ctx, &types.MsgBuyOtc{Buyer: buyer, LugAmount: lug500, BtcDenom: "ibc/BTC"})
+	require.NoError(t, err)
 }
 
 func TestBuyOtc_RejectsWrongDenom(t *testing.T) {

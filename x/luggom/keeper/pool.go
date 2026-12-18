@@ -79,8 +79,14 @@ func (k Keeper) AddLiquidity(ctx context.Context, msg *types.MsgAddLiquidity) (*
 	}
 
 	// First deposit sets the ratio; subsequent deposits follow it (constant product).
+	// R4.1 (N1b): no par LUG/USDCTest zerado o preco nao pode ser livre: se
+	// existir acumulador com ultimo preco valido, o deposito respeita essa razao
+	// (ajusta o lado menor como no caminho normal); sem acumulador valido o
+	// estado TWAP e resetado, exigindo nova janela completa de 24h.
 	lugDeposited := msg.AmountLug
 	assetDeposited := msg.AmountAsset
+	twapZeroedPair := false
+	twapLastPrice := sdkmath.LegacyZeroDec()
 	if pair.LugReserve.IsPositive() && pair.AssetReserve.IsPositive() {
 		// Keep the pair ratio: adjust the asset to match the LUG deposited.
 		expectedAsset := msg.AmountLug.Mul(pair.AssetReserve).Quo(pair.LugReserve)
@@ -88,6 +94,32 @@ func (k Keeper) AddLiquidity(ctx context.Context, msg *types.MsgAddLiquidity) (*
 			assetDeposited = expectedAsset
 		} else {
 			lugDeposited = msg.AmountAsset.Mul(pair.LugReserve).Quo(pair.AssetReserve)
+		}
+	} else if msg.Asset == types.TwapQuoteDenom {
+		twapZeroedPair = true
+		lastPrice, ok, err := k.twapLastValidPrice(sdkCtx)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			twapLastPrice = lastPrice
+			expectedAssetDec := sdkmath.LegacyNewDecFromInt(msg.AmountLug).
+				Mul(lastPrice).
+				QuoInt64(1_000_000_000_000_000_000).
+				MulInt64(1_000_000)
+			expectedAsset := expectedAssetDec.TruncateInt()
+			if expectedAsset.LT(msg.AmountAsset) {
+				assetDeposited = expectedAsset
+			} else {
+				expectedLugDec := sdkmath.LegacyNewDecFromInt(msg.AmountAsset).
+					QuoInt64(1_000_000).
+					Quo(lastPrice).
+					MulInt64(1_000_000_000_000_000_000)
+				lugDeposited = expectedLugDec.TruncateInt()
+			}
+			if !lugDeposited.IsPositive() || !assetDeposited.IsPositive() {
+				return nil, fmt.Errorf("deposit amounts at last valid TWAP price round to zero")
+			}
 		}
 	}
 
@@ -109,6 +141,14 @@ func (k Keeper) AddLiquidity(ctx context.Context, msg *types.MsgAddLiquidity) (*
 		return nil, fmt.Errorf("failed to deposit asset: %w", err)
 	}
 
+	if twapZeroedPair {
+		if err := k.resetTwapState(sdkCtx, twapLastPrice); err != nil {
+			return nil, err
+		}
+	}
+	if err := k.recordPoolTwapChange(sdkCtx, msg.Asset, pair.LugReserve, pair.AssetReserve); err != nil {
+		return nil, err
+	}
 	pair.LugReserve = pair.LugReserve.Add(lugDeposited)
 	pair.AssetReserve = pair.AssetReserve.Add(assetDeposited)
 	pair.TotalLpShares = pair.TotalLpShares.Add(shares)
@@ -205,6 +245,9 @@ func (k Keeper) RemoveLiquidity(ctx context.Context, msg *types.MsgRemoveLiquidi
 		return nil, fmt.Errorf("failed to return asset: %w", err)
 	}
 
+	if err := k.recordPoolTwapChange(sdkCtx, msg.Asset, pair.LugReserve, pair.AssetReserve); err != nil {
+		return nil, err
+	}
 	pair.LugReserve = pair.LugReserve.Sub(lugOut)
 	pair.AssetReserve = pair.AssetReserve.Sub(assetOut)
 	pair.TotalLpShares = pair.TotalLpShares.Sub(msg.LpShares)
@@ -299,6 +342,9 @@ func (k Keeper) Swap(ctx context.Context, msg *types.MsgSwap) (*types.MsgSwapRes
 			return nil, fmt.Errorf("failed to send LUG: %w", err)
 		}
 		// Fee stays in the pair: the full input is added to the asset reserve.
+		if err := k.recordPoolTwapChange(sdkCtx, msg.Asset, pair.LugReserve, pair.AssetReserve); err != nil {
+			return nil, err
+		}
 		pair.AssetReserve = pair.AssetReserve.Add(msg.AmountIn)
 		pair.LugReserve = pair.LugReserve.Sub(amountOut)
 	} else {
@@ -309,6 +355,9 @@ func (k Keeper) Swap(ctx context.Context, msg *types.MsgSwap) (*types.MsgSwapRes
 		coinsOut := sdk.NewCoins(sdk.NewCoin(msg.Asset, amountOut))
 		if err := k.bankKeeper.SendCoinsFromModuleToAccount(ctx, types.ModuleName, traderAddr, coinsOut); err != nil {
 			return nil, fmt.Errorf("failed to send asset: %w", err)
+		}
+		if err := k.recordPoolTwapChange(sdkCtx, msg.Asset, pair.LugReserve, pair.AssetReserve); err != nil {
+			return nil, err
 		}
 		pair.LugReserve = pair.LugReserve.Add(msg.AmountIn)
 		pair.AssetReserve = pair.AssetReserve.Sub(amountOut)

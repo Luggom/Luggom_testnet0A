@@ -17,7 +17,7 @@ var (
 	ErrStalePayment               = errors.Register(ModuleName, 1205, "payment too old (exceeds max age)")
 	ErrGovernmentEntityCannotMine = errors.Register(ModuleName, 1206, "government entities cannot mine LUG (EIN/CNPJ-to-EIN/CNPJ transfer)")
 	ErrMissingTaxNature           = errors.Register(ModuleName, 1207, "tax nature hash missing or invalid (payment must be a real tax collection)")
-	ErrOtcLotBelowMinimum         = errors.Register(ModuleName, 1208, "OTC vault sale lot is below the 100k LUG minimum")
+	ErrOtcLotBelowMinimum         = errors.Register(ModuleName, 1208, "OTC vault sale lot is below the minimum lot")
 	ErrOtcAssetNotAllowed         = errors.Register(ModuleName, 1209, "OTC vault only sells for BTC")
 	ErrOtcIbcNotOpen              = errors.Register(ModuleName, 1210, "OTC vault settlement requires IBC (BTC enters only via IBC)")
 	ErrOtcVaultInsufficientLug    = errors.Register(ModuleName, 1219, "OTC vault does not have enough LUG for this sale")
@@ -50,4 +50,9 @@ var (
 	ErrReserveGateBadDestination = errors.Register(ModuleName, 1226, "reserve gate destination is not a hardcoded destination")
 	ErrReserveGateInsufficient   = errors.Register(ModuleName, 1227, "BTC reserve does not cover the gate amount")
 	ErrRedemptionInsufficientBtc = errors.Register(ModuleName, 1228, "BTC reserve does not cover the redemption payout")
+	// R4 (13/dez/2026): TWAP local LUG/USDCTest de 24h (fail-closed).
+	ErrTwapPairMissing           = errors.Register(ModuleName, 1229, "redemption TWAP pair LUG/USDCTest is not available")
+	ErrTwapInsufficientLiquidity = errors.Register(ModuleName, 1230, "redemption TWAP pair liquidity is below the configured minimum")
+	ErrTwapWindowIncomplete      = errors.Register(ModuleName, 1231, "redemption TWAP does not have a complete 24h observation window")
+	ErrTwapStale                 = errors.Register(ModuleName, 1232, "redemption TWAP observation is stale")
 )

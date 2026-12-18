@@ -33,32 +33,60 @@
 ## OTC LOCKED
 
 - **48% de cada mint**, contínuo e sem tecto, para o cofre do protocolo.
-- O cofre vende LUG **só por BTC via IBC** (`ibc/<HASH>`), em lotes mínimos de
-  **100.000 LUG**, ao **preço da cesta do dia** (lado de compra 1:1, sem retenção;
-  `MsgBuyOtc.max_btc_amount` protege contra slippage).
+- O cofre vende LUG **só por BTC**, em lotes mínimos de **`params.otc_min_lot_lug`**
+  (parâmetro protegido no genesis; default **100 LUG**, decisão de 13/dez/2026), ao
+  **preço da cesta do dia** (lado de compra 1:1, sem retenção;
+  `MsgBuyOtc.max_btc_amount` protege contra slippage). **Não há teto percentual
+  de saída do cofre**: qualquer quantidade ≥100 LUG pode ser comprada até esgotar
+  o saldo.
 - O BTC recebido é **lastro de reserva**: sai só por (a) **Redemption**
-  permissionless (mín. 10 LUG queimados → 85% do valor oracle em BTC, retenção de
-  15% na reserva, cap por janela ancorado na abertura) e (b) **gate de reserva**
-  (75% + quórum 40% + timelock 14d, destinos hardcoded, contrapartida
-  proporcional de LUG queimada da tesouraria do protocolo — **execução
-  DESABILITADA** até o wiring real com o tally do x/gov existir, N-02).
-  "Emergency" só **pausa o oráculo** — nunca move BTC.
-- **Gate de lotes:** o cofre começa a 0 e recebe 48% de cada mint. Só tem 100k LUG
-  depois de ~208k LUG minerados — é a primeira altura em que uma venda OTC é
+  permissionless — preço pelo **TWAP local de 24h somente do par LUG/USDCTest**
+  da pool da própria rede (sem usar a cesta); mínimo 10 LUG queimados de
+  verdade; `payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷ btc_usd`; o
+  `btc_usd` válido/fresco/na banda serve **apenas** para converter o TWAP em BTC;
+  **retenção progressiva de 10% a 50%** conforme a utilização projetada da janela
+  (`<25%=10%`, `<50%=20%`, `<75%=30%`, `<90%=40%`, `>=90%=50%`, incluindo o
+  resgate atual; se nem com 50% couber no cap restante, rejeita) e **cap de 25%
+  da reserva na abertura da janela de 30 dias**; sem par, sem liquidez mínima
+  configurável (`params.redemption_twap_min_liquidity`, default 1.000 USDCTest)
+  ou sem janela completa/observações atuais, o Redemption fica bloqueado
+  (fail-closed); e (b) **gate de reserva** (75% + quórum 40% + timelock 14d,
+  destinos hardcoded, contrapartida proporcional de LUG queimada da tesouraria
+  do protocolo — **execução DESABILITADA** até o wiring real com o tally do x/gov
+  existir, N-02). "Emergency" só **pausa o oráculo** — nunca move BTC.
+- **Gate de lotes:** o cofre começa a 0 e recebe 48% de cada mint. Só tem 100 LUG
+  depois de ~208 LUG minerados — é a primeira altura em que uma venda OTC é
   possível. Sem pré-mineração para o cofre.
 - A compra on-chain (`MsgBuyOtc`) exige o preço **BTC/USD** do dia no oráculo
   (`btc_usd`); sem fixing, falha. O BTC do comprador passa para o cofre e o LUG do
-  cofre para a carteira do comprador.
-- O denom IBC aceito é **`params.otc_btc_denom`** (default `btc`; na mainnet
-  `ibc/<HASH>`). O feeder do oráculo publica o `btc_usd` diário com `--btc-usd`.
+  cofre para a carteira do comprador. O denom é **`params.otc_btc_denom`**
+  (protegido no genesis; default `btc`; na 0A, ativo de teste sem valor real
+  proposto `btctest` — sem inventar IBC real; na mainnet `ibc/<HASH>`). O feeder
+  do oráculo publica o `btc_usd` diário com `--btc-usd`.
 
 ## POOL
 
 - **Não há dotação de POOL no protocolo.** A POOL não recebe percentagem no split.
 - A LLC pode abrir uma pool como **LP normal** (`AddLiquidity`) quando a governança
   ligar `pool_active`; a liquidez é dela, não do protocolo.
+- O **TWAP local de 24h do Redemption** observa **somente** o par **LUG/USDCTest**
+  da pool da própria rede (LUG 18 decimais, USDCTest 6 decimais; acumulador e
+  observações persistidos e exportados/importados no genesis). Exige reservas
+  positivas, liquidez mínima configurável (`redemption_twap_min_liquidity`,
+  default 1.000 USDCTest) e janela completa de 24h com observações atuais; preço
+  spot isolado nunca é usado. Sem essas condições, o Redemption falha fechado.
 - Sem pool, o OTC é a única via de compra do protocolo. O minerador pequeno não tem
-  saída on-chain até a LLC abrir a pool; o OTC exige lotes ≥100k.
+  saída on-chain até a LLC abrir a pool; o OTC exige lotes ≥100 LUG.
+
+## Ativos de teste (testnet0A)
+
+- Somente no **genesis**: **10 BTCtest** (8 decimais; denom de teste proposto
+  `btctest`) e **1.000.000 USDCTest** (6 decimais; denom de teste proposto
+  `usdctest`). **Sem valor real**; são ativos de teste, não vouchers IBC reais
+  inventados.
+- **Sem tokenfactory, faucet ou `MsgMint` de teste no código.** Os saldos de teste
+  existem apenas no genesis; a tabela de distribuição proposta é aprovada pelo
+  dono antes de fechar o genesis final.
 
 ## Validadores
 
@@ -107,7 +135,7 @@
   do oráculo (`usd_oracle_updater_address`). **Não existe preço fixo em USD**: o
   valor em dólar é a fixing do oráculo do dia.
 - Guardrails: piso anti-crash **0,75×**; guarda de movimento **10%/dia fiat e
-  25%/dia BTC** (tetos 50%/90%); banda do BTC **[1000…10M USD]** validada na
+  20%/dia BTC** (tetos 50%/90%); banda do BTC **[1000…10M USD]** validada na
   escrita, no histórico embutido e nos preços do cofre; pausa de mineração sem
   fixing em **7 dias**; pausa do cofre (BuyOtc/Redemption) após **240h** sem fixing.
 - **Sem venda pública/pré-venda.** `MsgBuyPreSale` está desabilitado.

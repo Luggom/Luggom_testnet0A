@@ -56,6 +56,30 @@ func TestGenesisRoundTrip(t *testing.T) {
 		TotalLpShares: sdkmath.NewInt(999),
 	}))
 
+	// R4: TWAP local persistido (acumulador + observações) e abertura da janela
+	// do Redemption TÊM de sobreviver ao export/import.
+	rtNow := sdk.UnwrapSDKContext(f.ctx).BlockTime().Unix()
+	rtCum, err := sdkmath.LegacyNewDecFromStr("864000.5")
+	require.NoError(t, err)
+	require.NoError(t, f.keeper.TwapAccumulator.Set(f.ctx, types.TwapAccumulator{
+		PairDenom:       types.TwapQuoteDenom,
+		CumulativePrice: rtCum,
+		LastUpdateTime:  rtNow,
+	}))
+	require.NoError(t, f.keeper.TwapObservations.Set(f.ctx, rtNow-types.TwapWindowSeconds, types.TwapObservation{
+		Timestamp:       rtNow - types.TwapWindowSeconds,
+		CumulativePrice: sdkmath.LegacyZeroDec(),
+	}))
+	require.NoError(t, f.keeper.TwapObservations.Set(f.ctx, rtNow, types.TwapObservation{
+		Timestamp:       rtNow,
+		CumulativePrice: rtCum,
+	}))
+	require.NoError(t, f.keeper.RedemptionWindow.Set(f.ctx, types.GenesisIntKV{
+		Key:   fmt.Sprintf("%d", rtNow),
+		Value: sdkmath.NewInt(123),
+	}))
+	require.NoError(t, f.keeper.RedemptionWindowOpening.Set(f.ctx, sdkmath.NewInt(4567)))
+
 	// R-06 residual (rodada 3): poder apurado do gate + pausa do oráculo
 	// TÊM de sobreviver ao export/import (a rodada 2 provou que o teste
 	// anterior não os exercitava — grep = 0 ocorrências).
@@ -72,6 +96,10 @@ func TestGenesisRoundTrip(t *testing.T) {
 	require.NotEmpty(t, exported.PoolPairs)
 	require.True(t, exported.OtcVault.AccumulatedLug.IsPositive())
 	require.NotEmpty(t, exported.MiningCapDailyBuckets)
+	require.Equal(t, types.TwapQuoteDenom, exported.TwapAccumulator.PairDenom)
+	require.Len(t, exported.TwapObservations, 2)
+	require.Equal(t, rtCum.String(), exported.TwapAccumulator.CumulativePrice.String())
+	require.Equal(t, "4567", exported.RedemptionWindowOpening.String())
 
 	// Keeper limpo + import.
 	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModule{})
@@ -116,9 +144,110 @@ func TestGenesisRoundTrip(t *testing.T) {
 	require.Equal(t, "42:100", reExported.ReserveGatePower[0].Key)
 	require.Equal(t, "80", reExported.ReserveGatePower[0].Value.String())
 
+	// R4: TWAP + abertura da janela no re-export.
+	require.Equal(t, types.TwapQuoteDenom, reExported.TwapAccumulator.PairDenom)
+	require.Equal(t, rtNow, reExported.TwapAccumulator.LastUpdateTime)
+	require.Equal(t, rtCum.String(), reExported.TwapAccumulator.CumulativePrice.String())
+	require.Len(t, reExported.TwapObservations, 2)
+	require.Equal(t, rtNow-types.TwapWindowSeconds, reExported.TwapObservations[0].Timestamp)
+	require.Equal(t, "0.000000000000000000", reExported.TwapObservations[0].CumulativePrice.String())
+	require.Equal(t, rtNow, reExported.TwapObservations[1].Timestamp)
+	require.Equal(t, rtCum.String(), reExported.TwapObservations[1].CumulativePrice.String())
+	require.Equal(t, "4567", reExported.RedemptionWindowOpening.String())
+	require.Equal(t, "123", reExported.RedemptionWindow.Value.String())
+
 	// Re-submeter o recibo já minerado ⇒ ErrProofAlreadyUsed.
 	_, err = k2.MineTaxPayment(ctx2, msg)
 	require.ErrorIs(t, err, types.ErrProofAlreadyUsed,
 		"o anti-replay tem de sobreviver ao export/import (R-06)")
 	fmt.Println("genesis round-trip ok")
+}
+
+func newGenesisKeeperForTest(t *testing.T, baseCtx sdk.Context) (keeper.Keeper, sdk.Context) {
+	t.Helper()
+	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModule{})
+	codecAddr := addresscodec.NewBech32Codec(sdk.GetConfig().GetBech32AccountAddrPrefix())
+	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
+	storeService := runtime.NewKVStoreService(storeKey)
+	ctx := testutil.DefaultContextWithDB(t, storeKey, storetypes.NewTransientStoreKey("transient_n3")).Ctx
+	ctx = ctx.WithChainID(testChainID)
+	ctx = ctx.WithBlockTime(baseCtx.BlockTime())
+	bank := &trackingBankKeeper{}
+	k := keeper.NewKeeper(storeService, encCfg.Codec, codecAddr,
+		authtypes.NewModuleAddress(types.GovModuleName), bank,
+		&mockStakingKeeper{}, &mockSlashingKeeper{})
+	k.SetGovKeeper(&mockGovKeeper{deposit: 48 * 3600 * 1e9, voting: 48 * 3600 * 1e9})
+	types.BusinessCoreAddress = func() string {
+		s, _ := codecAddr.BytesToString(bytes.Repeat([]byte{0x78}, 20))
+		return s
+	}()
+	return k, ctx
+}
+
+func TestGenesisRoundTrip_RedemptionWindowOpeningZeroOrNil(t *testing.T) {
+	f := initMineFixture(t)
+	baseCtx := sdk.UnwrapSDKContext(f.ctx)
+	now := baseCtx.BlockTime().Unix()
+	require.NoError(t, f.keeper.RedemptionWindow.Set(f.ctx, types.GenesisIntKV{
+		Key:   fmt.Sprintf("%d", now),
+		Value: sdkmath.ZeroInt(),
+	}))
+
+	exported, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, fmt.Sprintf("%d", now), exported.RedemptionWindow.Key)
+	require.True(t, exported.RedemptionWindowOpening.IsNil() || exported.RedemptionWindowOpening.IsZero())
+
+	// Abertura nil -> import grava zero (Item presente), preservando a Key.
+	genNil := *exported
+	genNil.RedemptionWindowOpening = sdkmath.Int{}
+	k2, ctx2 := newGenesisKeeperForTest(t, baseCtx)
+	require.NoError(t, k2.InitGenesis(ctx2, genNil))
+	opening, err := k2.RedemptionWindowOpening.Get(ctx2)
+	require.NoError(t, err)
+	require.True(t, opening.IsZero())
+	re2, err := k2.ExportGenesis(ctx2)
+	require.NoError(t, err)
+	require.Equal(t, fmt.Sprintf("%d", now), re2.RedemptionWindow.Key)
+	require.True(t, re2.RedemptionWindowOpening.IsNil() || re2.RedemptionWindowOpening.IsZero())
+
+	// Abertura zero explicita -> mesmo round-trip.
+	genZero := *exported
+	genZero.RedemptionWindowOpening = sdkmath.ZeroInt()
+	k3, ctx3 := newGenesisKeeperForTest(t, baseCtx)
+	require.NoError(t, k3.InitGenesis(ctx3, genZero))
+	opening3, err := k3.RedemptionWindowOpening.Get(ctx3)
+	require.NoError(t, err)
+	require.True(t, opening3.IsZero())
+	re3, err := k3.ExportGenesis(ctx3)
+	require.NoError(t, err)
+	require.Equal(t, fmt.Sprintf("%d", now), re3.RedemptionWindow.Key)
+	require.True(t, re3.RedemptionWindowOpening.IsNil() || re3.RedemptionWindowOpening.IsZero())
+}
+
+func TestGenesisImport_PreservesTwapObservationsWithoutAccumulator(t *testing.T) {
+	f := initMineFixture(t)
+	baseCtx := sdk.UnwrapSDKContext(f.ctx)
+	obsTs := baseCtx.BlockTime().Unix() - types.TwapWindowSeconds
+	obsCum := sdkmath.LegacyMustNewDecFromStr("123.456")
+	require.NoError(t, f.keeper.TwapObservations.Set(f.ctx, obsTs, types.TwapObservation{
+		Timestamp:       obsTs,
+		CumulativePrice: obsCum,
+	}))
+
+	exported, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, "", exported.TwapAccumulator.PairDenom)
+	require.Len(t, exported.TwapObservations, 1)
+
+	k2, ctx2 := newGenesisKeeperForTest(t, baseCtx)
+	require.NoError(t, k2.InitGenesis(ctx2, *exported))
+	got, err := k2.TwapObservations.Get(ctx2, obsTs)
+	require.NoError(t, err)
+	require.Equal(t, obsCum.String(), got.CumulativePrice.String())
+	re, err := k2.ExportGenesis(ctx2)
+	require.NoError(t, err)
+	require.Len(t, re.TwapObservations, 1)
+	require.Equal(t, obsTs, re.TwapObservations[0].Timestamp)
+	require.Equal(t, obsCum.String(), re.TwapObservations[0].CumulativePrice.String())
 }

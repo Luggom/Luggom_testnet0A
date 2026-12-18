@@ -111,6 +111,46 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			return err
 		}
 	}
+	// R4: TWAP local LUG/USDCTest (acumulador + observações). Export/import
+	// preserva o estado integral; num genesis fresco com o par já semeado,
+	// inicializa o acumulador no instante do bloco 0 (janela começa aí).
+	if genState.TwapAccumulator.PairDenom != "" {
+		if err := k.TwapAccumulator.Set(ctx, genState.TwapAccumulator); err != nil {
+			return err
+		}
+	} else {
+		pair, err := k.PoolPairs.Get(ctx, types.TwapQuoteDenom)
+		if err != nil && !errors.Is(err, collections.ErrNotFound) {
+			return err
+		}
+		if err == nil && pair.LugReserve.IsPositive() && pair.AssetReserve.IsPositive() {
+			now := sdk.UnwrapSDKContext(ctx).BlockTime().Unix()
+			if err := k.TwapAccumulator.Set(ctx, types.TwapAccumulator{
+				PairDenom:       types.TwapQuoteDenom,
+				CumulativePrice: sdkmath.LegacyZeroDec(),
+				LastUpdateTime:  now,
+				LastPrice:       sdkmath.LegacyZeroDec(),
+			}); err != nil {
+				return err
+			}
+			if err := k.TwapObservations.Set(ctx, now, types.TwapObservation{
+				Timestamp:       now,
+				CumulativePrice: sdkmath.LegacyZeroDec(),
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	// R4.1 (A2): grava as observacoes exportadas nos DOIS ramos (com ou sem
+	// acumulador), preservando o historico importado.
+	for _, obs := range genState.TwapObservations {
+		if obs == nil {
+			continue
+		}
+		if err := k.TwapObservations.Set(ctx, obs.Timestamp, *obs); err != nil {
+			return err
+		}
+	}
 	for _, pos := range genState.LpPositions {
 		if pos == nil {
 			continue
@@ -147,6 +187,15 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	vault := genState.OtcVault
 	if vault.AccumulatedLug.IsNil() {
 		vault.AccumulatedLug = sdkmath.ZeroInt()
+	}
+	// Adendo pool.luggom.com: contador permanente de queimados. Iniciado em
+	// zero no genesis fresco (sempre presente no cofre) e importado tal qual
+	// num export/import. Nil/negativo = estado corrupto → falha fechada.
+	if vault.TotalLugBurned.IsNil() {
+		vault.TotalLugBurned = sdkmath.ZeroInt()
+	}
+	if vault.TotalLugBurned.IsNegative() {
+		return fmt.Errorf("invalid total_lug_burned %s: must be non-negative", vault.TotalLugBurned)
 	}
 	if len(vault.RetainedAssets) == 0 && len(genState.BtcReserve) > 0 {
 		vault.RetainedAssets = genState.BtcReserve
@@ -261,6 +310,16 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	win := genState.RedemptionWindow
 	if win.Key != "" {
 		if err := k.RedemptionWindow.Set(ctx, win); err != nil {
+			return err
+		}
+		// R4.1 (N3): importa a abertura sempre que ha janela, mesmo zero/nil
+		// (export escreve-a incondicionalmente). Sem isto um genesis com Key
+		// preenchida e abertura zero/nil reancorava o cap em silencio.
+		opening := genState.RedemptionWindowOpening
+		if opening.IsNil() {
+			opening = sdkmath.ZeroInt()
+		}
+		if err := k.RedemptionWindowOpening.Set(ctx, opening); err != nil {
 			return err
 		}
 	}
@@ -384,6 +443,19 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	if err := k.PoolPairs.Walk(ctx, nil, func(_ string, pair types.PoolPair) (bool, error) {
 		p := pair
 		genesis.PoolPairs = append(genesis.PoolPairs, &p)
+		return false, nil
+	}); err != nil {
+		return nil, err
+	}
+	// R4: TWAP local LUG/USDCTest (acumulador + observações persistidas).
+	if acc, err := k.TwapAccumulator.Get(ctx); err == nil {
+		genesis.TwapAccumulator = acc
+	} else if !errors.Is(err, collections.ErrNotFound) {
+		return nil, err
+	}
+	if err := k.TwapObservations.Walk(ctx, nil, func(_ int64, obs types.TwapObservation) (bool, error) {
+		o := obs
+		genesis.TwapObservations = append(genesis.TwapObservations, &o)
 		return false, nil
 	}); err != nil {
 		return nil, err
@@ -529,6 +601,11 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	}
 	if v, err := k.RedemptionWindow.Get(ctx); err == nil {
 		genesis.RedemptionWindow = v
+	} else if !errors.Is(err, collections.ErrNotFound) {
+		return nil, err
+	}
+	if v, err := k.RedemptionWindowOpening.Get(ctx); err == nil {
+		genesis.RedemptionWindowOpening = v
 	} else if !errors.Is(err, collections.ErrNotFound) {
 		return nil, err
 	}

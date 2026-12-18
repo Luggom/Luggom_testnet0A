@@ -98,6 +98,16 @@ message GenesisState {
   // Sem isto, ReserveGatePower perdia-se num export/import (falha R-06).
   repeated GenesisIntKV reserve_gate_power = 35;
   bool oracle_paused = 36;
+
+  // R4 (decisão do dono 13/dez/2026): TWAP local 24h do par LUG/USDCTest
+  // (acumulador + observações persistidas) e abertura da janela do cap do
+  // Redemption. Export/import completos (R-06).
+  TwapAccumulator twap_accumulator = 37 [(gogoproto.nullable) = false];
+  repeated TwapObservation twap_observations = 38;
+  string redemption_window_opening = 39 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
 }
 
 // GenesisIntKV é um par chave(string)/valor(Int) para exportar mapas cujo
@@ -239,6 +249,15 @@ message OtcVault {
     (gogoproto.nullable) = false
   ];
   repeated OtcRetainedAsset retained_assets = 2;
+  // total_lug_burned (pool.luggom.com): contador permanente do LUG queimado
+  // por Redemption bem-sucedido (adendo 12/2026). Iniciado em zero no
+  // genesis; incrementado SOMENTE apos BurnCoins bem-sucedido, pela
+  // contribuicao exata do resgate. Falha em qualquer passo nao o altera.
+  // Export/import completos no GenesisState.luggom (R-06).
+  string total_lug_burned = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
 }
 
 message PreSalePosition {
@@ -265,6 +284,35 @@ message AtomLock {
   int64 start_height = 4;
   string min_at_lock = 5 [
     (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// TwapAccumulator é o acumulador persistido do TWAP local LUG/USDCTest:
+// cumulative_price = Σ (preço_LUG/USDCTest × segundos) em dLegacyDec.
+message TwapAccumulator {
+  string pair_denom = 1;
+  string cumulative_price = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  int64 last_update_time = 3;
+  // R4.1 (N1): último preço spot validamente acumulado (reservas positivas e
+  // reserva USDCTest >= redemption_twap_min_liquidity). Preservado durante
+  // periodos sem liquidez para fixar o racio no re-seed de um par zerado.
+  string last_price = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// TwapObservation é uma observação persistida (timestamp unix, cumulativo no
+// instante). A janela completa de 24h é reconstruída por interpolação linear
+// entre observações adjacentes.
+message TwapObservation {
+  int64 timestamp = 1;
+  string cumulative_price = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];
 }
