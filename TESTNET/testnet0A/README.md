@@ -1,22 +1,23 @@
-# Luggom Testnet-0A — gentx package
+# Luggom Testnet-0A — gentx package (R5 draft)
 
-> **Status: DRAFT for gentx collection — this is NOT the final genesis.**
-> Do not start a node with `genesis-draft.json`. The final genesis will be published after all gentxs are validated.
+> **Status: R5 DRAFT for gentx collection — this is NOT the final genesis.**
+> Do not start a node with `genesis-draft.json`. The final genesis will be published after all gentxs are validated at boot (InitGenesis/DeliverTx), not only collected.
 
 - **Chain ID:** `luggom-testnet0a`
 - **Genesis time (final):** 2026-12-21T00:00:00Z
-- **Gentx deadline:** 2026-12-20 18:00 UTC
-- **Bond per validator:** 200 LUG (200.000.000.000.000.000.000 uluggom) + 1 LUG fee already funded in the draft genesis (201 LUG total per validator account).
+- **Bond per validator:** 200 LUG (200000000000000000000 uluggom) + 1 LUG fee already funded in the draft genesis (201 LUG total per validator account).
+- **R5 params:** fields 46–51 from the new binary defaults (`otc_tranche1` 250M LUG @ $0.25, `otc_tranche2` 250M LUG @ $0.50, `redemption_otc_spread_cap_bps` 0, `redemption_twap_fast_band_bps` 2500) and `otc_vault.otc_sold_total = "0"`. Balances/supply unchanged from the approved allocation.
 
 ## Files in this folder
 
 | File | SHA256 |
 |---|---|
-| `genesis-draft.json` | `552d2881dccac728ef06d5ba2db2bf4f27120d6a43d4c4cdeb85a97229cea170` |
+| `genesis-draft.json` | `e3f90f8ad3214cd83490df7a210ee2b0208a99a1f2a9895e009c17360a1f757a` |
 | `SHA256SUMS.txt` | checksums for the draft genesis and the `luggomd` binary |
+| `gentxs/` | gentxs collected so far (15: 11 external + 4 VPS) — validation at boot is still pending for some external signatures |
 
 The `luggomd` binary (156 MB raw / 63 MB `.tar.gz`) is published as a **Release asset** on this repository (GitHub rejects files >100 MB in git):
-- Binary SHA256: `ef125024593ff0467bb416c64e6fe1040b0675aab7e428a86d6c4c247d88c030`
+- Binary SHA256: `f31c6fbad782edba1ba8cdedc3cc22061ad2beba275978bf81f300ac9a241c14`
 
 Download `luggomd-0a.tar.gz` from the Release, then:
 
@@ -49,10 +50,10 @@ sha256sum genesis-draft.json luggomd
      --moniker "<YOUR_MONIKER>" \
      --commission-rate 0.10 --commission-max-rate 0.20 --commission-max-change-rate 0.01
    ```
-6. Send **only** the generated `gentx-*.json` by **private message (DM)** to the coordinator before **2026-12-20 18:00 UTC**.
+6. Send **only** the generated `gentx-*.json` by **private message (DM)** to the coordinator.
 
 **Never send:** mnemonic, seed phrase, private key, `node_key.json` or `priv_validator_key.json`. Do **not** run `collect-gentxs` — the coordinator collects all gentxs and publishes the final genesis.
 
-If you already generated a gentx for `luggom-testnet0a`, DM it instead of regenerating — existing valid signatures will be reused.
+If you already generated a gentx for `luggom-testnet0a` against the previous (R4) draft, keep it and DM the coordinator — valid signatures are reused without re-signing. A gentx signed for a different chain-id will fail at boot and must be regenerated with `--chain-id luggom-testnet0a`.
 
 Keep validating `luggom-test01` until the Dec 21 switch-over. Do not start testnet0A with the draft genesis.

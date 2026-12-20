@@ -1,12 +1,12 @@
-📌 Luggom Testnet-0A — gentx submission
+📌 Luggom Testnet-0A — gentx submission (R5 draft)
 
 Please generate and send your gentx for the new network `luggom-testnet0a`.
 
 Files (attach/link before pinning): <GENESIS_DRAFT_AND_BINARY_LINK>
-• genesis-draft.json — SHA256 552d2881dccac728ef06d5ba2db2bf4f27120d6a43d4c4cdeb85a97229cea170
-• luggomd — SHA256 ef125024593ff0467bb416c64e6fe1040b0675aab7e428a86d6c4c247d88c030
+• genesis-draft.json — SHA256 e3f90f8ad3214cd83490df7a210ee2b0208a99a1f2a9895e009c17360a1f757a
+• luggomd — SHA256 f31c6fbad782edba1ba8cdedc3cc22061ad2beba275978bf81f300ac9a241c14
 
-Your account is already funded in the draft genesis with 201 LUG (200 bond + 1 fee), if you submitted your luggom1... address (16/16 validators closed).
+Your account is already funded in the draft genesis with 201 LUG (200 bond + 1 fee), if you submitted your luggom1... address.
 
 Steps:
 1) Back up your current genesis:
@@ -20,13 +20,13 @@ Steps:
 5) Generate your gentx (200 LUG bond):
    luggomd genesis gentx <key-name> 200000000000000000000uluggom --chain-id luggom-testnet0a --home ~/.luggom --keyring-backend test --moniker "<your-moniker>" --commission-rate 0.10 --commission-max-rate 0.20 --commission-max-change-rate 0.01
    (adjust --keyring-backend to yours: test | file | os)
-6) Send ONLY the gentx-*.json file by PRIVATE MESSAGE (DM) to the owner by Dec 20, 18:00 UTC.
+6) Send ONLY the gentx-*.json file by PRIVATE MESSAGE (DM) to the owner.
    • Do NOT run collect-gentxs.
    • NEVER send mnemonic, seed, private key, node_key.json or priv_validator_key.json.
-   • If you already sent a gentx for luggom-testnet0a, do not resend yet — we will validate and confirm.
+   • If you already sent a gentx for luggom-testnet0a, do not resend yet — we will validate and confirm. A gentx signed for a different chain-id will be asked to regenerate.
 
 Keep validating luggom-test01 until the Dec 21 switch-over. Do not start testnet0A with the draft genesis.
 
-After all gentxs are validated, the final genesis will be published here. At genesis time (Dec 21, 00:00 UTC) included validators start bonded with 200 LUG, with 1 LUG left in the account for fees.
+After all gentxs are validated at boot, the final genesis will be published here. At genesis time (Dec 21, 00:00 UTC) included validators start bonded with 200 LUG, with 1 LUG left in the account for fees.
 
 Thank you — questions by DM.

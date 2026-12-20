@@ -1486,7 +1486,13 @@
         "reserve_gate_destination_buyback": "",
         "reserve_gate_destination_emergency": "",
         "otc_min_lot_lug": "100000000000000000000",
-        "redemption_twap_min_liquidity": "1000000000"
+        "redemption_twap_min_liquidity": "1000000000",
+        "otc_tranche1_limit_lug": "250000000000000000000000000",
+        "otc_tranche1_price_usd": "0.250000000000000000",
+        "otc_tranche2_limit_lug": "250000000000000000000000000",
+        "otc_tranche2_price_usd": "0.500000000000000000",
+        "redemption_otc_spread_cap_bps": 0,
+        "redemption_twap_fast_band_bps": 2500
       },
       "used_document_hashes": [],
       "used_payment_ids": [],
@@ -1503,7 +1509,8 @@
       "otc_vault": {
         "accumulated_lug": "0",
         "retained_assets": [],
-        "total_lug_burned": "0"
+        "total_lug_burned": "0",
+        "otc_sold_total": "0"
       },
       "btc_reserve": [],
       "mining_cap_daily_buckets": [],
