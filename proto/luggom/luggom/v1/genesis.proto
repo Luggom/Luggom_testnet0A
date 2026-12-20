@@ -258,6 +258,14 @@ message OtcVault {
     (gogoproto.customtype) = "cosmossdk.io/math.Int",
     (gogoproto.nullable) = false
   ];
+  // R5: total de LUG vendido pelo cofre OTC (contador das tranches 1/2 e da
+  // volta ao preço da cesta). Iniciado em zero no genesis; incrementado
+  // SOMENTE após uma compra OTC bem-sucedida. Falhas de saldo, preço, denom
+  // ou max_btc_amount não o alteram. Export/import completos no GenesisState.
+  string otc_sold_total = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
 }
 
 message PreSalePosition {

@@ -19,10 +19,18 @@ const (
 	TwapQuoteDecimals = 6
 	// TwapWindowSeconds é a janela completa exigida: 24h.
 	TwapWindowSeconds int64 = 24 * 60 * 60
+	// TwapFastWindowSeconds é a janela rápida do pricing do Redemption: 1h.
+	TwapFastWindowSeconds int64 = 60 * 60
 	// TwapMaxObservationAgeSeconds é a idade máxima da observação mais recente
 	// (observações atuais): sem atividade na pool em 24h, o TWAP é stale e o
 	// Redemption fica bloqueado (fail-closed).
 	TwapMaxObservationAgeSeconds int64 = 24 * 60 * 60
+	// DefaultRedemptionTwapFastBandBps é o default da banda do TWAP rápido no
+	// pricing = min(TWAP24, TWAP1h × (1 + band/10000)): 2500 bps = 25%.
+	DefaultRedemptionTwapFastBandBps uint32 = 2_500
+	// DefaultRedemptionOtcSpreadCapBps é o default do teto de spread da guarda
+	// N2 sobre o ask OTC marginal: 0 = payout/LUG nunca acima do ask corrente.
+	DefaultRedemptionOtcSpreadCapBps uint32 = 0
 )
 
 // defaultTwapMinLiquidity é a liquidez mínima padrão: 1.000 USDCTest em

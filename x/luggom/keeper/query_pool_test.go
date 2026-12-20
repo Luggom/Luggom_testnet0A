@@ -20,6 +20,7 @@ func TestOtcVaultBurnCounter_SuccessAddsExactBurn(t *testing.T) {
 	v0, err := f.keeper.OtcVault.Get(f.ctx)
 	require.NoError(t, err)
 	require.True(t, v0.TotalLugBurned.IsZero(), "contador começa em zero")
+	require.True(t, v0.OtcSoldTotal.IsZero(), "otc_sold_total começa em zero")
 
 	lug1 := sdkmath.NewInt(1_000).MulRaw(1_000_000_000_000_000_000)
 	_, err = f.keeper.Redemption(f.ctx, &types.MsgRedemption{Redeemer: redeemer, LugAmount: lug1, BtcDenom: "ibc/BTC"})
@@ -44,6 +45,7 @@ func TestOtcVaultBurnCounter_SuccessAddsExactBurn(t *testing.T) {
 	resp, err := qs.OtcVault(f.ctx, &types.QueryOtcVaultRequest{})
 	require.NoError(t, err)
 	require.Equal(t, lug1.Add(lug2).String(), resp.Vault.TotalLugBurned.String())
+	require.Equal(t, v2.OtcSoldTotal.String(), resp.Vault.OtcSoldTotal.String())
 }
 
 // TestOtcVaultBurnCounter_FailureAddsZero (adendo pool.luggom.com): qualquer
@@ -92,7 +94,7 @@ func TestOtcVaultBurnCounter_FailureAddsZero(t *testing.T) {
 		f, redeemer, _ := redemptionFixture(t)
 		lugAmt := sdkmath.NewInt(100).MulRaw(1_000_000_000_000_000_000)
 		oracle := oracleBtcForTwap(lugAmt)
-		payout := oracle.MulRaw(9000).QuoRaw(10_000)
+		payout := oracle.MulRaw(8500).QuoRaw(10_000)
 		_, err := f.keeper.Redemption(f.ctx, &types.MsgRedemption{
 			Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC", MinBtcOut: payout.AddRaw(1),
 		})
@@ -128,6 +130,7 @@ func TestGenesisRoundTrip_TotalLugBurned(t *testing.T) {
 	v3, err := k3.OtcVault.Get(ctx3)
 	require.NoError(t, err)
 	require.True(t, v3.TotalLugBurned.IsZero(), "genesis fresco: contador em zero")
+	require.True(t, v3.OtcSoldTotal.IsZero(), "genesis fresco: otc_sold_total em zero")
 }
 
 // TestQueryPool_ReadOnly (adendo pool.luggom.com): PoolPair, TwapLugUsdctest e

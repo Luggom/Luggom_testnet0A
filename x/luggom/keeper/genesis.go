@@ -197,6 +197,15 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	if vault.TotalLugBurned.IsNegative() {
 		return fmt.Errorf("invalid total_lug_burned %s: must be non-negative", vault.TotalLugBurned)
 	}
+	// R5: contador de LUG vendido pelo OTC (tranches). Iniciado em zero no
+	// genesis fresco e importado tal qual num export/import. Nil = 0;
+	// negativo = estado corrupto → falha fechada.
+	if vault.OtcSoldTotal.IsNil() {
+		vault.OtcSoldTotal = sdkmath.ZeroInt()
+	}
+	if vault.OtcSoldTotal.IsNegative() {
+		return fmt.Errorf("invalid otc_sold_total %s: must be non-negative", vault.OtcSoldTotal)
+	}
 	if len(vault.RetainedAssets) == 0 && len(genState.BtcReserve) > 0 {
 		vault.RetainedAssets = genState.BtcReserve
 	}

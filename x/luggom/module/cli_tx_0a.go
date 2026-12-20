@@ -18,11 +18,12 @@ import (
 // Registados em GetTxCmd (cli_tx.go) — o autocli não os expõe sozinho.
 
 // NewRedemptionCliCmd — queima LUG (mín. 10) e recebe BTC pelo TWAP local
-// LUG/USDCTest de 24h, com retenção progressiva 10%..50% e cap 25%/30d.
+// LUG/USDCTest (pricing = min(TWAP24, TWAP1h × 1.25), guarda N2), com retenção
+// progressiva 15%..75% e cap 25%/30d.
 func NewRedemptionCliCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "redemption",
-		Short: "Redeem LUG for BTC: burn LUG (min 10); TWAP 24h LUG/USDCTest, progressive retention 10%..50%, 25%/30d cap",
+		Use:   "redemption [amount]",
+		Short: "Redeem LUG for BTC: burn LUG (min 10); TWAP 24h/1h LUG/USDCTest, N2 ask guard, progressive retention 15%..75%, 25%/30d cap",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			clientCtx, err := client.GetClientTxContext(cmd)

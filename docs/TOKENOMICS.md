@@ -34,26 +34,52 @@
 
 - **48% de cada mint**, contínuo e sem tecto, para o cofre do protocolo.
 - O cofre vende LUG **só por BTC**, em lotes mínimos de **`params.otc_min_lot_lug`**
-  (parâmetro protegido no genesis; default **100 LUG**, decisão de 13/dez/2026), ao
-  **preço da cesta do dia** (lado de compra 1:1, sem retenção;
-  `MsgBuyOtc.max_btc_amount` protege contra slippage). **Não há teto percentual
-  de saída do cofre**: qualquer quantidade ≥100 LUG pode ser comprada até esgotar
-  o saldo.
+  (parâmetro protegido no genesis; default **100 LUG**, decisão de 13/dez/2026).
+  **Não há lockup, limite por carteira nem teto percentual de saída do cofre**:
+  qualquer quantidade ≥100 LUG pode ser comprada até esgotar o saldo;
+  `MsgBuyOtc.max_btc_amount` protege contra slippage.
+- **Tranches de preço (R5, 20/dez/2026 — parâmetros protegidos no genesis):**
+  - os **primeiros 250.000.000 LUG vendidos** pelo OTC a **US$ 0,25/LUG**
+    (`otc_tranche1_limit_lug = 250M LUG`, `otc_tranche1_price_usd = 0.25`);
+  - os **250.000.000 LUG seguintes** (até 500M acumulados) a **US$ 0,50/LUG**
+    (`otc_tranche2_limit_lug = 250M LUG`, `otc_tranche2_price_usd = 0.50`);
+  - depois de **500.000.000 LUG vendidos** (tranche1 + tranche2), volta ao
+    **preço da cesta do dia**.
+  - Uma compra que atravessa a fronteira de 250M ou 500M é **dividida
+    automaticamente por segmento** (cada fatia paga o preço da sua tranche).
+  - O cofre persiste **`otc_sold_total`** (`OtcVault`, genesis iniciado em zero).
+    O contador **só incrementa após uma compra bem-sucedida**; falhas de saldo,
+    preço, denom ou `max_btc_amount` não o alteram. O preço em USD é convertido
+    em BTC pelo `btc_usd` válido/fresco/na banda do oráculo.
 - O BTC recebido é **lastro de reserva**: sai só por (a) **Redemption**
-  permissionless — preço pelo **TWAP local de 24h somente do par LUG/USDCTest**
-  da pool da própria rede (sem usar a cesta); mínimo 10 LUG queimados de
-  verdade; `payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷ btc_usd`; o
-  `btc_usd` válido/fresco/na banda serve **apenas** para converter o TWAP em BTC;
-  **retenção progressiva de 10% a 50%** conforme a utilização projetada da janela
-  (`<25%=10%`, `<50%=20%`, `<75%=30%`, `<90%=40%`, `>=90%=50%`, incluindo o
-  resgate atual; se nem com 50% couber no cap restante, rejeita) e **cap de 25%
-  da reserva na abertura da janela de 30 dias**; sem par, sem liquidez mínima
+  permissionless — pricing pelo **TWAP local do par LUG/USDCTest** da pool da
+  própria rede (sem usar a cesta): **`pricing = min(TWAP24, TWAP1h × 1,25)`**
+  (`redemption_twap_fast_band_bps = 2500`, 25% de banda; param protegido). O
+  TWAP1h usa a **mesma lógica fail-closed do TWAP24**; uma janela de 1h
+  incompleta **rejeita** o resgate, **sem fallback para o TWAP24**. Mínimo 10 LUG
+  queimados de verdade; `payout = LUG × pricing × (1 − retenção) ÷ btc_usd`; o
+  `btc_usd` válido/fresco/na banda serve **apenas** para converter o valor em
+  BTC; **retenção progressiva de 15% a 75%** conforme a utilização projetada da
+  janela (`<25%=15%`, `<50%=30%`, `<75%=45%`, `<90%=60%`, `>=90%=75%`, incluindo
+  o resgate atual; se nem com 75% couber no cap restante, rejeita) e **cap de
+  25% da reserva na abertura da janela de 30 dias**; sem par, sem liquidez mínima
   configurável (`params.redemption_twap_min_liquidity`, default 1.000 USDCTest)
   ou sem janela completa/observações atuais, o Redemption fica bloqueado
-  (fail-closed); e (b) **gate de reserva** (75% + quórum 40% + timelock 14d,
-  destinos hardcoded, contrapartida proporcional de LUG queimada da tesouraria
-  do protocolo — **execução DESABILITADA** até o wiring real com o tally do x/gov
-  existir, N-02). "Emergency" só **pausa o oráculo** — nunca move BTC.
+  (fail-closed).
+- **Guarda N2 (R5, `redemption_otc_spread_cap_bps = 0`):** o **ask OTC marginal
+  corrente** é US$ 0,25/LUG antes de 250M vendidos, US$ 0,50/LUG antes de 500M
+  vendidos e a cesta do dia a partir de 500M vendidos. O resgate é **rejeitado**
+  se `payout/LUG > ask_otc × (1 + redemption_otc_spread_cap_bps/10000)`. Com
+  spread 0, o payout/LUG nunca excede o ask OTC — **a guarda impede lucro no
+  ciclo BuyOtc → Redemption**. A guarda corre antes de qualquer queima,
+  pagamento, envio ou contabilização: se falhar, nada é queimado/pago/enviado
+  ou contabilizado. O evento `redemption` expõe `twap_24h`, `twap_fast`,
+  `pricing`, `ask_otc`, `retention_bps`, `premium_cap_bps` e `sold_total`.
+- O lastro BTC também sai pelo (b) **gate de reserva** (75% + quórum 40% +
+  timelock 14d, destinos hardcoded, contrapartida proporcional de LUG queimada
+  da tesouraria do protocolo — **execução DESABILITADA** até o wiring real com o
+  tally do x/gov existir, N-02). "Emergency" só **pausa o oráculo** — nunca move
+  BTC.
 - **Gate de lotes:** o cofre começa a 0 e recebe 48% de cada mint. Só tem 100 LUG
   depois de ~208 LUG minerados — é a primeira altura em que uma venda OTC é
   possível. Sem pré-mineração para o cofre.
@@ -69,12 +95,14 @@
 - **Não há dotação de POOL no protocolo.** A POOL não recebe percentagem no split.
 - A LLC pode abrir uma pool como **LP normal** (`AddLiquidity`) quando a governança
   ligar `pool_active`; a liquidez é dela, não do protocolo.
-- O **TWAP local de 24h do Redemption** observa **somente** o par **LUG/USDCTest**
+- O **TWAP local do Redemption** observa **somente** o par **LUG/USDCTest**
   da pool da própria rede (LUG 18 decimais, USDCTest 6 decimais; acumulador e
-  observações persistidos e exportados/importados no genesis). Exige reservas
+  observações persistidos e exportados/importados no genesis). Calcula as
+  janelas de **24h** e de **1h** com a mesma lógica fail-closed: exige reservas
   positivas, liquidez mínima configurável (`redemption_twap_min_liquidity`,
-  default 1.000 USDCTest) e janela completa de 24h com observações atuais; preço
-  spot isolado nunca é usado. Sem essas condições, o Redemption falha fechado.
+  default 1.000 USDCTest), acumulador/observações atuais e janela completa;
+  preço spot isolado nunca é usado. Se qualquer janela falhar (incluindo a de
+  1h), o Redemption falha fechado — sem fallback para o TWAP24.
 - Sem pool, o OTC é a única via de compra do protocolo. O minerador pequeno não tem
   saída on-chain até a LLC abrir a pool; o OTC exige lotes ≥100 LUG.
 

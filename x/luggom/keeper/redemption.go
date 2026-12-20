@@ -14,28 +14,39 @@ import (
 	"luggom/x/luggom/types"
 )
 
-// Redemption (0A — decisão do dono 13/dez/2026, R4; substitui o desenho da
-// cesta): o inverso do BuyOtc.
+// Redemption (0A — decisão do dono 13/dez/2026, R4; R5 ajusta pricing/guarda):
+// o inverso do BuyOtc.
 //
 //	O portador entrega LUG ao protocolo → o LUG é QUEIMADO → o protocolo paga
-//	BTC ao fixing do dia: payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷ btc_usd.
+//	BTC ao fixing do dia:
+//	pricing = min(TWAP24, TWAP1h × (1 + redemption_twap_fast_band_bps/10000))
+//	payout  = LUG × pricing × (1 − retenção) ÷ btc_usd.
 //
-// O preço NÃO usa a cesta: é o TWAP local de 24h somente do par LUG/USDCTest da
-// pool da própria rede (keeper/twap.go). O btc_usd do snapshot só é exigido
-// (válido, fresco, na banda, sem pausa de emergência) para converter o valor
-// TWAP em BTC. Mínimo 10 LUG; queima real; MinBtcOut.
+// O preço NÃO usa a cesta: é o TWAP local (24h e 1h) somente do par
+// LUG/USDCTest da pool da própria rede (keeper/twap.go). O btc_usd do snapshot
+// só é exigido (válido, fresco, na banda, sem pausa de emergência) para
+// converter o valor em BTC. O TWAP1h usa a mesma lógica fail-closed do TWAP24:
+// janela de 1h incompleta REJEITA o resgate, sem fallback para o TWAP24.
+// Mínimo 10 LUG; queima real; MinBtcOut.
 //
 // Cap por janela: 25% da reserva BTC na ABERTURA da janela de 30 dias
 // (params.redemption_window_cap_bps=2500, params.redemption_window_days=30).
 // A retenção é progressiva pela utilização projetada da janela, incluindo o
-// resgate atual:
+// resgate atual (R5 — 15%..75%):
 //
 //	utilização projetada = (gasto na janela + valor oracle BRUTO do resgate) / cap
-//	<25% → 10% · <50% → 20% · <75% → 30% · <90% → 40% · ≥90% → 50%
+//	<25% → 15% · <50% → 30% · <75% → 45% · <90% → 60% · ≥90% → 75%
 //
 // A retenção reduz o payout; o payout tem de caber no cap restante. Se nem
-// com 50% de retenção couber, o resgate é rejeitado (ErrRedemptionCapReached).
+// com 75% de retenção couber, o resgate é rejeitado (ErrRedemptionCapReached).
 // A tabela é determinística, documentada e testada nas fronteiras.
+//
+// Guarda N2 (R5): o ask OTC marginal corrente é o preço da tranche ativa
+// (US$ otc_tranche1_price_usd antes de tranche1 vendidos; otc_tranche2_price_usd
+// antes de tranche1+tranche2; cesta do dia depois). O resgate é rejeitado se
+// payout/LUG > ask_otc × (1 + redemption_otc_spread_cap_bps/10000). Com spread
+// 0, o payout/LUG nunca excede o ask OTC — sem lucro no ciclo BuyOtc→Redemption.
+// A guarda corre ANTES de qualquer queima/pagamento/contabilização.
 
 // btcReserveDenom resolve o denom do BTC da reserva para o Redemption:
 // params.redemption_btc_denom, com fallback para params.otc_btc_denom.
@@ -66,7 +77,26 @@ func (k Keeper) btcReserveBalance(ctx context.Context, denom string) (sdkmath.In
 	return sdkmath.ZeroInt(), nil
 }
 
-// redemptionRetentionBps aplica a tabela progressiva (R4) à utilização
+// otcSoldTotal lê o contador acumulado de LUG vendido pelo OTC (R5). Cofre
+// ausente ⇒ 0. Negativo ⇒ estado corrupto, falha fechado.
+func (k Keeper) otcSoldTotal(ctx context.Context) (sdkmath.Int, error) {
+	vault, err := k.OtcVault.Get(ctx)
+	if err != nil {
+		if errors.Is(err, collections.ErrNotFound) {
+			return sdkmath.ZeroInt(), nil
+		}
+		return sdkmath.ZeroInt(), err
+	}
+	if vault.OtcSoldTotal.IsNil() {
+		return sdkmath.ZeroInt(), nil
+	}
+	if vault.OtcSoldTotal.IsNegative() {
+		return sdkmath.ZeroInt(), fmt.Errorf("invalid otc_sold_total %s: must be non-negative", vault.OtcSoldTotal)
+	}
+	return vault.OtcSoldTotal, nil
+}
+
+// redemptionRetentionBps aplica a tabela progressiva (R4/R5) à utilização
 // projetada da janela: gasto corrente + valor oracle bruto do resgate atual.
 // Limites em bps do cap da janela: <2500, <5000, <7500, <9000, >=9000.
 func redemptionRetentionBps(winSpent, oracleBtc, windowCap sdkmath.Int) int64 {
@@ -74,15 +104,15 @@ func redemptionRetentionBps(winSpent, oracleBtc, windowCap sdkmath.Int) int64 {
 	scaled := projected.MulRaw(10_000)
 	switch {
 	case scaled.LT(windowCap.MulRaw(2_500)):
-		return 1_000 // < 25%  → 10%
+		return 1_500 // < 25%  → 15%
 	case scaled.LT(windowCap.MulRaw(5_000)):
-		return 2_000 // < 50%  → 20%
+		return 3_000 // < 50%  → 30%
 	case scaled.LT(windowCap.MulRaw(7_500)):
-		return 3_000 // < 75%  → 30%
+		return 4_500 // < 75%  → 45%
 	case scaled.LT(windowCap.MulRaw(9_000)):
-		return 4_000 // < 90%  → 40%
+		return 6_000 // < 90%  → 60%
 	default:
-		return 5_000 // >= 90% → 50%
+		return 7_500 // >= 90% → 75%
 	}
 }
 
@@ -103,9 +133,9 @@ func redemptionPayout(btcValue sdkmath.LegacyDec, retentionBps int64) sdkmath.In
 }
 
 // selectRedemptionRetention escolhe a retenção pela tabela e devolve o payout
-// e a utilização projetada efetiva da janela ( após o payout, em bps).
+// e a utilização projetada efetiva da janela (após o payout, em bps).
 // Se o payout selecionado não couber no cap restante, ainda tenta a retenção
-// máxima (50%) antes de rejeitar: "se nem com 50% couber no cap restante,
+// máxima (75%) antes de rejeitar: "se nem com 75% couber no cap restante,
 // rejeite".
 func selectRedemptionRetention(btcValue sdkmath.LegacyDec, winSpent, windowCap sdkmath.Int) (retentionBps int64, payout sdkmath.Int, utilBps int64, err error) {
 	if windowCap.IsNil() || !windowCap.IsPositive() {
@@ -124,19 +154,19 @@ func selectRedemptionRetention(btcValue sdkmath.LegacyDec, winSpent, windowCap s
 		return 0, sdkmath.ZeroInt(), 0, types.ErrOtcBtcAmountZero.Wrapf("payout rounds to zero after retention (oracle %s, retention %d bps)", oracleBtc, retentionBps)
 	}
 	if winSpent.Add(payout).GT(windowCap) {
-		if retentionBps < 5_000 {
-			maxPayout := redemptionPayout(btcValue, 5_000)
+		if retentionBps < 7_500 {
+			maxPayout := redemptionPayout(btcValue, 7_500)
 			if maxPayout.IsPositive() && winSpent.Add(maxPayout).LTE(windowCap) {
-				retentionBps = 5_000
+				retentionBps = 7_500
 				payout = maxPayout
 			} else {
 				return 0, sdkmath.ZeroInt(), 0, types.ErrRedemptionCapReached.Wrapf(
-					"payout %s does not fit the remaining window cap %s even at 50%% retention (%s)",
+					"payout %s does not fit the remaining window cap %s even at 75%% retention (%s)",
 					payout, windowCap.Sub(winSpent), maxPayout)
 			}
 		} else {
 			return 0, sdkmath.ZeroInt(), 0, types.ErrRedemptionCapReached.Wrapf(
-				"window cap reached: %s already released, %s requested, cap %s (50%% retention applied)",
+				"window cap reached: %s already released, %s requested, cap %s (75%% retention applied)",
 				winSpent, payout, windowCap)
 		}
 	}
@@ -193,20 +223,39 @@ func (k Keeper) Redemption(ctx context.Context, msg *types.MsgRedemption) (*type
 		return nil, types.ErrOtcPriceUnavailable.Wrap("oracle is paused by the reserve-gate emergency destination")
 	}
 
-	// 3. TWAP local de 24h do par LUG/USDCTest (fail-closed sem par/liquidez/janela).
-	twap, err := k.TwapLugUsdctest(ctx)
+	// 3. TWAP local do par LUG/USDCTest: 1h e 24h, ambos fail-closed. O 1h é
+	// verificado primeiro: se a janela de 1h falhar, o resgate REJEITA — não há
+	// fallback para o TWAP24.
+	twapFast, err := k.TwapFastLugUsdctest(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fast TWAP (1h) rejected — no fallback to TWAP24: %w", err)
+	}
+	twap24, err := k.TwapLugUsdctest(ctx)
 	if err != nil {
 		return nil, err
 	}
+	// 3b. pricing = min(TWAP24, TWAP1h × (1 + band_bps/10000)).
+	bandBps := params.RedemptionTwapFastBandBps
+	if bandBps == 0 || bandBps > 10_000 {
+		return nil, fmt.Errorf("redemption_twap_fast_band_bps %d is invalid (must be in (0,10000]): redemptions are blocked (fail-closed, R5)", bandBps)
+	}
+	fastCap := twapFast.MulInt64(int64(10_000 + bandBps)).QuoInt64(10_000)
+	pricing := twap24
+	if fastCap.LT(pricing) {
+		pricing = fastCap
+	}
+	if !pricing.IsPositive() {
+		return nil, types.ErrTwapInsufficientLiquidity.Wrap("redemption pricing is not positive")
+	}
 
-	// 4. Valor bruto em BTC (satoshis) pelo TWAP convertido por btc_usd:
-	//    BTC = LUG × TWAP_LUG/USDCTest ÷ btc_usd.
-	lugDec := sdkmath.LegacyNewDecFromInt(msg.LugAmount).QuoInt64(1_000_000_000_000_000_000)
-	btcValue := lugDec.Mul(twap).Quo(snap.BtcUsd)
+	// 4. Valor bruto em BTC (satoshis) pelo pricing convertido por btc_usd:
+	//    BTC = LUG × pricing_LUG/USDCTest ÷ btc_usd.
+	lugDec := sdkmath.LegacyNewDecFromInt(msg.LugAmount).QuoInt64(lugBaseUnits)
+	btcValue := lugDec.Mul(pricing).Quo(snap.BtcUsd)
 	oracleBtc := oracleBtcSatoshis(btcValue)
 	if !oracleBtc.IsPositive() {
-		return nil, types.ErrOtcBtcAmountZero.Wrapf("LUG %s at TWAP %s / btc_usd %s",
-			msg.LugAmount, twap, snap.BtcUsd)
+		return nil, types.ErrOtcBtcAmountZero.Wrapf("LUG %s at pricing %s / btc_usd %s",
+			msg.LugAmount, pricing, snap.BtcUsd)
 	}
 
 	// 5. Reserva + cap por janela (25% da reserva na ABERTURA; 30 dias).
@@ -258,6 +307,30 @@ func (k Keeper) Redemption(ctx context.Context, msg *types.MsgRedemption) (*type
 	if retained.IsNegative() {
 		return nil, fmt.Errorf("internal: retained amount negative (oracle %s, payout %s)", oracleBtc, payout)
 	}
+
+	// 5b. Guarda N2 (R5): payout/LUG não pode exceder o ask OTC marginal
+	// (US$ tranche 1 / tranche 2 / cesta do dia) mais o spread cap protegido.
+	// Corre ANTES de qualquer queima, pagamento, envio ou contabilização.
+	spreadBps := params.RedemptionOtcSpreadCapBps
+	if spreadBps > 10_000 {
+		return nil, fmt.Errorf("redemption_otc_spread_cap_bps %d is invalid (must be in [0,10000]): redemption blocked (fail-closed, R5)", spreadBps)
+	}
+	soldTotal, err := k.otcSoldTotal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	askOtc, err := k.otcMarginalAskUsd(ctx, params, soldTotal, snap)
+	if err != nil {
+		return nil, err
+	}
+	payoutPerLugUsd := sdkmath.LegacyNewDecFromInt(payout).QuoInt64(otcBtcBaseUnits).Mul(snap.BtcUsd).Quo(lugDec)
+	premiumCap := askOtc.MulInt64(int64(10_000 + spreadBps)).QuoInt64(10_000)
+	if payoutPerLugUsd.GT(premiumCap) {
+		return nil, types.ErrRedemptionOtcGuardExceeded.Wrapf(
+			"payout/LUG %s USD exceeds ask_otc %s USD × (1 + %d/10000) = %s USD (otc_sold_total %s): N2 guard blocks the BuyOtc→Redemption cycle",
+			payoutPerLugUsd, askOtc, spreadBps, premiumCap, soldTotal)
+	}
+
 	if !msg.MinBtcOut.IsNil() && msg.MinBtcOut.IsPositive() && payout.LT(msg.MinBtcOut) {
 		return nil, fmt.Errorf("payout %s below the redeemer's minimum %s", payout, msg.MinBtcOut)
 	}
@@ -333,7 +406,13 @@ func (k Keeper) Redemption(ctx context.Context, msg *types.MsgRedemption) (*type
 		sdk.NewAttribute("btc_amount", payout.String()),
 		sdk.NewAttribute("btc_retained", retained.String()),
 		sdk.NewAttribute("retention_bps", fmt.Sprintf("%d", retentionBps)),
-		sdk.NewAttribute("twap", twap.String()),
+		sdk.NewAttribute("twap", pricing.String()),
+		sdk.NewAttribute("twap_24h", twap24.String()),
+		sdk.NewAttribute("twap_fast", twapFast.String()),
+		sdk.NewAttribute("pricing", pricing.String()),
+		sdk.NewAttribute("ask_otc", askOtc.String()),
+		sdk.NewAttribute("premium_cap_bps", fmt.Sprintf("%d", spreadBps)),
+		sdk.NewAttribute("sold_total", soldTotal.String()),
 		sdk.NewAttribute("window_utilization_bps", fmt.Sprintf("%d", utilBps)),
 		sdk.NewAttribute("window_cap", windowCap.String()),
 		sdk.NewAttribute("window_spent", newSpent.String()),

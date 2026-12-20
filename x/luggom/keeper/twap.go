@@ -209,6 +209,23 @@ func (k Keeper) pruneTwapObservations(ctx context.Context, cutoff int64) error {
 // TwapLugUsdctest devolve o TWAP de 24h do par LUG/USDCTest em USDCTest por 1
 // LUG (LegacyDec). Qualquer condição incompleta bloqueia o Redemption.
 func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) {
+	return k.twapLugUsdctestWindow(ctx, types.TwapWindowSeconds)
+}
+
+// TwapFastLugUsdctest devolve o TWAP de 1h do par LUG/USDCTest em USDCTest por
+// 1 LUG (LegacyDec), com a MESMA lógica fail-closed do TWAP de 24h. Uma janela
+// de 1h incompleta rejeita o Redemption — não há fallback para o TWAP24.
+func (k Keeper) TwapFastLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) {
+	return k.twapLugUsdctestWindow(ctx, types.TwapFastWindowSeconds)
+}
+
+// twapLugUsdctestWindow calcula o TWAP da janela pedida (24h ou 1h) com as
+// mesmas verificações fail-closed: par/liquidez, acumulador/observação,
+// frescura, âncora <= cutoff e interpolação linear do acumulativo.
+func (k Keeper) twapLugUsdctestWindow(ctx context.Context, windowSeconds int64) (sdkmath.LegacyDec, error) {
+	if windowSeconds <= 0 {
+		return sdkmath.LegacyDec{}, fmt.Errorf("invalid TWAP window %d", windowSeconds)
+	}
 	params, err := k.Params.Get(ctx)
 	if err != nil {
 		return sdkmath.LegacyDec{}, fmt.Errorf("failed to get params: %w", err)
@@ -265,7 +282,7 @@ func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) 
 	cumLast := nonNilDec(acc.CumulativePrice)
 	cumNow := cumLast.Add(spotNow.MulInt64(now - acc.LastUpdateTime))
 
-	cutoff := now - types.TwapWindowSeconds
+	cutoff := now - windowSeconds
 	var haveA, haveB bool
 	var tA, tB int64
 	var cA, cB sdkmath.LegacyDec
@@ -283,7 +300,7 @@ func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) 
 	}
 	if !haveA {
 		return sdkmath.LegacyDec{}, types.ErrTwapWindowIncomplete.Wrapf(
-			"no TWAP observation at or before %d (full 24h window required)", cutoff)
+			"no TWAP observation at or before %d (full %ds window required)", cutoff, windowSeconds)
 	}
 	rangeAfter := (&collections.Range[int64]{}).StartInclusive(cutoff + 1)
 	if err := k.TwapObservations.Walk(ctx, rangeAfter, func(ts int64, obs types.TwapObservation) (bool, error) {
@@ -307,7 +324,7 @@ func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) 
 		cumAt = cB
 	default:
 		if tB <= tA {
-			return sdkmath.LegacyDec{}, types.ErrTwapWindowIncomplete.Wrap("observations do not bracket the 24h cutoff")
+			return sdkmath.LegacyDec{}, types.ErrTwapWindowIncomplete.Wrap("observations do not bracket the TWAP cutoff")
 		}
 		if cB.LT(cA) {
 			return sdkmath.LegacyDec{}, types.ErrTwapWindowIncomplete.Wrap("TWAP cumulative observations are not monotonic")
@@ -318,7 +335,7 @@ func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) 
 	if cumNow.LT(cumAt) {
 		return sdkmath.LegacyDec{}, types.ErrTwapStale.Wrap("TWAP cumulative regressed")
 	}
-	twap := cumNow.Sub(cumAt).QuoInt64(types.TwapWindowSeconds)
+	twap := cumNow.Sub(cumAt).QuoInt64(windowSeconds)
 	if !twap.IsPositive() {
 		return sdkmath.LegacyDec{}, types.ErrTwapInsufficientLiquidity.Wrap("TWAP price is zero")
 	}
@@ -328,6 +345,11 @@ func (k Keeper) TwapLugUsdctest(ctx context.Context) (sdkmath.LegacyDec, error) 
 // TwapLugUsdctestForTest expõe o TWAP ao package keeper_test.
 func (k Keeper) TwapLugUsdctestForTest(ctx context.Context) (sdkmath.LegacyDec, error) {
 	return k.TwapLugUsdctest(ctx)
+}
+
+// TwapFastLugUsdctestForTest expõe o TWAP rápido (1h) ao package keeper_test.
+func (k Keeper) TwapFastLugUsdctestForTest(ctx context.Context) (sdkmath.LegacyDec, error) {
+	return k.TwapFastLugUsdctest(ctx)
 }
 
 // RecordPoolTwapChangeForTest permite semejar observações em testes.

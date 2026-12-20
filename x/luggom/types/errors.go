@@ -50,9 +50,11 @@ var (
 	ErrReserveGateBadDestination = errors.Register(ModuleName, 1226, "reserve gate destination is not a hardcoded destination")
 	ErrReserveGateInsufficient   = errors.Register(ModuleName, 1227, "BTC reserve does not cover the gate amount")
 	ErrRedemptionInsufficientBtc = errors.Register(ModuleName, 1228, "BTC reserve does not cover the redemption payout")
-	// R4 (13/dez/2026): TWAP local LUG/USDCTest de 24h (fail-closed).
+	// R4/R5 (13/dez/2026): TWAP local LUG/USDCTest de 24h e 1h (fail-closed).
 	ErrTwapPairMissing           = errors.Register(ModuleName, 1229, "redemption TWAP pair LUG/USDCTest is not available")
 	ErrTwapInsufficientLiquidity = errors.Register(ModuleName, 1230, "redemption TWAP pair liquidity is below the configured minimum")
-	ErrTwapWindowIncomplete      = errors.Register(ModuleName, 1231, "redemption TWAP does not have a complete 24h observation window")
+	ErrTwapWindowIncomplete      = errors.Register(ModuleName, 1231, "redemption TWAP does not have a complete observation window")
 	ErrTwapStale                 = errors.Register(ModuleName, 1232, "redemption TWAP observation is stale")
+	// R5 (testnet0A): guarda N2 do Redemption contra o ask OTC marginal.
+	ErrRedemptionOtcGuardExceeded = errors.Register(ModuleName, 1233, "redemption payout per LUG exceeds the current OTC ask cap (N2 guard)")
 )

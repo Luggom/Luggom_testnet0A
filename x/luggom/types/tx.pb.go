@@ -1018,8 +1018,12 @@ func (m *MsgSpendFromReserveResponse) XXX_DiscardUnknown() {
 var xxx_messageInfo_MsgSpendFromReserveResponse proto.InternalMessageInfo
 
 // MsgBuyOtc compra LUG do cofre OTC com o BTC IBC configurado em
-// params.otc_btc_denom. O preço é a cesta do dia e a fixing BTC/USD do oráculo;
-// sem fixing, falha. O BTC fica no cofre como lastro permanente.
+// params.otc_btc_denom. O preço segue as tranches protegidas (R5): os
+// primeiros otc_tranche1_limit_lug ao preço otc_tranche1_price_usd; os
+// seguintes até otc_tranche1_limit_lug + otc_tranche2_limit_lug ao preço
+// otc_tranche2_price_usd; depois volta à cesta do dia. A fixing BTC/USD do
+// oráculo converte o valor em USD para BTC; sem fixing, falha. O BTC fica no
+// cofre como lastro permanente e otc_sold_total só avança após sucesso.
 type MsgBuyOtc struct {
 	Buyer     string                `protobuf:"bytes,1,opt,name=buyer,proto3" json:"buyer,omitempty"`
 	LugAmount cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=lug_amount,json=lugAmount,proto3,customtype=cosmossdk.io/math.Int" json:"lug_amount"`
@@ -2461,14 +2465,15 @@ func (m *MsgCancelEscrowResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgCancelEscrowResponse proto.InternalMessageInfo
 
-// MsgRedemption — fluxo inverso do BuyOtc (decisao do dono 13/dez/2026):
+// MsgRedemption — fluxo inverso do BuyOtc (R5):
 // o portador entrega LUG ao protocolo → o LUG é QUEIMADO → o protocolo paga
-// BTC ao fixing do dia: payout = LUG × TWAP_LUG/USDCTest × (1 − retenção) ÷
-// btc_usd. O preço NÃO usa a cesta; o btc_usd só converte o valor TWAP em BTC.
-// A retenção é progressiva (10%..50% conforme a utilização projetada da janela
-// de 30 dias, cap de 25% da reserva na abertura). Mínimo 10 LUG. Permissionless
-// e by-par (não passa pelo gate de 75%): é um caso específico em código, não
-// gasto discricionário.
+// BTC ao fixing do dia: pricing = min(TWAP24, TWAP1h × 1,25), com TWAP1h
+// fail-closed (janela incompleta rejeita, sem fallback). payout = LUG × pricing
+// × (1 − retenção) ÷ btc_usd. O preço NÃO usa a cesta; o btc_usd só converte o
+// valor TWAP em BTC. A retenção é progressiva (15%..75% conforme a utilização
+// projetada da janela de 30 dias, cap de 25% da reserva na abertura).
+// Guarda N2: rejeita se payout/LUG > ask_otc × (1 + spread_cap_bps/10000).
+// Mínimo 10 LUG. Permissionless e by-par (não passa pelo gate de 75%).
 type MsgRedemption struct {
 	// redeemer entrega o LUG e recebe o BTC.
 	Redeemer string `protobuf:"bytes,1,opt,name=redeemer,proto3" json:"redeemer,omitempty"`
@@ -2536,7 +2541,7 @@ type MsgRedemptionResponse struct {
 	BtcAmountOracle cosmossdk_io_math.Int `protobuf:"bytes,2,opt,name=btc_amount_oracle,json=btcAmountOracle,proto3,customtype=cosmossdk.io/math.Int" json:"btc_amount_oracle"`
 	// btc_amount é o BTC efetivamente pago (oracle × (1 − retenção)).
 	BtcAmount cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=btc_amount,json=btcAmount,proto3,customtype=cosmossdk.io/math.Int" json:"btc_amount"`
-	// btc_retained é a retenção progressiva (10%..50%) que ficou na reserva.
+	// btc_retained é a retenção progressiva (15%..75%) que ficou na reserva.
 	BtcRetained cosmossdk_io_math.Int `protobuf:"bytes,4,opt,name=btc_retained,json=btcRetained,proto3,customtype=cosmossdk.io/math.Int" json:"btc_retained"`
 }
 

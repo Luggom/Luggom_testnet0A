@@ -251,3 +251,76 @@ func TestGenesisImport_PreservesTwapObservationsWithoutAccumulator(t *testing.T)
 	require.Equal(t, obsTs, re.TwapObservations[0].Timestamp)
 	require.Equal(t, obsCum.String(), re.TwapObservations[0].CumulativePrice.String())
 }
+
+// TestGenesisRoundTrip_R5OtcSoldTotalAndParams (R5): otc_sold_total e os seis
+// parâmetros protegidos das tranches/guarda N2 sobrevivem ao export/import; um
+// genesis fresco nasce com o contador em zero e os defaults R5.
+func TestGenesisRoundTrip_R5OtcSoldTotalAndParams(t *testing.T) {
+	f := initMineFixture(t)
+	baseCtx := sdk.UnwrapSDKContext(f.ctx)
+
+	sold := sdkmath.NewInt(123_456_789).MulRaw(1_000_000_000_000_000_000)
+	require.NoError(t, f.keeper.OtcVault.Set(f.ctx, types.OtcVault{
+		AccumulatedLug: sdkmath.NewInt(500).MulRaw(1_000_000_000_000_000_000),
+		RetainedAssets: []*types.OtcRetainedAsset{
+			{Denom: "ibc/BTC", Amount: sdkmath.NewInt(987_654)},
+		},
+		TotalLugBurned: sdkmath.NewInt(42),
+		OtcSoldTotal:   sold,
+	}))
+	params, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	params.OtcTranche1PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.26")
+	params.OtcTranche2PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.55")
+	params.RedemptionOtcSpreadCapBps = 125
+	params.RedemptionTwapFastBandBps = 3_000
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+
+	exported, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, sold.String(), exported.OtcVault.OtcSoldTotal.String())
+	require.Equal(t, "42", exported.OtcVault.TotalLugBurned.String())
+	require.Equal(t, types.DefaultOtcTranche1LimitLug().String(), exported.Params.OtcTranche1LimitLug.String())
+	require.Equal(t, types.DefaultOtcTranche2LimitLug().String(), exported.Params.OtcTranche2LimitLug.String())
+	require.Equal(t, "0.260000000000000000", exported.Params.OtcTranche1PriceUsd.String())
+	require.Equal(t, "0.550000000000000000", exported.Params.OtcTranche2PriceUsd.String())
+	require.Equal(t, uint32(125), exported.Params.RedemptionOtcSpreadCapBps)
+	require.Equal(t, uint32(3_000), exported.Params.RedemptionTwapFastBandBps)
+
+	// Import num keeper limpo: contador e params reaparecem intactos.
+	k2, ctx2 := newGenesisKeeperForTest(t, baseCtx)
+	require.NoError(t, k2.InitGenesis(ctx2, *exported))
+	v2, err := k2.OtcVault.Get(ctx2)
+	require.NoError(t, err)
+	require.Equal(t, sold.String(), v2.OtcSoldTotal.String())
+	require.Equal(t, "42", v2.TotalLugBurned.String())
+	p2, err := k2.Params.Get(ctx2)
+	require.NoError(t, err)
+	require.Equal(t, exported.Params.OtcTranche1PriceUsd.String(), p2.OtcTranche1PriceUsd.String())
+	require.Equal(t, exported.Params.OtcTranche2PriceUsd.String(), p2.OtcTranche2PriceUsd.String())
+	require.Equal(t, exported.Params.OtcTranche1LimitLug.String(), p2.OtcTranche1LimitLug.String())
+	require.Equal(t, exported.Params.OtcTranche2LimitLug.String(), p2.OtcTranche2LimitLug.String())
+	require.Equal(t, exported.Params.RedemptionOtcSpreadCapBps, p2.RedemptionOtcSpreadCapBps)
+	require.Equal(t, exported.Params.RedemptionTwapFastBandBps, p2.RedemptionTwapFastBandBps)
+
+	re, err := k2.ExportGenesis(ctx2)
+	require.NoError(t, err)
+	require.Equal(t, sold.String(), re.OtcVault.OtcSoldTotal.String())
+
+	// Genesis fresco (DefaultGenesis → InitGenesis): otc_sold_total = 0 e
+	// defaults R5 presentes.
+	k3, ctx3 := newGenesisKeeperForTest(t, baseCtx)
+	require.True(t, types.DefaultGenesis().OtcVault.OtcSoldTotal.IsZero(), "DefaultGenesis traz otc_sold_total em zero")
+	require.NoError(t, k3.InitGenesis(ctx3, *types.DefaultGenesis()))
+	v3, err := k3.OtcVault.Get(ctx3)
+	require.NoError(t, err)
+	require.True(t, v3.OtcSoldTotal.IsZero(), "genesis fresco: otc_sold_total em zero")
+	require.True(t, v3.TotalLugBurned.IsZero())
+	p3, err := k3.Params.Get(ctx3)
+	require.NoError(t, err)
+	require.Equal(t, types.DefaultParams().OtcTranche1LimitLug.String(), p3.OtcTranche1LimitLug.String())
+	require.Equal(t, types.DefaultParams().OtcTranche1PriceUsd.String(), p3.OtcTranche1PriceUsd.String())
+	require.Equal(t, types.DefaultParams().OtcTranche2PriceUsd.String(), p3.OtcTranche2PriceUsd.String())
+	require.Equal(t, types.DefaultParams().RedemptionOtcSpreadCapBps, p3.RedemptionOtcSpreadCapBps)
+	require.Equal(t, types.DefaultParams().RedemptionTwapFastBandBps, p3.RedemptionTwapFastBandBps)
+}

@@ -34,6 +34,9 @@ func TestTwapSpotPrice_Normalizes18And6Decimals(t *testing.T) {
 func TestTwapDefaultsAndConstants(t *testing.T) {
 	require.Equal(t, "usdctest", TwapQuoteDenom)
 	require.Equal(t, int64(86400), TwapWindowSeconds)
+	require.Equal(t, int64(3600), TwapFastWindowSeconds)
 	require.Equal(t, int64(86400), TwapMaxObservationAgeSeconds)
 	require.Equal(t, "1000000000", DefaultTwapMinLiquidity().String()) // 1.000 USDCTest (6 dec)
+	require.Equal(t, uint32(2500), DefaultRedemptionTwapFastBandBps)
+	require.Equal(t, uint32(0), DefaultRedemptionOtcSpreadCapBps)
 }

@@ -45,9 +45,10 @@ func (q queryServer) OtcVault(ctx context.Context, req *types.QueryOtcVaultReque
 		return nil, status.Error(codes.InvalidArgument, "invalid request")
 	}
 	vault := types.OtcVault{
-		AccumulatedLug:  sdkmath.ZeroInt(),
-		TotalLugBurned:  sdkmath.ZeroInt(),
-		RetainedAssets:  nil,
+		AccumulatedLug: sdkmath.ZeroInt(),
+		TotalLugBurned: sdkmath.ZeroInt(),
+		OtcSoldTotal:   sdkmath.ZeroInt(),
+		RetainedAssets: nil,
 	}
 	if v, err := q.k.OtcVault.Get(ctx); err == nil {
 		vault = v
@@ -56,6 +57,9 @@ func (q queryServer) OtcVault(ctx context.Context, req *types.QueryOtcVaultReque
 		}
 		if vault.TotalLugBurned.IsNil() {
 			vault.TotalLugBurned = sdkmath.ZeroInt()
+		}
+		if vault.OtcSoldTotal.IsNil() {
+			vault.OtcSoldTotal = sdkmath.ZeroInt()
 		}
 	} else if !errors.Is(err, collections.ErrNotFound) {
 		return nil, status.Errorf(codes.Internal, "otc vault: %v", err)

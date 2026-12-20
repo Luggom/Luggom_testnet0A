@@ -144,4 +144,45 @@ message Params {
     (gogoproto.customtype) = "cosmossdk.io/math.Int",
     (gogoproto.nullable) = false
   ];
+
+  // --- R5 (testnet0A): tranches do OTC + guarda N2 do Redemption ---
+
+  // otc_tranche1_limit_lug: tamanho da primeira tranche OTC em uluggom
+  // (250.000.000 LUG = 250M × 10^18). Os primeiros LUG vendidos (contados por
+  // otc_sold_total, iniciado em zero) até este limite pagam otc_tranche1_price_usd.
+  string otc_tranche1_limit_lug = 46 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+
+  // otc_tranche1_price_usd: preço fixo da primeira tranche em USD por 1 LUG.
+  string otc_tranche1_price_usd = 47 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+
+  // otc_tranche2_limit_lug: tamanho da segunda tranche OTC em uluggom
+  // (250.000.000 LUG). Os LUG seguintes, até tranche1 + tranche2 vendidos,
+  // pagam otc_tranche2_price_usd; depois disso volta ao preço da cesta do dia.
+  string otc_tranche2_limit_lug = 48 [
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = false
+  ];
+
+  // otc_tranche2_price_usd: preço fixo da segunda tranche em USD por 1 LUG.
+  string otc_tranche2_price_usd = 49 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+
+  // redemption_otc_spread_cap_bps: teto de spread (bps) do payout/LUG do
+  // Redemption sobre o ask OTC marginal corrente (guarda N2). Rejeita quando
+  // payout/LUG > ask_otc × (1 + redemption_otc_spread_cap_bps/10000).
+  // 0 = sem prémio (payout/LUG nunca acima do ask OTC corrente).
+  uint32 redemption_otc_spread_cap_bps = 50;
+
+  // redemption_twap_fast_band_bps: banda (bps) do TWAP rápido de 1h no
+  // pricing = min(TWAP24, TWAP1h × (1 + redemption_twap_fast_band_bps/10000)).
+  // Default 2500 = 25%.
+  uint32 redemption_twap_fast_band_bps = 51;
 }

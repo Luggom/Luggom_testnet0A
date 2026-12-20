@@ -97,7 +97,8 @@ func TestParamsValidate_New0AFields(t *testing.T) {
 	if err := bad.Validate(); err == nil {
 		t.Fatalf("cap >10000 tem de ser recusado")
 	}
-	// Retenção fixa (campo 38) foi SUBSTITUÍDA pela progressiva 10%..50% (R4);
+	// Retenção fixa (campo 38) foi SUBSTITUÍDA pela progressiva 10%..50% (R4) e
+	// ajustada para 15%..75% (R5);
 	// o default da 0A é cap 2500 (25%) / janela 30d / OTC 100 LUG / TWAP 1.000 USDCTest.
 	if base.RedemptionWindowCapBps != 2500 {
 		t.Fatalf("cap default deve ser 25%% (2500 bps), got %d", base.RedemptionWindowCapBps)
@@ -110,6 +111,21 @@ func TestParamsValidate_New0AFields(t *testing.T) {
 	}
 	if base.RedemptionTwapMinLiquidity.String() != DefaultTwapMinLiquidity().String() {
 		t.Fatalf("redemption_twap_min_liquidity default inesperado: %s", base.RedemptionTwapMinLiquidity)
+	}
+	// R5: defaults dos parâmetros protegidos das tranches e da guarda N2.
+	if base.OtcTranche1LimitLug.String() != "250000000000000000000000000" ||
+		base.OtcTranche2LimitLug.String() != "250000000000000000000000000" {
+		t.Fatalf("tranche limits default inesperados: %s / %s", base.OtcTranche1LimitLug, base.OtcTranche2LimitLug)
+	}
+	if base.OtcTranche1PriceUsd.String() != "0.250000000000000000" ||
+		base.OtcTranche2PriceUsd.String() != "0.500000000000000000" {
+		t.Fatalf("tranche prices default inesperados: %s / %s", base.OtcTranche1PriceUsd, base.OtcTranche2PriceUsd)
+	}
+	if base.RedemptionOtcSpreadCapBps != 0 {
+		t.Fatalf("redemption_otc_spread_cap_bps default deve ser 0, got %d", base.RedemptionOtcSpreadCapBps)
+	}
+	if base.RedemptionTwapFastBandBps != 2500 {
+		t.Fatalf("redemption_twap_fast_band_bps default deve ser 2500, got %d", base.RedemptionTwapFastBandBps)
 	}
 	// redemption_btc_denom = uluggom recusado (R-04 estendido).
 	bad = base
@@ -173,5 +189,52 @@ func TestParamsValidate_New0AFields(t *testing.T) {
 	// Default válido.
 	if err := base.Validate(); err != nil {
 		t.Fatalf("default tem de ser válido: %v", err)
+	}
+}
+
+// TestParamsValidate_R5Fields (R5): tranches OTC e guarda N2 validam em
+// Params.Validate; valores ausentes/zero/negativos/factivos são recusados.
+func TestParamsValidate_R5Fields(t *testing.T) {
+	base := DefaultParams()
+	if err := base.Validate(); err != nil {
+		t.Fatalf("default R5 tem de ser válido: %v", err)
+	}
+	badCases := []struct {
+		name   string
+		mutate func(*Params)
+	}{
+		{"tranche1 limit zero", func(p *Params) { p.OtcTranche1LimitLug = sdkmath.ZeroInt() }},
+		{"tranche1 limit nil", func(p *Params) { p.OtcTranche1LimitLug = sdkmath.Int{} }},
+		{"tranche2 limit zero", func(p *Params) { p.OtcTranche2LimitLug = sdkmath.ZeroInt() }},
+		{"tranche2 limit nil", func(p *Params) { p.OtcTranche2LimitLug = sdkmath.Int{} }},
+		{"tranche1 price zero", func(p *Params) { p.OtcTranche1PriceUsd = sdkmath.LegacyZeroDec() }},
+		{"tranche1 price nil", func(p *Params) { p.OtcTranche1PriceUsd = sdkmath.LegacyDec{} }},
+		{"tranche2 price zero", func(p *Params) { p.OtcTranche2PriceUsd = sdkmath.LegacyZeroDec() }},
+		{"tranche2 price nil", func(p *Params) { p.OtcTranche2PriceUsd = sdkmath.LegacyDec{} }},
+		{"spread cap above 10000", func(p *Params) { p.RedemptionOtcSpreadCapBps = 10_001 }},
+		{"fast band zero", func(p *Params) { p.RedemptionTwapFastBandBps = 0 }},
+		{"fast band above 10000", func(p *Params) { p.RedemptionTwapFastBandBps = 10_001 }},
+	}
+	for _, tc := range badCases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := base
+			tc.mutate(&p)
+			if err := p.Validate(); err == nil {
+				t.Fatalf("esperado erro de validação")
+			}
+		})
+	}
+	// Valores-limite válidos.
+	good := base
+	good.RedemptionOtcSpreadCapBps = 10_000
+	good.RedemptionTwapFastBandBps = 10_000
+	if err := good.Validate(); err != nil {
+		t.Fatalf("limites válidos recusados: %v", err)
+	}
+	good = base
+	good.RedemptionOtcSpreadCapBps = 0
+	good.RedemptionTwapFastBandBps = 1
+	if err := good.Validate(); err != nil {
+		t.Fatalf("limites válidos recusados: %v", err)
 	}
 }

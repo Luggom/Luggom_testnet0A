@@ -56,9 +56,11 @@ const (
 
 	// OtcVaultModuleName is the OTC LOCKED vault (§13.132). It receives 48% of
 	// each mint (0A, no cap) while mining exists. The LUG is sold for BTC at
-	// the basket price (min lot = params.otc_min_lot_lug, genesis default 100
-	// LUG); the BTC received is collateral released only by Redemption (TWAP
-	// local LUG/USDCTest) or the 75% reserve gate. It is NOT a spendable treasury.
+	// the protected tranche prices (R5: 250M at US$0.25, next 250M at US$0.50,
+	// then the day's basket; min lot = params.otc_min_lot_lug, genesis default
+	// 100 LUG); the BTC received is collateral released only by Redemption
+	// (TWAP local LUG/USDCTest 24h/1h + N2 guard) or the 75% reserve gate. It
+	// is NOT a spendable treasury.
 	OtcVaultModuleName = "luggom_otc_vault"
 
 	// FounderVestingModuleName retem a fatia de 3% do Fundador (0A) ate ao cliff de 24

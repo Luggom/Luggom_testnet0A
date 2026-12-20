@@ -210,3 +210,83 @@ func TestTwap_PruneKeepsAnchorAndPosteriors(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int64{cutoff - 5, cutoff + 10, cutoff + 100, now}, keys)
 }
+
+// TestTwapFast_SameFailClosedAs24h (R5): o TWAP de 1h usa a mesma lógica
+// fail-closed do TWAP de 24h (par, liquidez, acumulador, frescura e janela).
+func TestTwapFast_SameFailClosedAs24h(t *testing.T) {
+	t.Run("par ausente", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		require.NoError(t, f.keeper.PoolPairs.Remove(f.ctx, types.TwapQuoteDenom))
+		_, err := f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.ErrorIs(t, err, types.ErrTwapPairMissing)
+	})
+
+	t.Run("liquidez abaixo do mínimo", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		params, err := f.keeper.Params.Get(f.ctx)
+		require.NoError(t, err)
+		params.RedemptionTwapMinLiquidity = sdkmath.NewInt(200_000_000_000)
+		require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+		_, err = f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.ErrorIs(t, err, types.ErrTwapInsufficientLiquidity)
+	})
+
+	t.Run("sem acumulador", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		require.NoError(t, f.keeper.TwapAccumulator.Remove(f.ctx))
+		_, err := f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.ErrorIs(t, err, types.ErrTwapWindowIncomplete)
+	})
+
+	t.Run("observação stale", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		now := sdk.UnwrapSDKContext(f.ctx).BlockTime().Unix()
+		acc, err := f.keeper.TwapAccumulator.Get(f.ctx)
+		require.NoError(t, err)
+		acc.LastUpdateTime = now - types.TwapMaxObservationAgeSeconds - 1
+		require.NoError(t, f.keeper.TwapAccumulator.Set(f.ctx, acc))
+		_, err = f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.ErrorIs(t, err, types.ErrTwapStale)
+	})
+
+	t.Run("janela de 1h incompleta", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		now := sdk.UnwrapSDKContext(f.ctx).BlockTime().Unix()
+		var keys []int64
+		require.NoError(t, f.keeper.TwapObservations.Walk(f.ctx, nil, func(ts int64, _ types.TwapObservation) (bool, error) {
+			keys = append(keys, ts)
+			return false, nil
+		}))
+		for _, ts := range keys {
+			require.NoError(t, f.keeper.TwapObservations.Remove(f.ctx, ts))
+		}
+		price := sdkmath.LegacyMustNewDecFromStr("10")
+		cum := price.MulInt64(1800)
+		require.NoError(t, f.keeper.TwapAccumulator.Set(f.ctx, types.TwapAccumulator{
+			PairDenom:       types.TwapQuoteDenom,
+			CumulativePrice: cum,
+			LastUpdateTime:  now,
+			LastPrice:       price,
+		}))
+		require.NoError(t, f.keeper.TwapObservations.Set(f.ctx, now-1800, types.TwapObservation{
+			Timestamp:       now - 1800,
+			CumulativePrice: sdkmath.LegacyZeroDec(),
+		}))
+		require.NoError(t, f.keeper.TwapObservations.Set(f.ctx, now, types.TwapObservation{
+			Timestamp:       now,
+			CumulativePrice: cum,
+		}))
+		_, err := f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.ErrorIs(t, err, types.ErrTwapWindowIncomplete)
+	})
+
+	t.Run("valor igual ao TWAP24 no fixture constante", func(t *testing.T) {
+		f, _ := redemptionFixtureReserve(t, sdkmath.NewInt(1_000_000_000))
+		t24, err := f.keeper.TwapLugUsdctestForTest(f.ctx)
+		require.NoError(t, err)
+		tfast, err := f.keeper.TwapFastLugUsdctestForTest(f.ctx)
+		require.NoError(t, err)
+		require.Equal(t, t24.String(), tfast.String())
+		require.Equal(t, "10.000000000000000000", tfast.String())
+	})
+}

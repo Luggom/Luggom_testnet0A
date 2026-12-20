@@ -15,6 +15,13 @@ func sameIntParam(a, b sdkmath.Int) bool {
 	return a.Equal(b)
 }
 
+func sameDecParam(a, b sdkmath.LegacyDec) bool {
+	if a.IsNil() || b.IsNil() {
+		return a.IsNil() && b.IsNil()
+	}
+	return a.Equal(b)
+}
+
 // §13.170 §4 — a promessa "imutável" tem de ser verdadeira POR QUALQUER CAMINHO.
 //
 // O filtro estrito do ante só inspecciona `MsgUpdateParams` no TOPO da tx; o
@@ -72,6 +79,24 @@ func validateUpdateParamsProtected(current, next types.Params) error {
 	}
 	if !sameIntParam(next.RedemptionTwapMinLiquidity, current.RedemptionTwapMinLiquidity) {
 		return fmt.Errorf("strict filter: redemption_twap_min_liquidity is locked at genesis (R4) — the TWAP liquidity floor is a protected genesis param")
+	}
+	// R5 (testnet0A): tranches do OTC e guarda N2 do Redemption são parâmetros
+	// protegidos no genesis — não mudam por MsgUpdateParams comum (67%); sem
+	// esta trava, uma proposta comum poderia zerar o preço das tranches ou
+	// abrir o spread cap e reabrir a arbitragem BuyOtc → Redemption.
+	if !sameIntParam(next.OtcTranche1LimitLug, current.OtcTranche1LimitLug) ||
+		!sameIntParam(next.OtcTranche2LimitLug, current.OtcTranche2LimitLug) {
+		return fmt.Errorf("strict filter: OTC tranche limits are locked at genesis (R5) — the tranche thresholds are protected genesis params")
+	}
+	if !sameDecParam(next.OtcTranche1PriceUsd, current.OtcTranche1PriceUsd) ||
+		!sameDecParam(next.OtcTranche2PriceUsd, current.OtcTranche2PriceUsd) {
+		return fmt.Errorf("strict filter: OTC tranche prices are locked at genesis (R5) — the tranche prices are protected genesis params")
+	}
+	if next.RedemptionOtcSpreadCapBps != current.RedemptionOtcSpreadCapBps {
+		return fmt.Errorf("strict filter: redemption_otc_spread_cap_bps is locked at genesis (R5 N2 guard) — changing the spread cap requires the genesis path, not a plain UpdateParams")
+	}
+	if next.RedemptionTwapFastBandBps != current.RedemptionTwapFastBandBps {
+		return fmt.Errorf("strict filter: redemption_twap_fast_band_bps is locked at genesis (R5) — the fast-TWAP pricing band is a protected genesis param")
 	}
 	if next.ReserveGateDestinationCustody != current.ReserveGateDestinationCustody ||
 		next.ReserveGateDestinationBuyback != current.ReserveGateDestinationBuyback ||

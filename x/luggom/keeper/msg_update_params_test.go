@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"testing"
 
+	sdkmath "cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
 	"luggom/x/luggom/keeper"
@@ -172,4 +173,45 @@ func TestUpdateParams_AllowsOperationalListsAndKeyRotation(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, apiAddr, got.ApiVerifierAddress)
 	require.Contains(t, got.BankProviders, "banco-novo")
+}
+
+// R5: os seis params novos (tranches OTC + guarda N2) são protegidos no
+// genesis — não mudam por MsgUpdateParams comum.
+func TestUpdateParams_RejectsR5ProtectedParams(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	require.NoError(t, err)
+	require.NoError(t, f.keeper.Params.Set(f.ctx, types.DefaultParams()))
+
+	cases := []struct {
+		name   string
+		mutate func(*types.Params)
+	}{
+		{"otc_tranche1_limit_lug", func(p *types.Params) { p.OtcTranche1LimitLug = p.OtcTranche1LimitLug.MulRaw(2) }},
+		{"otc_tranche2_limit_lug", func(p *types.Params) { p.OtcTranche2LimitLug = p.OtcTranche2LimitLug.MulRaw(2) }},
+		{"otc_tranche1_price_usd", func(p *types.Params) { p.OtcTranche1PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.26") }},
+		{"otc_tranche2_price_usd", func(p *types.Params) { p.OtcTranche2PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.51") }},
+		{"redemption_otc_spread_cap_bps", func(p *types.Params) { p.RedemptionOtcSpreadCapBps = 100 }},
+		{"redemption_twap_fast_band_bps", func(p *types.Params) { p.RedemptionTwapFastBandBps = 3000 }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			next := types.DefaultParams()
+			tc.mutate(&next)
+			_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Authority: authorityStr, Params: next})
+			require.Error(t, err, "mudar %s TEM de ser recusado (R5: protegido no genesis)", tc.name)
+			require.Contains(t, err.Error(), "locked at genesis (R5")
+
+			got, err := f.keeper.Params.Get(f.ctx)
+			require.NoError(t, err)
+			require.Equal(t, types.DefaultParams().OtcTranche1LimitLug.String(), got.OtcTranche1LimitLug.String())
+			require.Equal(t, types.DefaultParams().OtcTranche2LimitLug.String(), got.OtcTranche2LimitLug.String())
+			require.Equal(t, types.DefaultParams().OtcTranche1PriceUsd.String(), got.OtcTranche1PriceUsd.String())
+			require.Equal(t, types.DefaultParams().OtcTranche2PriceUsd.String(), got.OtcTranche2PriceUsd.String())
+			require.Equal(t, types.DefaultParams().RedemptionOtcSpreadCapBps, got.RedemptionOtcSpreadCapBps)
+			require.Equal(t, types.DefaultParams().RedemptionTwapFastBandBps, got.RedemptionTwapFastBandBps)
+		})
+	}
 }

@@ -13,11 +13,15 @@ import (
 	"luggom/x/luggom/types"
 )
 
-// Fixture do Redemption (R4): TWAP local LUG/USDCTest = 10 USDCTest/LUG
-// (reservas 1.000 LUG / 10.000 USDCTest), btc_usd = 100.000 USD/BTC
-// (⇒ 1 LUG = 10.000 satoshis), reserva BTC = 10 BTC (1e9 satoshis), cap
-// 25% na abertura = 2,5 BTC (250.000.000 satoshis), janela 30 dias.
-func redemptionFixtureReserve(t *testing.T, reserve sdkmath.Int) (*mineFixture, string) {
+// Fixture do Redemption (R5): TWAP local LUG/USDCTest = 10 USDCTest/LUG
+// (reservas 10.000 LUG / 100.000 USDCTest, preço 10), btc_usd = 100.000
+// USD/BTC (⇒ 1 LUG = 10.000 satoshis), reserva BTC = 10 BTC (1e9 satoshis),
+// cap 25% na abertura = 2,5 BTC (250.000.000 satoshis), janela 30 dias.
+//
+// Os preços das tranches OTC do fixture ficam altos (100/200) para a guarda
+// N2 não interferir nos testes de retenção/cap; a guarda N2 com os valores
+// reais (0,25/0,50/cesta) tem testes dedicados em r5_redemption_test.go.
+func redemptionFixtureReserveWithPrice(t *testing.T, reserve sdkmath.Int, priceStr string) (*mineFixture, string) {
 	t.Helper()
 	f := initMineFixture(t)
 
@@ -26,6 +30,8 @@ func redemptionFixtureReserve(t *testing.T, reserve sdkmath.Int) (*mineFixture, 
 	params.RedemptionWindowCapBps = 2500 // 25% (decisão 13/dez R4)
 	params.RedemptionWindowDays = 30
 	params.RedemptionTwapMinLiquidity = types.DefaultTwapMinLiquidity()
+	params.OtcTranche1PriceUsd = sdkmath.LegacyMustNewDecFromStr("100")
+	params.OtcTranche2PriceUsd = sdkmath.LegacyMustNewDecFromStr("200")
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 
 	snap, err := f.keeper.UsdOracleSnapshot.Get(f.ctx)
@@ -36,15 +42,22 @@ func redemptionFixtureReserve(t *testing.T, reserve sdkmath.Int) (*mineFixture, 
 
 	require.NoError(t, f.keeper.OtcVault.Set(f.ctx, types.OtcVault{
 		AccumulatedLug: sdkmath.NewInt(200_000).MulRaw(1_000_000_000_000_000_000),
+		TotalLugBurned: sdkmath.ZeroInt(),
+		OtcSoldTotal:   sdkmath.ZeroInt(),
 		RetainedAssets: []*types.OtcRetainedAsset{
 			{Denom: "ibc/BTC", Amount: reserve},
 		},
 	}))
 
-	seedRedemptionTwap(t, f)
+	seedRedemptionTwapPrice(t, f, priceStr)
 
 	redeemer, _ := makeAddr(t, f.addressCodec, 0x61)
 	return f, redeemer
+}
+
+func redemptionFixtureReserve(t *testing.T, reserve sdkmath.Int) (*mineFixture, string) {
+	t.Helper()
+	return redemptionFixtureReserveWithPrice(t, reserve, "10")
 }
 
 func redemptionFixture(t *testing.T) (*mineFixture, string, sdkmath.Int) {
@@ -55,16 +68,22 @@ func redemptionFixture(t *testing.T) (*mineFixture, string, sdkmath.Int) {
 }
 
 // seedRedemptionTwap cria o par LUG/USDCTest com preço constante 10 e uma
-// janela completa de 24h (observação na abertura zero e observação atual
-// cumulative = 10 × 86400) no instante do bloco.
+// janela completa de 24h e de 1h (observações na abertura, no início da janela
+// rápida e no instante do bloco).
 func seedRedemptionTwap(t *testing.T, f *mineFixture) {
+	t.Helper()
+	seedRedemptionTwapPrice(t, f, "10")
+}
+
+func seedRedemptionTwapPrice(t *testing.T, f *mineFixture, priceStr string) {
 	t.Helper()
 	ctx := f.ctx
 	now := sdk.UnwrapSDKContext(ctx).BlockTime().Unix()
-	price := sdkmath.LegacyMustNewDecFromStr("10")
+	price := sdkmath.LegacyMustNewDecFromStr(priceStr)
 
-	lugReserve := sdkmath.NewInt(1_000).MulRaw(1_000_000_000_000_000_000)
-	quoteReserve := sdkmath.NewInt(10_000_000_000) // 10.000 USDCTest (6 dec)
+	lugReserve := sdkmath.NewInt(10_000).MulRaw(1_000_000_000_000_000_000)
+	quoteHuman := sdkmath.LegacyNewDec(10_000).Mul(price)
+	quoteReserve := quoteHuman.MulInt64(1_000_000).TruncateInt() // USDCTest (6 dec)
 	require.NoError(t, f.keeper.PoolPairs.Set(ctx, types.TwapQuoteDenom, types.PoolPair{
 		Asset:         types.TwapQuoteDenom,
 		LugReserve:    lugReserve,
@@ -73,14 +92,20 @@ func seedRedemptionTwap(t *testing.T, f *mineFixture) {
 	}))
 
 	cum := price.MulInt64(types.TwapWindowSeconds)
+	cumFast := price.MulInt64(types.TwapWindowSeconds - types.TwapFastWindowSeconds)
 	require.NoError(t, f.keeper.TwapAccumulator.Set(ctx, types.TwapAccumulator{
 		PairDenom:       types.TwapQuoteDenom,
 		CumulativePrice: cum,
 		LastUpdateTime:  now,
+		LastPrice:       price,
 	}))
 	require.NoError(t, f.keeper.TwapObservations.Set(ctx, now-types.TwapWindowSeconds, types.TwapObservation{
 		Timestamp:       now - types.TwapWindowSeconds,
 		CumulativePrice: sdkmath.LegacyZeroDec(),
+	}))
+	require.NoError(t, f.keeper.TwapObservations.Set(ctx, now-types.TwapFastWindowSeconds, types.TwapObservation{
+		Timestamp:       now - types.TwapFastWindowSeconds,
+		CumulativePrice: cumFast,
 	}))
 	require.NoError(t, f.keeper.TwapObservations.Set(ctx, now, types.TwapObservation{
 		Timestamp:       now,
@@ -117,13 +142,13 @@ func eventAttr(t *testing.T, ev sdk.Event, key string) string {
 	return ""
 }
 
-func TestRedemption_BurnsLugAndPaysWithTwap10PercentRetention(t *testing.T) {
+func TestRedemption_BurnsLugAndPaysWithTwap15PercentRetention(t *testing.T) {
 	f, redeemer, reserve := redemptionFixture(t)
 
 	lugAmt := sdkmath.NewInt(1_000).MulRaw(1_000_000_000_000_000_000) // 1.000 LUG
 	oracle := oracleBtcForTwap(lugAmt)                                // 10.000.000 sat
 	require.Equal(t, "10000000", oracle.String())
-	retained := oracle.MulRaw(1000).QuoRaw(10_000) // 10% (<25% projetado: 4%)
+	retained := oracle.MulRaw(1500).QuoRaw(10_000) // 15% (<25% projetado: 3,4%)
 	payout := oracle.Sub(retained)
 
 	resp, err := f.keeper.Redemption(f.ctx, &types.MsgRedemption{
@@ -152,23 +177,30 @@ func TestRedemption_BurnsLugAndPaysWithTwap10PercentRetention(t *testing.T) {
 	}
 	require.Equal(t, payout.String(), paid.String())
 
-	// A reserva retida baixou SÓ do payout (a retenção de 10% ficou).
+	// A reserva retida baixou SÓ do payout (a retenção de 15% ficou).
 	vault, err := f.keeper.OtcVault.Get(f.ctx)
 	require.NoError(t, err)
 	require.Len(t, vault.RetainedAssets, 1)
 	require.Equal(t, reserve.Sub(payout).String(), vault.RetainedAssets[0].Amount.String())
 
-	// Evento com twap, retention_bps e utilização da janela.
+	// Evento com TWAP24/TWAP1h/pricing, retention_bps, ask_otc, premium_cap_bps,
+	// sold_total e utilização da janela.
 	sdkCtx := sdk.UnwrapSDKContext(f.ctx)
 	ev := redemptionEvent(t, sdkCtx, "redemption")
-	require.Equal(t, "1000", eventAttr(t, ev, "retention_bps"))
+	require.Equal(t, "1500", eventAttr(t, ev, "retention_bps"))
 	require.Equal(t, "10.000000000000000000", eventAttr(t, ev, "twap"))
-	require.Equal(t, "360", eventAttr(t, ev, "window_utilization_bps")) // 9m/250m = 3,6%
+	require.Equal(t, "10.000000000000000000", eventAttr(t, ev, "twap_24h"))
+	require.Equal(t, "10.000000000000000000", eventAttr(t, ev, "twap_fast"))
+	require.Equal(t, "10.000000000000000000", eventAttr(t, ev, "pricing"))
+	require.Equal(t, "100.000000000000000000", eventAttr(t, ev, "ask_otc"))
+	require.Equal(t, "0", eventAttr(t, ev, "premium_cap_bps"))
+	require.Equal(t, "0", eventAttr(t, ev, "sold_total"))
+	require.Equal(t, "340", eventAttr(t, ev, "window_utilization_bps")) // 8,5m/250m = 3,4%
 	require.Equal(t, payout.String(), eventAttr(t, ev, "btc_amount"))
 }
 
-// TestRedemption_ProgressiveRetentionTable (R4): payout com retenções de
-// 10%, 20%, 30%, 40% e 50% e fronteiras exatas da tabela.
+// TestRedemption_ProgressiveRetentionTable (R5): payout com retenções de
+// 15%, 30%, 45%, 60% e 75% e fronteiras exatas da tabela.
 func TestRedemption_ProgressiveRetentionTable(t *testing.T) {
 	// cap = 250.000.000 sat; 1 LUG = 10.000 sat (gross = lug × 10.000).
 	cases := []struct {
@@ -179,20 +211,20 @@ func TestRedemption_ProgressiveRetentionTable(t *testing.T) {
 		wantRet  string
 		wantOrcl string
 	}{
-		{"abaixo de 25% (10%)", 5000, "1000", "45000000", "5000000", "50000000"},
-		{"fronteira exata 25% → 20%", 6250, "2000", "50000000", "12500000", "62500000"},
-		{"abaixo de 50% (20%)", 10000, "2000", "80000000", "20000000", "100000000"},
-		{"fronteira exata 50% → 30%", 12500, "3000", "87500000", "37500000", "125000000"},
-		{"abaixo de 75% (30%)", 15000, "3000", "105000000", "45000000", "150000000"},
-		{"fronteira exata 75% → 40%", 18750, "4000", "112500000", "75000000", "187500000"},
-		{"abaixo de 90% (40%)", 20000, "4000", "120000000", "80000000", "200000000"},
-		{"fronteira exata 90% → 50%", 22500, "5000", "112500000", "112500000", "225000000"},
-		{"acima de 90% (50%)", 23750, "5000", "118750000", "118750000", "237500000"},
+		{"abaixo de 25% (15%)", 5000, "1500", "42500000", "7500000", "50000000"},
+		{"fronteira exata 25% → 30%", 6250, "3000", "43750000", "18750000", "62500000"},
+		{"abaixo de 50% (30%)", 10000, "3000", "70000000", "30000000", "100000000"},
+		{"fronteira exata 50% → 45%", 12500, "4500", "68750000", "56250000", "125000000"},
+		{"abaixo de 75% (45%)", 15000, "4500", "82500000", "67500000", "150000000"},
+		{"fronteira exata 75% → 60%", 18750, "6000", "75000000", "112500000", "187500000"},
+		{"abaixo de 90% (60%)", 20000, "6000", "80000000", "120000000", "200000000"},
+		{"fronteira exata 90% → 75%", 22500, "7500", "56250000", "168750000", "225000000"},
+		{"acima de 90% (75%)", 23750, "7500", "59375000", "178125000", "237500000"},
 		// fronteiras imediatamente abaixo de cada degrau
-		{"1 sat abaixo de 25% (10%)", 6249, "1000", "56241000", "6249000", "62490000"},
-		{"1 sat abaixo de 50% (20%)", 12499, "2000", "99992000", "24998000", "124990000"},
-		{"1 sat abaixo de 75% (30%)", 18749, "3000", "131243000", "56247000", "187490000"},
-		{"1 sat abaixo de 90% (40%)", 22499, "4000", "134994000", "89996000", "224990000"},
+		{"1 sat abaixo de 25% (15%)", 6249, "1500", "53116500", "9373500", "62490000"},
+		{"1 sat abaixo de 50% (30%)", 12499, "3000", "87493000", "37497000", "124990000"},
+		{"1 sat abaixo de 75% (45%)", 18749, "4500", "103119500", "84370500", "187490000"},
+		{"1 sat abaixo de 90% (60%)", 22499, "6000", "89996000", "134994000", "224990000"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -229,19 +261,19 @@ func TestRedemption_BelowMinimumRejected(t *testing.T) {
 
 func TestRedemption_Minimum10LugAccepted(t *testing.T) {
 	f, redeemer, _ := redemptionFixture(t)
-	lugAmt := types.MinRedemptionLug() // 10 LUG → 100.000 sat gross; 10% ret → 90.000 sat
+	lugAmt := types.MinRedemptionLug() // 10 LUG → 100.000 sat gross; 15% ret → 85.000 sat
 	resp, err := f.keeper.Redemption(f.ctx, &types.MsgRedemption{
 		Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC",
 	})
 	require.NoError(t, err)
 	require.Equal(t, "100000", resp.BtcAmountOracle.String())
-	require.Equal(t, "90000", resp.BtcAmount.String())
+	require.Equal(t, "85000", resp.BtcAmount.String())
 }
 
 // TestRedemption_WindowCap25AnchoredAtOpening: cap de 25% da reserva na
-// ABERTURA da janela (10 BTC → 2,5 BTC), não do saldo corrente. Com 90% do cap
-// já gasto e reserva corrente 7,75 BTC, um resgate com valor bruto de 40m sat
-// usa retenção 50% (20m sat) e cabe no cap restante ancorado (245m ≤ 250m);
+// ABERTURA da janela (10 BTC → 2,5 BTC), não do saldo corrente. Com 225m do
+// cap já gastos e reserva corrente 7,75 BTC, um resgate com valor bruto de 40m
+// sat usa retenção 75% (10m sat) e cabe no cap restante ancorado (235m ≤ 250m);
 // se o cap fosse 25% do saldo corrente (1,9375 BTC) já estaria excedido.
 func TestRedemption_WindowCap25AnchoredAtOpening(t *testing.T) {
 	reserve := sdkmath.NewInt(775_000_000) // 1e9 − 225m já liberados
@@ -259,24 +291,24 @@ func TestRedemption_WindowCap25AnchoredAtOpening(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, "40000000", resp.BtcAmountOracle.String())
-	require.Equal(t, "20000000", resp.BtcAmount.String())
+	require.Equal(t, "10000000", resp.BtcAmount.String())
 	ev := redemptionEvent(t, sdk.UnwrapSDKContext(f.ctx), "redemption")
-	require.Equal(t, "5000", eventAttr(t, ev, "retention_bps"))
-	require.Equal(t, "9800", eventAttr(t, ev, "window_utilization_bps")) // 245m/250m
+	require.Equal(t, "7500", eventAttr(t, ev, "retention_bps"))
+	require.Equal(t, "9400", eventAttr(t, ev, "window_utilization_bps")) // 235m/250m
 	require.Equal(t, "250000000", eventAttr(t, ev, "window_cap"))
-	require.Equal(t, "245000000", eventAttr(t, ev, "window_spent"))
+	require.Equal(t, "235000000", eventAttr(t, ev, "window_spent"))
 }
 
-// TestRedemption_RejectsWhenEven50PercentDoesNotFit: com 240m/250m já gastos,
-// um resgate bruto de 40m sat retém 50% (20m) e ainda excede o cap (260m > 250m)
+// TestRedemption_RejectsWhenEven75PercentDoesNotFit: com 245m/250m já gastos,
+// um resgate bruto de 40m sat retém 75% (10m) e ainda excede o cap (255m > 250m)
 // → rejeitado, nada queima.
-func TestRedemption_RejectsWhenEven50PercentDoesNotFit(t *testing.T) {
-	reserve := sdkmath.NewInt(760_000_000)
+func TestRedemption_RejectsWhenEven75PercentDoesNotFit(t *testing.T) {
+	reserve := sdkmath.NewInt(755_000_000)
 	f, redeemer := redemptionFixtureReserve(t, reserve)
 	now := sdk.UnwrapSDKContext(f.ctx).BlockTime().Unix()
 	require.NoError(t, f.keeper.RedemptionWindow.Set(f.ctx, types.GenesisIntKV{
 		Key:   itoa(now),
-		Value: sdkmath.NewInt(240_000_000),
+		Value: sdkmath.NewInt(245_000_000),
 	}))
 	require.NoError(t, f.keeper.RedemptionWindowOpening.Set(f.ctx, sdkmath.NewInt(1_000_000_000)))
 
@@ -323,12 +355,12 @@ func TestRedemption_WindowResetsAfter30Days(t *testing.T) {
 		Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC",
 	})
 	require.NoError(t, err, "janela expirada tem de reabrir com gasto zero")
-	require.Equal(t, "9000000", resp.BtcAmount.String())
+	require.Equal(t, "8500000", resp.BtcAmount.String())
 	vault, err := f.keeper.OtcVault.Get(f.ctx)
 	require.NoError(t, err)
-	require.Equal(t, reserve.Sub(sdkmath.NewInt(9_000_000)).String(), vault.RetainedAssets[0].Amount.String())
+	require.Equal(t, reserve.Sub(sdkmath.NewInt(8_500_000)).String(), vault.RetainedAssets[0].Amount.String())
 	ev := redemptionEvent(t, sdk.UnwrapSDKContext(f.ctx), "redemption")
-	require.Equal(t, "9000000", eventAttr(t, ev, "window_spent"))
+	require.Equal(t, "8500000", eventAttr(t, ev, "window_spent"))
 	require.Equal(t, "250000000", eventAttr(t, ev, "window_cap"))
 }
 
@@ -379,14 +411,14 @@ func TestRedemption_TwapBlocksFailClosed(t *testing.T) {
 		f, redeemer, _ := redemptionFixture(t)
 		params, err := f.keeper.Params.Get(f.ctx)
 		require.NoError(t, err)
-		params.RedemptionTwapMinLiquidity = sdkmath.NewInt(20_000_000_000) // 20.000 USDCTest > reserva 10.000
+		params.RedemptionTwapMinLiquidity = sdkmath.NewInt(200_000_000_000) // 200.000 USDCTest > reserva 100.000
 		require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 		_, err = f.keeper.Redemption(f.ctx, &types.MsgRedemption{Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC"})
 		require.ErrorIs(t, err, types.ErrTwapInsufficientLiquidity)
 		require.Empty(t, f.bank.burns)
 
-		// Parâmetro ajustado para baixo: aceita (TWAP = 10, retenção 10%).
-		params.RedemptionTwapMinLiquidity = sdkmath.NewInt(5_000_000_000) // 5.000 USDCTest
+		// Parâmetro ajustado para baixo: aceita (TWAP = 10, retenção 15%).
+		params.RedemptionTwapMinLiquidity = sdkmath.NewInt(50_000_000_000) // 50.000 USDCTest
 		require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 		_, err = f.keeper.Redemption(f.ctx, &types.MsgRedemption{Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC"})
 		require.NoError(t, err)
@@ -423,8 +455,8 @@ func TestRedemption_TwapBlocksFailClosed(t *testing.T) {
 }
 
 // TestRedemption_IgnoresIsolatedSpot: o preço spot corrente isolado não é
-// usado; só a integral TWAP de 24h. Alterar as reservas agora (spot 100×)
-// não muda o payout.
+// usado; só a integral TWAP. Alterar as reservas agora (spot 100×) não muda o
+// payout.
 func TestRedemption_IgnoresIsolatedSpot(t *testing.T) {
 	f, redeemer, _ := redemptionFixture(t)
 	pair, err := f.keeper.PoolPairs.Get(f.ctx, types.TwapQuoteDenom)
@@ -438,7 +470,7 @@ func TestRedemption_IgnoresIsolatedSpot(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, "10000000", resp.BtcAmountOracle.String(), "TWAP de 24h = 10, não o spot manipulado")
-	require.Equal(t, "9000000", resp.BtcAmount.String())
+	require.Equal(t, "8500000", resp.BtcAmount.String())
 }
 
 // TestRedemption_DoesNotUseBasket (R4): pernas fiat da cesta a zero não
@@ -457,7 +489,7 @@ func TestRedemption_DoesNotUseBasket(t *testing.T) {
 		Redeemer: redeemer, LugAmount: lugAmt, BtcDenom: "ibc/BTC",
 	})
 	require.NoError(t, err, "o Redemption não pode depender da cesta")
-	require.Equal(t, "9000000", resp.BtcAmount.String())
+	require.Equal(t, "8500000", resp.BtcAmount.String())
 }
 
 func TestRedemption_StaleFixingPaused(t *testing.T) {
@@ -502,7 +534,7 @@ func TestRedemption_MinBtcOutProtection(t *testing.T) {
 
 	lugAmt := sdkmath.NewInt(100).MulRaw(1_000_000_000_000_000_000)
 	oracle := oracleBtcForTwap(lugAmt)
-	payout := oracle.MulRaw(9000).QuoRaw(10_000)
+	payout := oracle.MulRaw(8500).QuoRaw(10_000)
 
 	_, err := f.keeper.Redemption(f.ctx, &types.MsgRedemption{
 		Redeemer:  redeemer,

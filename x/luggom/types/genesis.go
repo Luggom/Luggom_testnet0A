@@ -1,5 +1,7 @@
 package types
 
+import sdkmath "cosmossdk.io/math"
+
 // DefaultGenesis returns the default genesis state
 func DefaultGenesis() *GenesisState {
 	params := DefaultParams()
@@ -10,6 +12,14 @@ func DefaultGenesis() *GenesisState {
 
 	return &GenesisState{
 		Params: params,
+		// R5: cofre OTC nasce com os contadores em zero (otc_sold_total,
+		// total_lug_burned) e sem lastro retido.
+		OtcVault: OtcVault{
+			AccumulatedLug: sdkmath.ZeroInt(),
+			RetainedAssets: []*OtcRetainedAsset{},
+			TotalLugBurned: sdkmath.ZeroInt(),
+			OtcSoldTotal:   sdkmath.ZeroInt(),
+		},
 	}
 }
 

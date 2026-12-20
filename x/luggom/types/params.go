@@ -26,13 +26,21 @@ func NewParams() Params {
 		// 0A (Etapa 4) — Redemption/gate: defaults SEGUROS (N-03).
 		// Decisão do dono 13/dez/2026 (R4): cap 25% da reserva por janela de
 		// 30 dias (2500 bps — NUNCA 0: Validate recusa). A retenção fixa de
-		// 15% foi substituída pela retenção progressiva 10%..50% calculada
-		// pela utilização da janela (não é param).
+		// 15% foi substituída pela retenção progressiva 15%..75% calculada
+		// pela utilização da janela (não é param) — R5.
 		RedemptionWindowCapBps:    2500, // 25% da reserva na abertura da janela
 		RedemptionWindowDays:      30,
 		RedemptionTwapMinLiquidity: DefaultTwapMinLiquidity(),
 		// R4: lote mínimo da OTC como parâmetro protegido no genesis (default 100 LUG).
-		OtcMinLotLug:              DefaultOtcMinLotLug(),
+		OtcMinLotLug: DefaultOtcMinLotLug(),
+		// R5: tranches do OTC (250M a US$0,25; 250M a US$0,50; depois cesta) e
+		// guarda N2 do Redemption (spread 0; banda rápida 25%).
+		OtcTranche1LimitLug:       DefaultOtcTranche1LimitLug(),
+		OtcTranche1PriceUsd:       DefaultOtcTranche1PriceUsd(),
+		OtcTranche2LimitLug:       DefaultOtcTranche2LimitLug(),
+		OtcTranche2PriceUsd:       DefaultOtcTranche2PriceUsd(),
+		RedemptionOtcSpreadCapBps: DefaultRedemptionOtcSpreadCapBps,
+		RedemptionTwapFastBandBps: DefaultRedemptionTwapFastBandBps,
 		TaxEntityWhitelist:        DefaultGlobalTaxEntities(),
 		GovernmentEntityBlacklist: DefaultGovernmentEntities(),
 		BankProviders:             DefaultBankProviders(),
@@ -168,8 +176,8 @@ func (p Params) Validate() error {
 	// Retenção/cap/janela do resgate: faixas sanas; cap 0 é RECUSADO
 	// (fail-closed: cap desligado nunca é um estado válido — o Redemption
 	// também recusa em runtime se o store trouxer 0, ver redemption.go).
-	// R4: a retenção fixa (campo 38) foi removida; a retenção progressiva
-	// 10%..50% é determinística pela utilização da janela.
+	// R4/R5: a retenção fixa (campo 38) foi removida; a retenção progressiva
+	// 15%..75% é determinística pela utilização da janela.
 	if p.RedemptionWindowCapBps == 0 || p.RedemptionWindowCapBps > 10_000 {
 		return fmt.Errorf("redemption_window_cap_bps %d must be in (0,10000]: a zero cap would silently disable the redemption window cap (fail-closed, N-03)", p.RedemptionWindowCapBps)
 	}
@@ -183,6 +191,25 @@ func (p Params) Validate() error {
 	// R4: liquidez mínima do TWAP LUG/USDCTest (unidades base, 6 decimais).
 	if p.RedemptionTwapMinLiquidity.IsNil() || !p.RedemptionTwapMinLiquidity.IsPositive() {
 		return errors.New("redemption_twap_min_liquidity must be positive")
+	}
+	// R5: tranches OTC e guarda N2 do Redemption (todos protegidos no genesis).
+	if p.OtcTranche1LimitLug.IsNil() || !p.OtcTranche1LimitLug.IsPositive() {
+		return errors.New("otc_tranche1_limit_lug must be positive")
+	}
+	if p.OtcTranche2LimitLug.IsNil() || !p.OtcTranche2LimitLug.IsPositive() {
+		return errors.New("otc_tranche2_limit_lug must be positive")
+	}
+	if p.OtcTranche1PriceUsd.IsNil() || !p.OtcTranche1PriceUsd.IsPositive() {
+		return errors.New("otc_tranche1_price_usd must be positive")
+	}
+	if p.OtcTranche2PriceUsd.IsNil() || !p.OtcTranche2PriceUsd.IsPositive() {
+		return errors.New("otc_tranche2_price_usd must be positive")
+	}
+	if p.RedemptionOtcSpreadCapBps > 10_000 {
+		return fmt.Errorf("redemption_otc_spread_cap_bps %d must be in [0,10000]", p.RedemptionOtcSpreadCapBps)
+	}
+	if p.RedemptionTwapFastBandBps == 0 || p.RedemptionTwapFastBandBps > 10_000 {
+		return fmt.Errorf("redemption_twap_fast_band_bps %d must be in (0,10000]: zero/above-cap would disable or remove the fast-TWAP pricing band (fail-closed, R5)", p.RedemptionTwapFastBandBps)
 	}
 	// dust_reserve_address: quando preenchido, bech32 válido (Grupo C rotável).
 	if p.DustReserveAddress != "" {

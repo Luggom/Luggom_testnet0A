@@ -22,6 +22,10 @@ func TestRedemption_TwapFullDrainReseedNeedsFullWindow(t *testing.T) {
 	params.OtcBtcDenom = "ibc/BTC"
 	params.RedemptionWindowCapBps = 2500
 	params.RedemptionWindowDays = 30
+	// R5: ask OTC alto o suficiente para a guarda N2 não interferir neste
+	// teste de janela do TWAP (os valores reais 0,25/0,50 têm teste próprio).
+	params.OtcTranche1PriceUsd = sdkmath.LegacyMustNewDecFromStr("100")
+	params.OtcTranche2PriceUsd = sdkmath.LegacyMustNewDecFromStr("200")
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 
 	base := time.Unix(1_800_000_000, 0).UTC()
@@ -124,5 +128,5 @@ func TestRedemption_TwapFullDrainReseedNeedsFullWindow(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, "100000", resp.BtcAmountOracle.String())
-	require.Equal(t, "90000", resp.BtcAmount.String())
+	require.Equal(t, "85000", resp.BtcAmount.String())
 }

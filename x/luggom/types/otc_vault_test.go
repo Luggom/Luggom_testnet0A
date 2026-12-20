@@ -53,3 +53,12 @@ func TestDefaultOtcMinLotLugIs100Lug(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, want.String(), DefaultOtcMinLotLug().String())
 }
+
+// TestDefaultOtcTrancheParams (R5): tranches 250M a US$0,25 e 250M a US$0,50.
+func TestDefaultOtcTrancheParams(t *testing.T) {
+	wantLimit := "250000000000000000000000000" // 250.000.000 × 10^18
+	require.Equal(t, wantLimit, DefaultOtcTranche1LimitLug().String())
+	require.Equal(t, wantLimit, DefaultOtcTranche2LimitLug().String())
+	require.Equal(t, "0.250000000000000000", DefaultOtcTranche1PriceUsd().String())
+	require.Equal(t, "0.500000000000000000", DefaultOtcTranche2PriceUsd().String())
+}

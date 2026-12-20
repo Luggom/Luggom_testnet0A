@@ -8,15 +8,17 @@ import sdkmath "cosmossdk.io/math"
 // constantes/helpers do cofre e do resgate.
 //
 // OTC LOCKED vault state. Split ÚNICO: o cofre acumula 48% de cada mineração
-// (0A), sem tecto, e vende o LUG só por BTC, sempre ao preço da cesta, em
-// lotes mínimos definidos no genesis por params.otc_min_lot_lug (default 100
-// LUG) — sem teto percentual de saída do cofre.
+// (0A), sem tecto, e vende o LUG só por BTC, em lotes mínimos definidos no
+// genesis por params.otc_min_lot_lug (default 100 LUG) — sem teto percentual
+// de saída do cofre. R5: o preço segue tranches protegidas no genesis (os
+// primeiros 250M LUG a US$ 0,25; os 250M seguintes a US$ 0,50; depois volta à
+// cesta do dia), com otc_sold_total persistido no cofre.
 //
 // O BTC recebido é LASTRO: sai por (a) Redemption permissionless (TWAP local
-// LUG/USDCTest 24h, retenção progressiva 10%..50%, cap 25%/30d) e (b) gate de
-// reserva a 75% + quórum 40% + timelock 14d, só para destinos hardcoded
-// (custódia 1:1, buyback-&-burn, emergência do oráculo). O LUG do cofre só sai
-// COMPRADO, nunca por voto.
+// LUG/USDCTest 24h e 1h, retenção progressiva 15%..75%, cap 25%/30d, guarda N2
+// contra o ask OTC marginal) e (b) gate de reserva a 75% + quórum 40% +
+// timelock 14d, só para destinos hardcoded (custódia 1:1, buyback-&-burn,
+// emergência do oráculo). O LUG do cofre só sai COMPRADO, nunca por voto.
 
 // otcAllowedAssets são os únicos ativos aceites na venda do cofre (§13.117):
 // o LUG do cofre troca só por BTC. O PAXG foi descartado — é um claim regulado
@@ -38,6 +40,41 @@ var defaultOtcMinLotLug = func() sdkmath.Int {
 // DefaultOtcMinLotLug devolve o default de genesis do lote mínimo da OTC (100 LUG).
 func DefaultOtcMinLotLug() sdkmath.Int { return defaultOtcMinLotLug }
 
+// --- R5 (testnet0A): tranches do OTC ---
+
+var defaultOtcTranche1LimitLug = func() sdkmath.Int {
+	v, ok := sdkmath.NewIntFromString("250000000000000000000000000") // 250.000.000 × 10^18
+	if !ok {
+		panic("bad defaultOtcTranche1LimitLug")
+	}
+	return v
+}()
+
+var defaultOtcTranche2LimitLug = func() sdkmath.Int {
+	v, ok := sdkmath.NewIntFromString("250000000000000000000000000") // 250.000.000 × 10^18
+	if !ok {
+		panic("bad defaultOtcTranche2LimitLug")
+	}
+	return v
+}()
+
+var (
+	defaultOtcTranche1PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.25")
+	defaultOtcTranche2PriceUsd = sdkmath.LegacyMustNewDecFromStr("0.50")
+)
+
+// DefaultOtcTranche1LimitLug devolve o default de genesis da 1ª tranche (250M LUG).
+func DefaultOtcTranche1LimitLug() sdkmath.Int { return defaultOtcTranche1LimitLug }
+
+// DefaultOtcTranche2LimitLug devolve o default de genesis da 2ª tranche (250M LUG).
+func DefaultOtcTranche2LimitLug() sdkmath.Int { return defaultOtcTranche2LimitLug }
+
+// DefaultOtcTranche1PriceUsd devolve o default da 1ª tranche (0,25 USD/LUG).
+func DefaultOtcTranche1PriceUsd() sdkmath.LegacyDec { return defaultOtcTranche1PriceUsd }
+
+// DefaultOtcTranche2PriceUsd devolve o default da 2ª tranche (0,50 USD/LUG).
+func DefaultOtcTranche2PriceUsd() sdkmath.LegacyDec { return defaultOtcTranche2PriceUsd }
+
 // OtcAllowedAssets devolve os denoms aceites na venda do cofre.
 func OtcAllowedAssets() []string {
 	return append([]string(nil), otcAllowedAssets...)
@@ -54,7 +91,8 @@ func IsOtcAllowedAsset(denom string) bool {
 }
 
 // ValidateOtcSale valida as regras da venda do cofre: só BTC e lote mínimo
-// parametrizado no genesis (params.otc_min_lot_lug). O preço é a cesta do dia.
+// parametrizado no genesis (params.otc_min_lot_lug). O preço é definido pelas
+// tranches protegidas R5 (e depois pela cesta do dia).
 func ValidateOtcSale(assetDenom string, lugAmount, minLot sdkmath.Int) error {
 	if !IsOtcAllowedAsset(assetDenom) {
 		return ErrOtcAssetNotAllowed.Wrapf("%q (só BTC)", assetDenom)
