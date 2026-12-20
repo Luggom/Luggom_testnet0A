@@ -347,4 +347,4 @@ OTC 100, cesta no BuyOtc) está íntegra. N2 continua apenas documentado, sem gu
 2. Tabela de alocação e endereços finais **pendentes de aprovação do dono**.
 3. Genesis final **não gerado**.
 
-Próximo passo: confirmação final curta do Gemini 4 Neon sobre este mesmo estado do código.
+Próximo passo: confirmação final curta do REDTEAM-CHARLIE sobre este mesmo estado do código.

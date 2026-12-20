@@ -1,7 +1,7 @@
 # JUIZ R4 — testnet0A (TWAP + OTC 100 LUG) — engenheiro_WhiteHat, PRIMEIRO JUIZ
 
 - **Data:** 16/dez/2026
-- **Papel:** PRIMEIRO JUIZ da R4. Adjudico os 4 achados P2 do auditor independente (GLM) contra o
+- **Papel:** PRIMEIRO JUIZ da R4. Adjudico os 4 achados P2 do auditor independente (REDTEAM-ALPHA) contra o
   código real e reaudito os pontos críticos do §11.
 - **Escopo:** somente `/home/mr-holdem/audit-luggom`, READ-ONLY no código. Única escrita: este ficheiro.
 - **Restrições cumpridas:** sem sudo; sem `.env`/chaves/`priv_validator_key`; sem rede/VPS; sem
@@ -78,7 +78,7 @@ ok  	luggom/x/luggom/keeper	0.177s
 
 ---
 
-## 2. Adjudicação dos achados P2 do GLM
+## 2. Adjudicação dos achados P2 do REDTEAM-ALPHA
 
 ### A1 — TWAP sub-acumula com reservas a zero → **CONFIRMAR (com ressalva na direção do viés)**
 
@@ -94,7 +94,7 @@ Confirmo o mecanismo no código real:
 - `x/luggom/keeper/twap.go:231` — `twap := cumNow.Sub(cumAt).QuoInt64(types.TwapWindowSeconds)` —
   divide sempre por 86400, logo o trecho seco entra na média como preço 0.
 
-**Ressalva à conclusão do GLM.** O GLM escreveu "não há caminho para **inflar** payout". Isso está
+**Ressalva à conclusão do REDTEAM-ALPHA.** O REDTEAM-ALPHA escreveu "não há caminho para **inflar** payout". Isso está
 errado e eu refuto essa parte: o mesmo mecanismo tem o sentido inverso. Ver achado novo **N1** —
 `pool.go:84` (`if pair.LugReserve.IsPositive() && pair.AssetReserve.IsPositive()`) faz com que um
 `AddLiquidity` sobre um par zerado **fixe o preço livremente**. O viés deflacionista do trecho seco
@@ -128,7 +128,7 @@ ambos os ramos, ou recusar o import).
 - Leitura: `x/luggom/keeper/twap.go:191` — idem, walk completo em cada leitura do TWAP.
 
 n é limitado pela poda à janela de 24h + âncora (`twap.go:103-125`), mas **cresce com o nº de
-mutações da pool em 24h**. O GLM classificou isto como "sem impacto de segurança"; eu acrescento o
+mutações da pool em 24h**. O REDTEAM-ALPHA classificou isto como "sem impacto de segurança"; eu acrescento o
 enquadramento de DoS no achado novo **N4**.
 
 **Bloqueia a testnet0a? Não.** **Pendência pré-mainnet: Sim.**
@@ -247,7 +247,7 @@ ocorrências. Preço = `k.TwapLugUsdctest` (`redemption.go:191`); `btc_usd` só 
 
 ### N1 — P2 (pré-mainnet) — Reset de preço pelo LP único: drenar + re-semear fixa o TWAP em qualquer valor
 
-O GLM tratou A1 só como viés **anti**-redeemer. O mesmo caminho tem o sentido inverso, e esse é o
+O REDTEAM-ALPHA tratou A1 só como viés **anti**-redeemer. O mesmo caminho tem o sentido inverso, e esse é o
 risco económico real:
 
 1. `pool.go:214-216` — o LP único faz `RemoveLiquidity` com 100% das shares → reservas a zero
@@ -292,7 +292,7 @@ incondicionalmente. Um genesis com `RedemptionWindow` preenchida e abertura 0/ni
 (`redemption.go:231-233` recusa abertura zero), logo é latente; mas um genesis legacy/editado à mão
 cai nele. Correção: importar a abertura sempre que `win.Key != ""`.
 
-### N4 — P2 (pré-mainnet) — A3 tem um enquadramento de DoS que o GLM não stated
+### N4 — P2 (pré-mainnet) — A3 tem um enquadramento de DoS que o REDTEAM-ALPHA não stated
 
 `twap.go:191` percorre **todas** as observações dentro de uma tx de Redemption. As observações são
 limitadas pela poda à janela de 24h + âncora, mas esse limite é o **nº de mutações da pool em 24h**,
@@ -308,7 +308,7 @@ intervalo/chave (procurar a âncora com `Walk` sobre um range limitado, ou mante
 ## 5. Veredito
 
 Adjudicação: **A1, A2, A3, A4 — todos CONFIRMADOS** no código real, todos P2, nenhum bloqueia a
-testnet0a. A conclusão do GLM sobre A1 ("não há caminho para inflar payout") fica **parcialmente
+testnet0a. A conclusão do REDTEAM-ALPHA sobre A1 ("não há caminho para inflar payout") fica **parcialmente
 refutada** — ver N1. Achados novos: N1, N2, N3, N4 — nenhum P0/P1, nenhum bloqueia a testnet0a.
 
 O delta R4 implementa fielmente as 8 decisões do §11: TWAP local de 24h só do par LUG/USDCTest com
@@ -339,5 +339,5 @@ Este "Sim" **não** se estende à mainnet.
    (`TESTNET/GENESIS_0A_ALLOCATION.md`).
 3. Genesis final **não gerado**.
 
-Se o dono confirmar o "Sim", o Gemini 4 Neon faz a confirmação final dos pontos críticos
+Se o dono confirmar o "Sim", o REDTEAM-CHARLIE faz a confirmação final dos pontos críticos
 (§3.1 a §3.9) sobre este mesmo estado do código.

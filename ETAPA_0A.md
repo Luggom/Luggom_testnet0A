@@ -8,7 +8,7 @@
 
 1. `/home/mr-holdem/Desktop/Auditoria passo a passo.txt` (runbook — base + Etapa 4)
 2. `Desktop/Luggom_testnet0A.md` — handoff da rede; **§4.1 (chain code), §5 (critérios), §6 (reset)**
-3. `.auditoria/planodecorrecao.md` — plano de correção do tribunal (MiniMax M4)
+3. `.auditoria/planodecorrecao.md` — plano de correção do tribunal (REDTEAM-BRAVO)
 4. `.auditoria/decisoes_0a.md` — **decisões firmadas do dono** (este é o que manda)
 5. `Projeto Luggom/luggom/docs/TOKENOMICS-0A.md` — spec do split novo
 
@@ -29,7 +29,7 @@ Deixar o **código do worktree pronto e testado** para virar o binário da `lugg
 implementando `planodecorrecao.md` + `decisoes_0a.md`. **Ponto de parada do build = código pronto +
 `go test` verde + resumo dos módulos novos.**
 ⚠️ **GATE de lançamento:** a subida da rede (push/Telegram/validadores/genesis) **só avança depois
-do SEGUNDO JUIZ (Fase 7, Gemini 4 Neon) dar veredito "Sim"**, e é ordem do dono.
+do SEGUNDO JUIZ (Fase 7, REDTEAM-CHARLIE) dar veredito "Sim"**, e é ordem do dono.
 
 ---
 
@@ -164,11 +164,11 @@ npm run gen:html               # se os .html forem gerados
 Deploy do site é fluxo do dono (gitignored; separado do push do chain code) — **não** é push ao GitHub
 deste worktree.
 
-## FASE 7 — SEGUNDO JUIZ (Gemini 4 Neon) — GATE ANTES DO LANÇAMENTO
+## FASE 7 — SEGUNDO JUIZ (REDTEAM-CHARLIE) — GATE ANTES DO LANÇAMENTO
 
 > Objetivo: re‑auditoria independente do diff da 0A antes de o dono decidir subir.
 > ⚠️ **GATE:** **NADA avança para push/Telegram/genesis/launch sem o veredito do Segundo Juiz.**
-> Roda em **OUTRA sessão**, com `/model` → **Gemini 4 Neon** (financeira `$$$`, modo lite/direcionado).
+> Roda em **OUTRA sessão**, com `/model` → **REDTEAM-CHARLIE** (financeira `$$$`, modo lite/direcionado).
 > **READ‑ONLY** (não altera código, não faz push, não toca a rede).
 
 **Quando:** depois de Fase 1–6 concluídas + `go test ./...`/`go vet` verdes.
@@ -184,10 +184,10 @@ deste worktree.
 **Regras:** READ‑ONLY (única escrita = `.auditoria/segundo_juiz0a.md`); ANTI‑ALUCINAÇÃO
 (`arquivo:linha` + trecho literal; sem prova = NÃO VERIFICADO); sem `sudo`; sem `.env`/chaves; sem rede.
 
-**Prompt pronto para o Gemini (OUTRA sessão, `/model` → Gemini 4 Neon):**
+**Prompt pronto para o REDTEAM-CHARLIE (OUTRA sessão, `/model` → REDTEAM-CHARLIE):**
 ```
 Você é engenheiro_WhiteHat, SEGUNDO JUIZ, auditor independente de blockchain Cosmos SDK.
-Motor: Gemini 4 Neon (vistoria final da 0A). Trabalhe SÓ em /home/mr-holdem/audit-luggom.
+Motor: REDTEAM-CHARLIE (vistoria final da 0A). Trabalhe SÓ em /home/mr-holdem/audit-luggom.
 Confirme: git rev-parse HEAD (deve ser f37c577). Não use sudo.
 
 Leia: /home/mr-holdem/audit-luggom/ETAPA_0A.md · .auditoria/decisoes_0a.md ·
@@ -270,7 +270,7 @@ Welcome to testnet-0A — and thank you to every validator who kept testnet01 al
 - [ ] Ficheiros pendentes de decisão do dono listados (ex.: **% do cap por janela** do
       Redemption; confirmação do **id do mercado_pago**; modelo de regeneração do proto/buf).
 - **AO FINAL:** NÃO push, NÃO Telegram, NÃO launch, NÃO genesis final. Entregar o resumo.
-- **⚠️ GATE:** Nada sobe até `.auditoria/segundo_juiz0a.md` (Fase 7, Gemini 4 Neon) dar veredito
+- **⚠️ GATE:** Nada sobe até `.auditoria/segundo_juiz0a.md` (Fase 7, REDTEAM-CHARLIE) dar veredito
   **"OK para lançamento: Sim"**. Sem isso, a 0A NÃO avança.
 
 > Próximo passo (quando o dono decidir subir): §6/§7 do `Luggom_testnet0A.md` — pub do binário/

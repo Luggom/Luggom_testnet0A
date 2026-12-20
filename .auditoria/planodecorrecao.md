@@ -1,6 +1,6 @@
 # PLANO DE CORREÇÃO — TRIBUNAL (FASE 3)
 
-- **Motor:** MiniMax M4 (juiz da testnet01, por decisão do dono)
+- **Motor:** REDTEAM-BRAVO (juiz da testnet01, por decisão do dono)
 - **Alvo:** `/home/mr-holdem/audit-luggom` — `origin/main@f37c577`
 - **HEAD confirmado:** `f37c577f8512479ef3d8b3fd8d1877625fe2a64f` (`git rev-parse HEAD`) ✅
 - **Chain-id:** `luggom-test01` (testnet, sem valor monetário)

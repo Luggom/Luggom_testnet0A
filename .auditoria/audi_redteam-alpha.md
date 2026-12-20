@@ -1,6 +1,6 @@
 # AUDITORIA ESTÁTICA — ETAPA 1B (audi_redteam-alpha.md)
 
-- **Motor/modelo:** **CONFIRMADO PELO OPERADOR** — antes e depois desta rodada, `/model` mostrava **GLM-5.3 Flash** (OpenRouter `z-ai/glm-5.3-flash`). Nota: o prompt pede o id nativo `zai-org/glm-5.3` (**não** o Flash); divergência de variante a registar. O motor não é verificável pelo próprio agente — o registo é a palavra do operador.
+- **Motor/modelo:** **CONFIRMADO PELO OPERADOR** — antes e depois desta rodada, `/model` mostrava **REDTEAM-ALPHA** (OpenRouter `REDTEAM-ALPHA`). Nota: o prompt pede o id nativo `REDTEAM-ALPHA` (**não** o Flash); divergência de variante a registar. O motor não é verificável pelo próprio agente — o registo é a palavra do operador.
 - **⚠️ INDEPENDÊNCIA (contexto, não motor):** esta mesma sessão **já executou a ETAPA 1A**, e o conteúdo do `audi_redteam-delta.md` está no contexto da sessão (não o re-li nesta rodada, conforme instruído). Trocar o motor não apaga o contexto anterior. Achados marcados **convergência** devem, por isso, ser tratados com reserva no tribunal da Etapa 3; para independência estrita, re-executar o 1B numa **sessão limpa** com o motor da rodada.
 - **Alvo:** `/home/mr-holdem/audit-luggom` — `origin/main@f37c577` (`f37c577f8512479ef3d8b3fd8d1877625fe2a64f`), binário `testnet-2026-11-19` (`7fa7dfc`), chain-id `luggom-test01`.
 - **Prova código == binário:** `git diff --name-only 7fa7dfc..HEAD | grep -vE '\.md$'` → **vazio**.
@@ -265,6 +265,6 @@
 - **M-01** — OTC drenável: `otc_btc_denom` aceita `uluggom` (`params.go:119-122` vs exclusão de `:139`) + `btc_usd` sem banda/guarda (`oracle_update.go:103`; `oracle_usd.go:362-371`) + sem frescura (`frozen.go:20` nunca usada; `otc_buy.go:48,67`).
 - **M-02** — Escrows nunca removidos (grep `EscrowTrades.Remove` = 0) + walk O(n) por bloco (`escrow.go:247`) + `timeout_minutes` sem teto (`tx.proto:703`) + block-gas-meter pode ser infinito (`baseapp.go:664-673`) → bloat/halt eventual.
 - **B-01** — `LockAtom`/`IsAtomQualified` sem allowlist de denom (`atom_lock.go:29-44,130-133`); sem Msg/CLI/Query (prova), logo latente — corrigir antes de expor.
-- **⚠️ Validez da independência:** motor confirmado pelo operador (GLM-5.3 Flash, variante ≠ id nativo do prompt), mas o **contexto** da sessão já contém a 1A — os achados em convergência devem ser re-ponderados no tribunal; para independência estrita, re-executar em sessão limpa.
+- **⚠️ Validez da independência:** motor confirmado pelo operador (REDTEAM-ALPHA, variante ≠ id nativo do prompt), mas o **contexto** da sessão já contém a 1A — os achados em convergência devem ser re-ponderados no tribunal; para independência estrita, re-executar em sessão limpa.
 
 **Arquivo salvo:** `/home/mr-holdem/audit-luggom/.auditoria/audi_redteam-alpha.md`

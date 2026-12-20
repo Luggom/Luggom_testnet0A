@@ -1,14 +1,14 @@
 # JUIZ R5 (PRIMEIRO JUIZ) — testnet0A — delta R5: tranches OTC + guarda N2 + retenção 15%–75% + trava rápida de 1h
 
 - **Data:** 20/dez/2026
-- **Papel:** PRIMEIRO JUIZ do delta R5. Confirmo/refuto os achados do auditor independente (GLM-5.3Flash,
+- **Papel:** PRIMEIRO JUIZ do delta R5. Confirmo/refuto os achados do auditor independente (REDTEAM-ALPHA,
   `.auditoria/auditoria_r5_redteam-alpha.md`) **no código real** e emito o veredito de lançamento.
-  O Gemini 4 Neon só será chamado depois, se eu aprovar.
+  O REDTEAM-CHARLIE só será chamado depois, se eu aprovar.
 - **Repo:** `/home/mr-holdem/audit-luggom` (worktree; `.git` → `gitdir: …/luggom-github/.git/worktrees/audit-luggom`).
 - **Modo:** READ-ONLY para código, testes, docs e site. **Única escrita: este ficheiro.**
   Sem sudo, `.env`, chaves, `priv_validator_key`, rede/VPS. Sem commit/push/Telegram/genesis/release/deploy.
   Não corrigi código. Não aprovei gentxs/genesis (fluxo paralelo).
-- **Método:** as alegações do GLM e do construtor (`correcoes_r5_tranches_n2.md`) **não foram usadas como prova**.
+- **Método:** as alegações do REDTEAM-ALPHA e do construtor (`correcoes_r5_tranches_n2.md`) **não foram usadas como prova**.
   Cada ponto foi relido no código com `arquivo:linha` + trecho literal, e build/vet/testes foram
   reexecutados offline, sem pipe a mascarar exit code.
 
@@ -32,9 +32,9 @@ Nenhum ficheiro de `app/`, `cmd/`, `scripts/`, `TESTNET/`, staking/validator/gen
 
 ---
 
-## 2) Tabela dos três P2 do GLM
+## 2) Tabela dos três P2 do REDTEAM-ALPHA
 
-| ID | Alegação do GLM | Veredicto do juiz | Bloqueia a testnet0A? |
+| ID | Alegação do REDTEAM-ALPHA | Veredicto do juiz | Bloqueia a testnet0A? |
 |---|---|---|---|
 | **A3** | Overflow **int64** em `redemption.go:103-115` e `:173` com reserva > ~9,2M BTC (9,2e14 sats); pré-existente da R4; hardening pré-mainnet | **REFUTADO no mérito** (mecanismo e limiar numéricos errados). **CONFIRMADO** apenas: as linhas são pré-existentes da R4 e a R5 não as piorou | **Não** |
 | **A4** | Import aceita `otc_sold_total` inflado (genesis editado à mão) e empurra o ask marginal para a cesta, relaxando a guarda N2 | **CONFIRMADO** (comportamento real verificado); é invariante/checklist do genesis final, não defeito do delta | **Não** |
@@ -42,7 +42,7 @@ Nenhum ficheiro de `app/`, `cmd/`, `scripts/`, `TESTNET/`, staking/validator/gen
 
 ### 2.1 A3 — REFUTADO no mérito
 
-O GLM escreveu "podem estourar **int64** com reserva > ~9,2M BTC (9,2e14 sats)". Isso não corresponde ao
+O REDTEAM-ALPHA escreveu "podem estourar **int64** com reserva > ~9,2M BTC (9,2e14 sats)". Isso não corresponde ao
 código: **não existe aritmética int64 nessas linhas**. `projected`, `winSpent`, `payout` e `windowCap` são
 `sdkmath.Int` (big.Int com tecto de 256 bits), e `MulRaw` **não** faz wrap silencioso — entra em **panic**.
 
@@ -71,7 +71,7 @@ func (i Int) Mul(i2 Int) (res Int) { x, err := i.SafeMul(i2); if err != nil { pa
 Consequências:
 
 - O limiar real de `projected.MulRaw(10_000)` é `projected > 2^256 / 10^4 ≈ 1,16e73` satoshis
-  (≈ 1,16e65 BTC) — **cerca de 59 ordens de grandeza acima** dos 9,2e14 sats do GLM. Inalcançável.
+  (≈ 1,16e65 BTC) — **cerca de 59 ordens de grandeza acima** dos 9,2e14 sats do REDTEAM-ALPHA. Inalcançável.
 - Se algum dia ocorresse, o modo de falha é **panic → recuperado pelo `baseapp.runTx`** (a msg corre em
   contexto em cache): a tx falha e **nada é escrito**. Não é wrap silencioso, não é payout errado e não
   é halt de cadeia (não está em `BeginBlock`). Fail-closed.
@@ -190,7 +190,7 @@ binário R5 (init/export) antes de qualquer uso.
 | Defaults corretos | **CONFIRMADO** | `x/luggom/types/params.go:38-43` (limites/preços por `DefaultOtcTranche*`), `DefaultRedemptionOtcSpreadCapBps = 0` e `DefaultRedemptionTwapFastBandBps = 2500` (`x/luggom/types/twap.go:30,33`); teste `TestDefaultOtcTrancheParams` (`types/otc_vault_test.go:58`) |
 | `Params.Validate` tranca os seis | **CONFIRMADO** | `x/luggom/types/params.go:196-213`: limites e preços nil/≤0 recusados; `redemption_otc_spread_cap_bps > 10000` recusado; `redemption_twap_fast_band_bps == 0 || > 10000` recusado. Teste `TestParamsValidate_R5Fields` (`types/params_validation_test.go:197`) |
 | `params_guard` tranca os seis contra `MsgUpdateParams` comum | **CONFIRMADO** | `x/luggom/keeper/params_guard.go:87-100` (limites, preços, spread cap e banda rápida comparados com os params **atuais**, erro "locked at genesis (R5"); guard chamado em `x/luggom/keeper/msg_update_params.go:35`, **antes** de `k.Params.Set` em `:39`); teste `TestUpdateParams_RejectsR5ProtectedParams` (`msg_update_params_test.go:180`, 6 subcasos, um por campo) |
-| **Sem caminho alternativo** (verificação própria, fora do que o GLM fez) | **CONFIRMADO** | grep `Params.Set(` em produção: só `msg_update_params.go:39` (guardado), `genesis.go:29` (InitGenesis, com `Validate` em `:26`) e `msg_operational_lists.go:77,99,126,148,175,197`. Nestes seis handlers o fluxo é `params := k.Params.Get(ctx)` → altera **só** o campo da lista → `params.Validate()` → `Set`: os campos R5 são **copiados do store**, nunca vêm da mensagem. Não há bypass |
+| **Sem caminho alternativo** (verificação própria, fora do que o REDTEAM-ALPHA fez) | **CONFIRMADO** | grep `Params.Set(` em produção: só `msg_update_params.go:39` (guardado), `genesis.go:29` (InitGenesis, com `Validate` em `:26`) e `msg_operational_lists.go:77,99,126,148,175,197`. Nestes seis handlers o fluxo é `params := k.Params.Get(ctx)` → altera **só** o campo da lista → `params.Validate()` → `Set`: os campos R5 são **copiados do store**, nunca vêm da mensagem. Não há bypass |
 
 ### 3.4 TWAP de 1h e pricing
 
@@ -381,4 +381,4 @@ introduzido pela R5):
 operacional de que o genesis final seja **regenerado com este binário** (o draft atual não passa
 `Params.Validate()`), e mantendo-se as pendências pré-mainnet listadas na §7.
 
-Próximo passo: confirmação final curta do Gemini 4 Neon. Nada foi commitado, publicado ou gerado nesta sessão.
+Próximo passo: confirmação final curta do REDTEAM-CHARLIE. Nada foi commitado, publicado ou gerado nesta sessão.
