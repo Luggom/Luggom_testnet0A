@@ -16,8 +16,8 @@
 - **Input do tribunal (3B):** como o Red Team não produzirá txhash/log, o 3B NÃO deve receber nem
   exigir `redteam_logica.md` / `redteam_chaos.md`. Tudo o que existir de relatório é usado.
 - **Relatórios existentes nesta data:**
-  - `.auditoria/audi_deep.md` — Etapa 1A (deepseek)
-  - `.auditoria/audi_glm.md` — Etapa 1B (GLM-5.3 Flash; motor confirmado pelo operador;
+  - `.auditoria/audi_redteam-delta.md` — Etapa 1A (deepseek)
+  - `.auditoria/audi_redteam-alpha.md` — Etapa 1B (GLM-5.3 Flash; motor confirmado pelo operador;
     sessão partilha contexto com a 1A ⇒ convergências a re-ponderar)
   - `.auditoria/ajuste_redteam.md` — este arquivo
   - **`audi_minimax.md` NÃO foi produzido** (o 1B foi feito em GLM). No tribunal, tratar como

@@ -2,7 +2,7 @@
 
 - **Data:** 20/dez/2026
 - **Papel:** PRIMEIRO JUIZ do delta R5. Confirmo/refuto os achados do auditor independente (GLM-5.3Flash,
-  `.auditoria/auditoria_r5_glm.md`) **no código real** e emito o veredito de lançamento.
+  `.auditoria/auditoria_r5_redteam-alpha.md`) **no código real** e emito o veredito de lançamento.
   O Gemini 4 Neon só será chamado depois, se eu aprovar.
 - **Repo:** `/home/mr-holdem/audit-luggom` (worktree; `.git` → `gitdir: …/luggom-github/.git/worktrees/audit-luggom`).
 - **Modo:** READ-ONLY para código, testes, docs e site. **Única escrita: este ficheiro.**
@@ -23,7 +23,7 @@
 | Delta R5 não commitado | `git status --short --branch` | `## feat/testnet0a-twap-otc100` + 31 ` M` + 3 `??` | **CONFIRMADO** |
 | Escopo do delta | `git diff --stat HEAD` | 31 ficheiros, `1799 insertions(+), 408 deletions(-)` | **CONFIRMADO** |
 | TESTNET/gentx/genesis tocados | `git diff --name-only HEAD -- TESTNET/` | **vazio** | **CONFIRMADO (0 ficheiros)** |
-| Untracked | `git status --short` | `.auditoria/auditoria_r5_glm.md`, `.auditoria/correcoes_r5_tranches_n2.md`, `x/luggom/keeper/r5_redemption_test.go` | todos do escopo R5 |
+| Untracked | `git status --short` | `.auditoria/auditoria_r5_redteam-alpha.md`, `.auditoria/correcoes_r5_tranches_n2.md`, `x/luggom/keeper/r5_redemption_test.go` | todos do escopo R5 |
 
 Ficheiros modificados (íntegra): `docs/TOKENOMICS.md`; `proto/luggom/luggom/v1/{genesis,params,tx}.proto`;
 `x/luggom/keeper/{genesis.go,genesis_roundtrip_test.go,msg_update_params_test.go,otc_buy.go,otc_buy_test.go,otc_vault.go,params_guard.go,query_pool.go,query_pool_test.go,redemption.go,redemption_test.go,twap.go,twap_n1_test.go,twap_test.go}`;

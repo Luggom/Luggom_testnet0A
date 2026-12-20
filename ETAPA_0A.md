@@ -191,7 +191,7 @@ Motor: Gemini 4 Neon (vistoria final da 0A). Trabalhe SÓ em /home/mr-holdem/aud
 Confirme: git rev-parse HEAD (deve ser f37c577). Não use sudo.
 
 Leia: /home/mr-holdem/audit-luggom/ETAPA_0A.md · .auditoria/decisoes_0a.md ·
-.auditoria/planodecorrecao.md · .auditoria/audi_deep.md · .auditoria/audi_glm.md
+.auditoria/planodecorrecao.md · .auditoria/audi_redteam-delta.md · .auditoria/audi_redteam-alpha.md
 
 REVIEW o diff origin/main..HEAD (git diff) — toda a mudança .go/proto/site da 0A:
 1. Confirma/refuta cada R-01..R-22 no código real (arquivo:linha + trecho).

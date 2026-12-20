@@ -1,4 +1,4 @@
-# AUDITORIA ESTÁTICA — ETAPA 1A (audi_deep.md)
+# AUDITORIA ESTÁTICA — ETAPA 1A (audi_redteam-delta.md)
 
 - **Motor:** deepseek4.1-flash (sessão White-Hat independente)
 - **Alvo:** `origin/main@f37c577` (`f37c577f8512479ef3d8b3fd8d1877625fe2a64f`), chain-id `luggom-test01`

@@ -4,7 +4,7 @@
 - **Alvo:** `/home/mr-holdem/audit-luggom` (worktree)
 - **HEAD confirmado:** `f37c577f8512479ef3d8b3fd8d1877625fe2a64f` (`git rev-parse HEAD`)
 - **Estado git:** diff da 0A não commitado preservado (`git status --short`: 95 modificados + 12 untracked)
-- **Restrições cumpridas:** READ-ONLY no código; única escrita: `.auditoria/juiz_final_gemini.md`; sem `sudo`, sem `.env`/chaves/`priv_validator_key`, sem rede/VPS, sem commit/push/Telegram/genesis/lançamento; comandos rodados offline com `GOTOOLCHAIN=local` e `GOPROXY=off`.
+- **Restrições cumpridas:** READ-ONLY no código; única escrita: `.auditoria/juiz_final_redteam-charlie.md`; sem `sudo`, sem `.env`/chaves/`priv_validator_key`, sem rede/VPS, sem commit/push/Telegram/genesis/lançamento; comandos rodados offline com `GOTOOLCHAIN=local` e `GOPROXY=off`.
 - **Anti-alucinação:** cada item abaixo cita `arquivo:linha` + trecho literal verificado diretamente no código real.
 
 ---

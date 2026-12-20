@@ -6,7 +6,7 @@
 - **Chain-id:** `luggom-test01` (testnet, sem valor monetário)
 - **Modo:** LITE (tribunal + 5 invariantes). Escalado para 3A direcionada por haver achado Alto.
 - **Restrições cumpridas:** READ-ONLY (única escrita: este arquivo); sem `sudo`; sem rede/VPS; sem `.env`/chaves/`priv_validator_key`; sem scripts temporários.
-- **Independência:** a FASE 3A (auditoria própria) foi executada **antes** de ler `.auditoria/*`. Relatórios lidos na 3B: apenas `audi_deep.md` (1A) e `audi_glm.md` (1B).
+- **Independência:** a FASE 3A (auditoria própria) foi executada **antes** de ler `.auditoria/*`. Relatórios lidos na 3B: apenas `audi_redteam-delta.md` (1A) e `audi_redteam-alpha.md` (1B).
 - **Anti-alucinação:** todo achado cita `arquivo:linha` + trecho literal. O que não foi verificável no código está marcado **NÃO VERIFICADO**.
 - **Limitação:** `go vet` / `go test` / `govulncheck` / `gosec` **não foram executados** (Nível 1, fora do escopo desta etapa). Os comandos de teste abaixo são os que devem ser rodados na aplicação.
 

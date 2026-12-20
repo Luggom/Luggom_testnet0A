@@ -5,7 +5,7 @@
 - **Branch:** `feat/testnet0a-twap-otc100`
 - **HEAD:** `9b75ebce2bc849bf1554a808b8de1961fe4b0d0e`
 - **Estado:** delta R4/R4.1 NAO commitado sobre o HEAD; sem commit, push, amend, reset ou checkout destrutivo.
-- **Restricoes:** sem sudo; sem `.env`/chaves; sem rede/VPS; sem Telegram/genesis final/lancamento. Nao alterei `.auditoria/auditoria_r4_glm.md` nem `.auditoria/juiz_r4_minimax.md`.
+- **Restricoes:** sem sudo; sem `.env`/chaves; sem rede/VPS; sem Telegram/genesis final/lancamento. Nao alterei `.auditoria/auditoria_r4_redteam-alpha.md` nem `.auditoria/juiz_r4_redteam-bravo.md`.
 - **Escopo:** correcoes dos pareceres GLM (A1-A4) e Minimax (N1-N4). N2 (guarda de spread) NAO implementada (pre-mainnet). Nao alterei formula do BuyOtc, lote OTC 100 protegido, tabela de retencao 10-50%, cap 25%/30d, script de alocacao nem gate desabilitado.
 
 ---

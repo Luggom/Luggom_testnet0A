@@ -1,7 +1,7 @@
 # JUIZ FINAL (R5) — confirmação curta — testnet0a
 
 Repositório: `/home/mr-holdem/audit-luggom` · branch `feat/testnet0a-twap-otc100` · `HEAD 32347dd` (delta R5 no working tree, read-only; sem commit/push/genesis/gentx).
-Leitura prévia restrita a `.auditoria/juiz_r5_minimax.md` §§2, 6, 7 e 8.
+Leitura prévia restrita a `.auditoria/juiz_r5_redteam-bravo.md` §§2, 6, 7 e 8.
 
 ## 1) Conclusões do primeiro juiz (§§2, 6, 7, 8)
 - **A3 (refutado no mérito):** `redemption.go:102-117,173` usa `sdkmath.Int` (256 bits, panic em overflow → tx revertida), não `int64`; pré-existente da R4 e inalterado em aritmética pela R5.

@@ -21,7 +21,7 @@
 | `git diff --check` | saída vazia, `DIFF_CHECK_EXIT=0` ✔ |
 | Toolchain | `/home/mr-holdem/Projeto Luggom/luggom/.go1.23.8/bin`, `GOTOOLCHAIN=local`, `go1.23.8 linux/amd64`, sem rede ✔ |
 
-`correcoes_r41.md`, `juiz_r41_minimax.md` e `decisoes_0a.md §11` foram lidos **só como mapa**. Cada item abaixo
+`correcoes_r41.md`, `juiz_r41_redteam-bravo.md` e `decisoes_0a.md §11` foram lidos **só como mapa**. Cada item abaixo
 tem evidência própria lida no código nesta sessão, e os comandos foram reexecutados por mim.
 
 ---

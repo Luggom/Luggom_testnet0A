@@ -5,7 +5,7 @@
 - **Não sou juiz:** este parecer NÃO contém veredito de lançamento, não declara a rede aprovada e não contém "OK para lançamento". A conclusão limita-se à existência (ou não) de bloqueadores para o próximo juiz.
 - **Repo:** `/home/mr-holdem/audit-luggom` (worktree; `.git` → `gitdir: /home/mr-holdem/Projeto Luggom/luggom-github/.git/worktrees/audit-luggom`).
 - **Modo:** READ-ONLY para código, testes, docs e site. Única escrita: este ficheiro. Gentxs/TESTNET/genesis draft/final NÃO tocados. Sem sudo, .env, chaves, priv_validator_key, rede/VPS, commit/push/Telegram/release/deploy.
-- **Leitura de mapa (sem aceitar alegações como prova):** `.auditoria/correcoes_r5_tranches_n2.md`, `.auditoria/decisoes_0a.md`, `.auditoria/juiz_final_r41_gemini.md` (contexto de pendências anteriores).
+- **Leitura de mapa (sem aceitar alegações como prova):** `.auditoria/correcoes_r5_tranches_n2.md`, `.auditoria/decisoes_0a.md`, `.auditoria/juiz_final_r41_redteam-charlie.md` (contexto de pendências anteriores).
 
 ---
 

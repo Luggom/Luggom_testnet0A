@@ -1,7 +1,7 @@
-# AUDITORIA ESTÁTICA — ETAPA 1B (audi_glm.md)
+# AUDITORIA ESTÁTICA — ETAPA 1B (audi_redteam-alpha.md)
 
 - **Motor/modelo:** **CONFIRMADO PELO OPERADOR** — antes e depois desta rodada, `/model` mostrava **GLM-5.3 Flash** (OpenRouter `z-ai/glm-5.3-flash`). Nota: o prompt pede o id nativo `zai-org/glm-5.3` (**não** o Flash); divergência de variante a registar. O motor não é verificável pelo próprio agente — o registo é a palavra do operador.
-- **⚠️ INDEPENDÊNCIA (contexto, não motor):** esta mesma sessão **já executou a ETAPA 1A**, e o conteúdo do `audi_deep.md` está no contexto da sessão (não o re-li nesta rodada, conforme instruído). Trocar o motor não apaga o contexto anterior. Achados marcados **convergência** devem, por isso, ser tratados com reserva no tribunal da Etapa 3; para independência estrita, re-executar o 1B numa **sessão limpa** com o motor da rodada.
+- **⚠️ INDEPENDÊNCIA (contexto, não motor):** esta mesma sessão **já executou a ETAPA 1A**, e o conteúdo do `audi_redteam-delta.md` está no contexto da sessão (não o re-li nesta rodada, conforme instruído). Trocar o motor não apaga o contexto anterior. Achados marcados **convergência** devem, por isso, ser tratados com reserva no tribunal da Etapa 3; para independência estrita, re-executar o 1B numa **sessão limpa** com o motor da rodada.
 - **Alvo:** `/home/mr-holdem/audit-luggom` — `origin/main@f37c577` (`f37c577f8512479ef3d8b3fd8d1877625fe2a64f`), binário `testnet-2026-11-19` (`7fa7dfc`), chain-id `luggom-test01`.
 - **Prova código == binário:** `git diff --name-only 7fa7dfc..HEAD | grep -vE '\.md$'` → **vazio**.
 - **Escopo desta rodada:** escopo OBRIGATÓRIO A–E + base (whitepaper×código, ValidateBasic/authority/GetSigners, determinismo, ordem de módulos, go.mod/.github).
@@ -267,4 +267,4 @@
 - **B-01** — `LockAtom`/`IsAtomQualified` sem allowlist de denom (`atom_lock.go:29-44,130-133`); sem Msg/CLI/Query (prova), logo latente — corrigir antes de expor.
 - **⚠️ Validez da independência:** motor confirmado pelo operador (GLM-5.3 Flash, variante ≠ id nativo do prompt), mas o **contexto** da sessão já contém a 1A — os achados em convergência devem ser re-ponderados no tribunal; para independência estrita, re-executar em sessão limpa.
 
-**Arquivo salvo:** `/home/mr-holdem/audit-luggom/.auditoria/audi_glm.md`
+**Arquivo salvo:** `/home/mr-holdem/audit-luggom/.auditoria/audi_redteam-alpha.md`
