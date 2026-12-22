@@ -1,10 +1,10 @@
 # Luggom Testnet-0A — gentx package (R5 draft)
 
-> **Status: R5 DRAFT for gentx collection — this is NOT the final genesis.**
-> Do not start a node with `genesis-draft.json`. The final genesis will be published after all gentxs are validated at boot (InitGenesis/DeliverTx), not only collected.
+> **Status: R5 final genesis — 16 validators, launch 2026-12-23T12:00:00Z.**
+> Start validators with `genesis.json` (NOT `genesis-draft.json`) at genesis time. All 16 gentxs validated at boot (InitGenesis/DeliverTx).
 
 - **Chain ID:** `luggom-testnet0a`
-- **Genesis time (final):** 2026-12-21T00:00:00Z
+- **Genesis time (final):** 2026-12-23T12:00:00Z
 - **Bond per validator:** 200 LUG (200000000000000000000 uluggom) + 1 LUG fee already funded in the draft genesis (201 LUG total per validator account).
 - **R5 params:** fields 46–51 from the new binary defaults (`otc_tranche1` 250M LUG @ $0.25, `otc_tranche2` 250M LUG @ $0.50, `redemption_otc_spread_cap_bps` 0, `redemption_twap_fast_band_bps` 2500) and `otc_vault.otc_sold_total = "0"`. Balances/supply unchanged from the approved allocation.
 
@@ -12,9 +12,10 @@
 
 | File | SHA256 |
 |---|---|
+| `genesis.json` (FINAL) | `ac71cf7ed0e13ca362ebf1d63d4dcbc3e70a6b93ae39d5bb01e05a86bbe5c64b` |
 | `genesis-draft.json` | `e3f90f8ad3214cd83490df7a210ee2b0208a99a1f2a9895e009c17360a1f757a` |
-| `SHA256SUMS.txt` | checksums for the draft genesis and the `luggomd` binary |
-| `gentxs/` | gentxs collected so far (15: 11 external + 4 VPS) — validation at boot is still pending for some external signatures |
+| `SHA256SUMS.txt` | checksums for the final genesis, draft genesis and the `luggomd` binary |
+| `gentxs/` | all 16 gentxs in the final genesis (12 external + 4 VPS), boot-validated |
 
 The `luggomd` binary (156 MB raw / 63 MB `.tar.gz`) is published as a **Release asset** on this repository (GitHub rejects files >100 MB in git):
 - Binary SHA256: `f31c6fbad782edba1ba8cdedc3cc22061ad2beba275978bf81f300ac9a241c14`

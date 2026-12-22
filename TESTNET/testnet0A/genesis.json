@@ -1,0 +1,2662 @@
+{
+  "app_name": "\u003cappd\u003e",
+  "app_version": "",
+  "genesis_time": "2026-12-23T12:00:00Z",
+  "chain_id": "luggom-testnet0a",
+  "initial_height": 1,
+  "app_hash": null,
+  "app_state": {
+    "06-solomachine": null,
+    "07-tendermint": null,
+    "auth": {
+      "params": {
+        "max_memo_characters": "256",
+        "tx_sig_limit": "7",
+        "tx_size_cost_per_byte": "10",
+        "sig_verify_cost_ed25519": "590",
+        "sig_verify_cost_secp256k1": "1000"
+      },
+      "accounts": [
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1dexjw2stkdtlggnlmxu7dep2jyqgzqqt2a9zx3",
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1p0gt0mjhzuzpvzqxcnnfzlwwfptwmlnsphlswr",
+          "pub_key": null,
+          "account_number": "1",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1pxstf7vldehfmu3rl5ptddv5kfaglc54mm2lyh",
+          "pub_key": null,
+          "account_number": "2",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1q3jla55utye4j77v9qqmmjjr46dpzc3c2qkz96",
+          "pub_key": null,
+          "account_number": "3",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom169afy84fdpknyph9yf2zcy94g7h05ffyy25uq6",
+          "pub_key": null,
+          "account_number": "4",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1ym449yfg3x47n0qczk52ellr6larg756g9yssv",
+          "pub_key": null,
+          "account_number": "5",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1c9n9dlfr7sh3z3qltq84qwm4jtpdqrwsqsfvdy",
+          "pub_key": null,
+          "account_number": "6",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom167zxn2qr5wpa8enlqv5g2m5f5l6zy32dl9ysk6",
+          "pub_key": null,
+          "account_number": "7",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1t9pxnkglzyw6z5zt0axhlp875yxa5eehjha6x4",
+          "pub_key": null,
+          "account_number": "8",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1fefmaqrd3f9vczv8q5hw8e6enqvmq4q4dtsnwp",
+          "pub_key": null,
+          "account_number": "9",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1fayk8z5ps7hd52xyh73q7cf8czd9zrcvldgy66",
+          "pub_key": null,
+          "account_number": "10",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1t23qxddztzk4q7cmk8944fp4h66tz9vcv5zv2k",
+          "pub_key": null,
+          "account_number": "11",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1632y77hm0snk6px4swdp3w0hv7xh8jjjvaya8k",
+          "pub_key": null,
+          "account_number": "12",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1cp27wxxfd5dj32h3n6zqh4n0hmfej7vvq26p20",
+          "pub_key": null,
+          "account_number": "13",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom16fxjvuqe8fng0t6pn4x6e2gqd0pnmrltcvj60u",
+          "pub_key": null,
+          "account_number": "14",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom125g693c5vq9aa3z2zpxwpahre98psughxqskxj",
+          "pub_key": null,
+          "account_number": "15",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1rkky80dxvqv3lqyx0gar0rg2gd7qvlhejh3qhc",
+          "pub_key": null,
+          "account_number": "16",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1lak2m05ggxgu9g6tfkgjt2ag79k3g8clr2szdm",
+          "pub_key": null,
+          "account_number": "17",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "luggom1kppws3a2c4v4y3xnngzv3jk42m24sgu4qn7a0n",
+          "pub_key": null,
+          "account_number": "18",
+          "sequence": "0"
+        }
+      ]
+    },
+    "authz": {
+      "authorization": []
+    },
+    "bank": {
+      "params": {
+        "send_enabled": [],
+        "default_send_enabled": true
+      },
+      "balances": [
+        {
+          "address": "luggom125g693c5vq9aa3z2zpxwpahre98psughxqskxj",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1632y77hm0snk6px4swdp3w0hv7xh8jjjvaya8k",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom167zxn2qr5wpa8enlqv5g2m5f5l6zy32dl9ysk6",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom169afy84fdpknyph9yf2zcy94g7h05ffyy25uq6",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom16fxjvuqe8fng0t6pn4x6e2gqd0pnmrltcvj60u",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "3911000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1c9n9dlfr7sh3z3qltq84qwm4jtpdqrwsqsfvdy",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1cp27wxxfd5dj32h3n6zqh4n0hmfej7vvq26p20",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1dexjw2stkdtlggnlmxu7dep2jyqgzqqt2a9zx3",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1fayk8z5ps7hd52xyh73q7cf8czd9zrcvldgy66",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1fefmaqrd3f9vczv8q5hw8e6enqvmq4q4dtsnwp",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1kppws3a2c4v4y3xnngzv3jk42m24sgu4qn7a0n",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "100000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1lak2m05ggxgu9g6tfkgjt2ag79k3g8clr2szdm",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "300000000000000000000"
+            },
+            {
+              "denom": "usdctest",
+              "amount": "1000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1p0gt0mjhzuzpvzqxcnnfzlwwfptwmlnsphlswr",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1pxstf7vldehfmu3rl5ptddv5kfaglc54mm2lyh",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1q3jla55utye4j77v9qqmmjjr46dpzc3c2qkz96",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1rkky80dxvqv3lqyx0gar0rg2gd7qvlhejh3qhc",
+          "coins": [
+            {
+              "denom": "btctest",
+              "amount": "1000000000"
+            },
+            {
+              "denom": "uluggom",
+              "amount": "10000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1t23qxddztzk4q7cmk8944fp4h66tz9vcv5zv2k",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1t9pxnkglzyw6z5zt0axhlp875yxa5eehjha6x4",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        },
+        {
+          "address": "luggom1ym449yfg3x47n0qczk52ellr6larg756g9yssv",
+          "coins": [
+            {
+              "denom": "uluggom",
+              "amount": "201000000000000000000"
+            }
+          ]
+        }
+      ],
+      "supply": [
+        {
+          "denom": "btctest",
+          "amount": "1000000000"
+        },
+        {
+          "denom": "uluggom",
+          "amount": "7336000000000000000000"
+        },
+        {
+          "denom": "usdctest",
+          "amount": "1000000000000"
+        }
+      ],
+      "denom_metadata": [],
+      "send_enabled": []
+    },
+    "circuit": {
+      "account_permissions": [],
+      "disabled_type_urls": []
+    },
+    "consensus": null,
+    "distribution": {
+      "params": {
+        "community_tax": "0.020000000000000000",
+        "base_proposer_reward": "0.000000000000000000",
+        "bonus_proposer_reward": "0.000000000000000000",
+        "withdraw_addr_enabled": true
+      },
+      "fee_pool": {
+        "community_pool": []
+      },
+      "delegator_withdraw_infos": [],
+      "previous_proposer": "",
+      "outstanding_rewards": [],
+      "validator_accumulated_commissions": [],
+      "validator_historical_rewards": [],
+      "validator_current_rewards": [],
+      "delegator_starting_infos": [],
+      "validator_slash_events": []
+    },
+    "epochs": {
+      "epochs": [
+        {
+          "identifier": "day",
+          "start_time": "0001-01-01T00:00:00Z",
+          "duration": "86400s",
+          "current_epoch": "0",
+          "current_epoch_start_time": "0001-01-01T00:00:00Z",
+          "epoch_counting_started": false,
+          "current_epoch_start_height": "0"
+        },
+        {
+          "identifier": "hour",
+          "start_time": "0001-01-01T00:00:00Z",
+          "duration": "3600s",
+          "current_epoch": "0",
+          "current_epoch_start_time": "0001-01-01T00:00:00Z",
+          "epoch_counting_started": false,
+          "current_epoch_start_height": "0"
+        },
+        {
+          "identifier": "minute",
+          "start_time": "0001-01-01T00:00:00Z",
+          "duration": "60s",
+          "current_epoch": "0",
+          "current_epoch_start_time": "0001-01-01T00:00:00Z",
+          "epoch_counting_started": false,
+          "current_epoch_start_height": "0"
+        },
+        {
+          "identifier": "week",
+          "start_time": "0001-01-01T00:00:00Z",
+          "duration": "604800s",
+          "current_epoch": "0",
+          "current_epoch_start_time": "0001-01-01T00:00:00Z",
+          "epoch_counting_started": false,
+          "current_epoch_start_height": "0"
+        }
+      ]
+    },
+    "evidence": {
+      "evidence": []
+    },
+    "feegrant": {
+      "allowances": []
+    },
+    "genutil": {
+      "gen_txs": [
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "NODESYNC",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1fayk8z5ps7hd52xyh73q7cf8czd9zrcv0m52jf",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "4D7z5Sh9hnAeptf1CkZ4vQmKZ3u4pVx6FcgCZiuBYho="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "07f141ac8d07f696f39c9fabdb7cfc873e0952e9@192.168.2.235:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "Aru6v8q/gFwQzyJBkCi2V2ROq3DFie00glPbi3degH8e"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "VojQei1MKAATk2ODscI1P2pcPDiwGAMDvPEmP21sXcIKEdrjNIyzo4fpBZ2p14f9dn4enl/F0GyUt10cj9L97g=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "PureNodes",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1c9n9dlfr7sh3z3qltq84qwm4jtpdqrwssx4z9h",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "m5rhXmktMVOSLIcHdgvRCdgglBlvj753JPFY/qR4698="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "2b3a0701c720d6300897c50fa9ee099ea9c83088@13.140.212.224:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AiDJigNg/QMqvTyZMbdfmCP9z1mWDAaNZPyGXtBoh8/J"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "OGXPRtVDbFvvx7MVzQNONtgiqHG7mgqckr1SCiEmaKVtRojd/VN9aQ55KMz+8wbTEkljFXLlqB1VDgDgXwx1Qg=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "crptcpchk",
+                  "identity": "45451A436C366619",
+                  "website": "https://crptcpchk.com",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.044440000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1p0gt0mjhzuzpvzqxcnnfzlwwfptwmlns3pr7xs",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "0GqF+CZ97qH2NDC0ma8mBTEpoaVEdwynM+QfbE5G4o0="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000002000000000"
+                }
+              }
+            ],
+            "memo": "3248a8f3eecd8aa94820d0e314c4174d059579f9@202.61.201.53:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "Aykzt8cG+IvsfdW40H2YoujRaECDOPNm9skRnZVfA98C"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "ij2OhLSiab9qSSb5jphjPMXnKrVqTomuPXKQZi6rgwgKLmAGXDwWKteepMGyKsaKoEAGr4LdWdxKx9r3KGdqxA=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "AlxVoy ⚡ ANODE.TEAM",
+                  "identity": "ABE84D0AB09AB589",
+                  "website": "https://anode.team",
+                  "security_contact": "alxvoy@anode.team",
+                  "details": "The AlxVoy Validator Team"
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper169afy84fdpknyph9yf2zcy94g7h05ffy5ugjgf",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "s8hyBMLmM7TSslqkgdhq+Kp7spiG4S30hQZTakCESqA="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "59078bfe531e91a286c533becccd7c64331a4ea6@65.108.229.19:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "ArnEPtoO4fvKV/BGLBojgW2VzlQLrBdYVy9dIeAEet+1"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "SveeB2TWWSg+e8GAqRBNGb+JbRTK3aA23ylAG2VtOu4PuAMsgleW3f/yPGjD0Ie4r56wKAwQ3INWjLgqybI73w=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "StingRay",
+                  "identity": "96614ab801f6f8c2",
+                  "website": "https://github.com/MikhailRadusha",
+                  "security_contact": "",
+                  "details": "Reliable Proof-of-Stake Validator"
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1pxstf7vldehfmu3rl5ptddv5kfaglc54tdk3vy",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "fmKXDhS+y/G8otMvQtU4mL5Bbxx5W/s3/W1+/E7KOa8="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "5cb0e89a7478a8ac20c02dec1351b3ba5a455581@65.108.70.106:26606",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A/kV2OM7Xj/Fy8K6jac6b+kqPvtmoaz+cE63CMoO12zl"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "XvCuoQQ1T92mmeWejqF5+oWSX3B0D+PFmCHDaKdxpIMvNujFVXrtWTQLkeKcZ/ITv+meoks4kRd4ejlTWCcO5w=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "tarabukinivan",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1ym449yfg3x47n0qczk52ellr6larg756cnc7cl",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "tSsZJHgO3TK7ebwQQs6nyRr8oElcD6PVjmEvE9azvOg="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "69616cdc470370c99b35a5b022fa83f3ea5b3b2d@65.108.10.239:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A0N2FGxPcePNqFlOF73zEoCGCuLqoqHMjsY2QM30YmGh"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "hkVwKkWnBVf/6tPD9oAv7GvLa4PU9cp7pIV4yL5jaMlM7UR/SzS/keeL7y2rIe+pHdKqbveI+BAHvwceHzTbYQ=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "airSintez",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1t9pxnkglzyw6z5zt0axhlp875yxa5eehzpp5wx",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "lJFBybNWguOWqX2k8nguoziXOjNbflhAQU7ynDYcX/c="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "917e64466024c90c04aae6a8a8cb3f48b4f74a6a@213.199.52.16:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A56FA7XuvUEBBO13EGBPDrFBRWp9/zA75yDOcuF9s9vf"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "5Q1VXuSxg2D429+HyNGq6hoWDrJRPR1JWnbW7nFQM0EvtkSgd4nwbmK8axSDeP9q70l0oE7OxZIeuJw3xOeixQ=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "UTSA",
+                  "identity": "A0B5FF00B5460153",
+                  "website": "https://utsa.tech/",
+                  "security_contact": "",
+                  "details": "Independent validator and infrastructure team supporting over 30 blockchain projects. Bare-metal infrastructure, RPC/API services, 24/7 monitoring and multi-chain explorer development. Explorer: https://explorer.utsa.tech"
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1q3jla55utye4j77v9qqmmjjr46dpzc3c6k2vdf",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "bCe4pYKQl2t2C0vA46Gn21rbRXwYkTSrrhRFBKtWSjA="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "9edc816f20ba32fad4d333a0c976e53319640a64@146.19.24.32:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "Au94D08uNJpaSKBDW+6dIldXqbzYQERWUbh8AzsJ3kni"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "oRXx+jfKfX5TdnKsOf9hcmu9kBqRl33Q+bDWEvBA/GYK5ecty7+3K5OHgCPhhNBxJffq64zSMEPnjni/f0qyzw=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "AuroraX Labs",
+                  "identity": "B403396484E9B1A7",
+                  "website": "https://auroravalidator.xyz/",
+                  "security_contact": "",
+                  "details": "AuroraX Labs is a blockchain infrastructure provider specializing in professional validator node operations and scalable RPC services. We ensure high uptime, security and performance across top blockchain networks."
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1dexjw2stkdtlggnlmxu7dep2jyqgzqqt6tevwz",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "Tei6l6WGrxxjtg/9ZbL9CVuP/iIuya/NqvO7rs1JBi8="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "9fc59941ca96128890d7daf4b3c6d1275fa10d02@95.216.102.253:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A8XQGCpT6antCiUGiSCGpfzxfwfHGl5/foI8tevOTGDL"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "0bQAgDbbo914Uj2ywfPi+kSTdS6RXZj0bbbGul3OMJlSGe/eYAnEayKKEzOhP+0hf+7g2tIEvwkydFtQZsWV9Q=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "Luggom",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper16fxjvuqe8fng0t6pn4x6e2gqd0pnmrltg6w580",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "ZHSPPi0KgPQuJq3XEE/uDJlzNci/kGzhLWYz11McqRM="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "582508e704027dc69363d462d1ca540bd1168046@62.146.183.122:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "As4zbYmDWMwpxw1PRYFI3uiZYZNmG26jm9/eVrpApOBe"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "GzAv0XUDo492COXrVuKTI+fQVJIov31f5ExYglwxl70rNPmSvTziSO+euZAG8lsXyhrUrEr8tFwUm2NGOPLgqQ=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "Luglab",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1t23qxddztzk4q7cmk8944fp4h66tz9vcuz7zz9",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "Cj+GNtkGfqO5eiQi81uXgNFKjeCNIRg9cpaainBZQGY="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "f6a47a21ea4127a1c847300a9d4553d3a698f86b@62.146.183.122:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AqXpRyN6miKRnV5j9SLfeaP53sem6ZBNQYkB1SKH+5j+"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "MyXJQmsaK8Oq/DEsY/NkEoNFuPRKXDvjYKkmclMStDIpECD33E4P2GzRSE8D6T228Ij2V/0HLYgFecCoM4RKAw=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "Luglab1",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1cp27wxxfd5dj32h3n6zqh4n0hmfej7vvsux0zu",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "jX9VHKXbSivA22aDgnn3afqOPXaMhovBfBLmX6jqmgE="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "df9a63f42caa26863005f3d8e40b40a7bf4672fd@62.146.183.122:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "Axd8TDrO+vofetzxgrhotBkisIZ6CEgXvOwXENScSXWK"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "8tYjXXzv1FUwBLA59h4qb11CHcmrRohrGrFueK75JupDGfkdo9gnTtuKCIf4tBkgdUwqAYyTBnVz7KcwC6ITCQ=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "Luglab2",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1632y77hm0snk6px4swdp3w0hv7xh8jjjutcn09",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "rcBst40u5+WVgKzEZu4xmez8nlK11k+7BhogA8Hh1Ws="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "2780be5fdaf348a0858cd41717e5409e9943a4ff@62.146.183.122:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AohDYV9hZem3xUB5QqZHi5gnnoliLq+kMXQQu3I0wVJn"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "8OxGQ+f3tFHNccTJ2ko1Y9QVik7IWHQ4fHhuZ/F4ETdHfC+RYofUze4udwhWTCruJiePCnuMTVbTrHMS5ty75g=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "NodeSafe",
+                  "identity": "F492A8D46AEA02AB",
+                  "website": "http://explorer.nodesafe-dapp.xyz",
+                  "security_contact": "cryptogemfunds@gmail.com",
+                  "details": "Trusted Proof of Stake Validator, IBC Relayer, On-Chain Services provider on Cosmos Ecosystem"
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper167zxn2qr5wpa8enlqv5g2m5f5l6zy32d0nc77f",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "scQCJwPX9Lhwq8YVoFWCn0GkmS1GW/sy8ytt32ndY8g="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "6c02dbc3b77b9f3baeced756016dd151d4117b84@171.224.90.229:23656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A9gosJKCURmXbE7DcxcLsFB1Spx8vP6ERsweeq3whINB"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "x1xm93TIzM9wiFQcWJvaf4d17mDotb+D+G4rIXTMZsYvUNOEc/sirWp997X6fu2J4iPxj2/aOLGELu8kp8W6AA=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "Sr20de",
+                  "identity": "",
+                  "website": "",
+                  "security_contact": "",
+                  "details": ""
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "0.200000000000000000",
+                  "max_change_rate": "0.010000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper125g693c5vq9aa3z2zpxwpahre98psughkkvcwp",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "yDKKg7l5Ntw2KbfXHcxepAH6b18Of8/vtS8h/rsechI="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "6fc6df16aec87e4bc61c26caa96893f2b2125189@95.217.43.94:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A9QJg4uA4u5zRzvbqsqxpgvhU9LfQvmu3ZmeOTIdv6Mq"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "JyuQUF09le3h0Hc9MPvauLoEM8SCTdMlRGIamOyfC9BLktQX/HfydO09IW74xp71H/zItGsYTbZKUXI9K7xNbA=="
+          ]
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "@type": "/cosmos.staking.v1beta1.MsgCreateValidator",
+                "description": {
+                  "moniker": "BoyGau",
+                  "identity": "E0FB847E890B4717",
+                  "website": "https://boygau.top",
+                  "security_contact": "validator@boygau.top",
+                  "details": "BoyGau Validator - Ensuring Stability, Security, and Active Contribution to Blockchain Networks"
+                },
+                "commission": {
+                  "rate": "0.100000000000000000",
+                  "max_rate": "1.000000000000000000",
+                  "max_change_rate": "0.100000000000000000"
+                },
+                "min_self_delegation": "1",
+                "delegator_address": "",
+                "validator_address": "luggomvaloper1fefmaqrd3f9vczv8q5hw8e6enqvmq4q4aavaxj",
+                "pubkey": {
+                  "@type": "/cosmos.crypto.ed25519.PubKey",
+                  "key": "IGbwOisETVm0JbTv2+gnBc4UkNnFNMiN8+O/xJPB8r8="
+                },
+                "value": {
+                  "denom": "uluggom",
+                  "amount": "200000000000000000000"
+                }
+              }
+            ],
+            "memo": "c661e1dc9e1a0b4577cf06aac7cc6a5ee84f7ae0@192.168.1.143:26656",
+            "timeout_height": "0",
+            "unordered": false,
+            "timeout_timestamp": null,
+            "extension_options": [],
+            "non_critical_extension_options": []
+          },
+          "auth_info": {
+            "signer_infos": [
+              {
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AkHwsnNrx65gD/PP9kPiYtnCt/BR6zlSPkmaWYBiXVZU"
+                },
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "sequence": "0"
+              }
+            ],
+            "fee": {
+              "amount": [],
+              "gas_limit": "200000",
+              "payer": "",
+              "granter": ""
+            },
+            "tip": null
+          },
+          "signatures": [
+            "UYeYAFoZZhHnty/kk8LeI1iBI2IIhCvVrvaFjfVN+9NqasMO9Ts2FSiEMov+d6speFaCahLbxaMIAWe1XM2q6Q=="
+          ]
+        }
+      ]
+    },
+    "gov": {
+      "starting_proposal_id": "1",
+      "deposits": [],
+      "votes": [],
+      "proposals": [],
+      "deposit_params": null,
+      "voting_params": null,
+      "tally_params": null,
+      "params": {
+        "min_deposit": [
+          {
+            "denom": "uluggom",
+            "amount": "10000000"
+          }
+        ],
+        "max_deposit_period": "172800s",
+        "voting_period": "172800s",
+        "quorum": "0.334000000000000000",
+        "threshold": "0.500000000000000000",
+        "veto_threshold": "0.334000000000000000",
+        "min_initial_deposit_ratio": "0.000000000000000000",
+        "proposal_cancel_ratio": "0.500000000000000000",
+        "proposal_cancel_dest": "",
+        "expedited_voting_period": "86400s",
+        "expedited_threshold": "0.667000000000000000",
+        "expedited_min_deposit": [
+          {
+            "denom": "uluggom",
+            "amount": "50000000"
+          }
+        ],
+        "burn_vote_quorum": false,
+        "burn_proposal_deposit_prevote": false,
+        "burn_vote_veto": true,
+        "min_deposit_ratio": "0.010000000000000000"
+      },
+      "constitution": ""
+    },
+    "group": {
+      "group_seq": "0",
+      "groups": [],
+      "group_members": [],
+      "group_policy_seq": "0",
+      "group_policies": [],
+      "proposal_seq": "0",
+      "proposals": [],
+      "votes": []
+    },
+    "ibc": {
+      "client_genesis": {
+        "clients": [],
+        "clients_consensus": [],
+        "clients_metadata": [],
+        "params": {
+          "allowed_clients": [
+            "*"
+          ]
+        },
+        "create_localhost": false,
+        "next_client_sequence": "0"
+      },
+      "connection_genesis": {
+        "connections": [],
+        "client_connection_paths": [],
+        "next_connection_sequence": "0",
+        "params": {
+          "max_expected_time_per_block": "30000000000"
+        }
+      },
+      "channel_genesis": {
+        "channels": [],
+        "acknowledgements": [],
+        "commitments": [],
+        "receipts": [],
+        "send_sequences": [],
+        "recv_sequences": [],
+        "ack_sequences": [],
+        "next_channel_sequence": "0"
+      },
+      "client_v2_genesis": {
+        "counterparty_infos": []
+      },
+      "channel_v2_genesis": {
+        "acknowledgements": [],
+        "commitments": [],
+        "receipts": [],
+        "async_packets": [],
+        "send_sequences": []
+      }
+    },
+    "interchainaccounts": {
+      "controller_genesis_state": {
+        "active_channels": [],
+        "interchain_accounts": [],
+        "ports": [],
+        "params": {
+          "controller_enabled": true
+        }
+      },
+      "host_genesis_state": {
+        "active_channels": [],
+        "interchain_accounts": [],
+        "port": "icahost",
+        "params": {
+          "host_enabled": true,
+          "allow_messages": [
+            "*"
+          ]
+        }
+      }
+    },
+    "luggom": {
+      "params": {
+        "founder_address": "luggom16fxjvuqe8fng0t6pn4x6e2gqd0pnmrltcvj60u",
+        "api_verifier_address": "",
+        "usd_oracle_updater_address": "luggom1kppws3a2c4v4y3xnngzv3jk42m24sgu4qn7a0n",
+        "pool_active": true,
+        "tax_entity_whitelist": [
+          "irs",
+          "ca_ftb",
+          "ny_dtf",
+          "us:al",
+          "us:ak",
+          "us:az",
+          "us:ar",
+          "us:ca",
+          "us:co",
+          "us:ct",
+          "us:de",
+          "us:fl",
+          "us:ga",
+          "us:hi",
+          "us:id",
+          "us:il",
+          "us:in",
+          "us:ia",
+          "us:ks",
+          "us:ky",
+          "us:la",
+          "us:me",
+          "us:md",
+          "us:ma",
+          "us:mi",
+          "us:mn",
+          "us:ms",
+          "us:mo",
+          "us:mt",
+          "us:ne",
+          "us:nv",
+          "us:nh",
+          "us:nj",
+          "us:nm",
+          "us:ny",
+          "us:nc",
+          "us:nd",
+          "us:oh",
+          "us:ok",
+          "us:or",
+          "us:pa",
+          "us:ri",
+          "us:sc",
+          "us:sd",
+          "us:tn",
+          "us:tx",
+          "us:ut",
+          "us:vt",
+          "us:va",
+          "us:wa",
+          "us:wv",
+          "us:wi",
+          "us:wy",
+          "us:county:los_angeles_ca",
+          "us:county:cook_il",
+          "us:county:harris_tx",
+          "us:county:orange_ca",
+          "us:county:san_diego_ca",
+          "us:county:dallas_tx",
+          "us:county:king_wa",
+          "us:county:maricopa_az",
+          "us:county:miami_dade_fl",
+          "us:county:santa_clara_ca",
+          "us:county:nassau_ny",
+          "us:county:tarrant_tx",
+          "us:county:bexar_tx",
+          "us:county:broward_fl",
+          "us:county:riverside_ca",
+          "us:county:suffolk_ny",
+          "us:county:san_bernardino_ca",
+          "us:county:alameda_ca",
+          "us:county:clark_nv",
+          "us:county:wayne_mi",
+          "us:county:sacramento_ca",
+          "us:county:palm_beach_fl",
+          "us:county:fairfax_va",
+          "us:county:hennepin_mn",
+          "us:county:oakland_mi",
+          "us:county:contra_costa_ca",
+          "us:county:travis_tx",
+          "us:county:montgomery_md",
+          "us:county:bergen_nj",
+          "us:county:orange_fl",
+          "us:county:fulton_ga",
+          "us:county:allegheny_pa",
+          "us:county:franklin_oh",
+          "us:county:middlesex_ma",
+          "us:county:westchester_ny",
+          "us:county:hillsborough_fl",
+          "us:county:cuyahoga_oh",
+          "us:county:ventura_ca",
+          "us:county:san_francisco_ca",
+          "us:county:collin_tx",
+          "us:county:denver_co",
+          "us:county:prince_george_s_md",
+          "us:county:dupage_il",
+          "us:county:milwaukee_wi",
+          "us:county:marion_in",
+          "us:county:st_louis_mo",
+          "us:county:salt_lake_ut",
+          "us:county:pierce_wa",
+          "us:county:hartford_ct",
+          "us:county:mecklenberg_nc",
+          "us:county:shelby_tn",
+          "us:county:pima_az",
+          "us:county:pinellas_fl",
+          "us:county:lake_il",
+          "us:county:norfolk_ma",
+          "us:county:worcester_ma",
+          "us:county:san_mateo_ca",
+          "us:county:fresno_ca",
+          "us:county:honolulu_hi",
+          "us:county:douglas_ne",
+          "us:county:oklahoma_ok",
+          "us:county:el_paso_co",
+          "us:county:jefferson_al",
+          "us:county:duval_fl",
+          "us:county:polk_fl",
+          "us:county:cobb_ga",
+          "us:county:gwinnett_ga",
+          "us:county:johnson_ks",
+          "us:county:jefferson_ky",
+          "us:county:will_il",
+          "us:county:kane_il",
+          "us:county:monmouth_nj",
+          "us:county:ocean_nj",
+          "us:county:essex_nj",
+          "us:county:middlesex_nj",
+          "us:county:erie_ny",
+          "us:county:monroe_ny",
+          "us:county:wake_nc",
+          "us:county:hamilton_oh",
+          "us:county:montgomery_oh",
+          "us:county:tulsa_ok",
+          "us:county:washington_or",
+          "us:county:multnomah_or",
+          "us:county:clackamas_or",
+          "us:county:montgomery_pa",
+          "us:county:bucks_pa",
+          "us:county:delaware_pa",
+          "us:county:providence_ri",
+          "us:county:greenville_sc",
+          "us:county:davidson_tn",
+          "us:county:fort_bend_tx",
+          "us:county:hidalgo_tx",
+          "us:county:denton_tx",
+          "us:county:el_paso_tx",
+          "us:county:snohomish_wa",
+          "us:county:dane_wi",
+          "us:county:waukesha_wi",
+          "us:county:kanawha_wv",
+          "us:county:natrona_wy",
+          "us:county:laramie_wy",
+          "us:county:new_haven_ct",
+          "us:county:washoe_nv",
+          "us:county:volusia_fl",
+          "us:county:brevard_fl",
+          "us:county:pasco_fl",
+          "us:county:san_joaquin_ca",
+          "us:county:stanislaus_ca",
+          "us:county:sonoma_ca",
+          "us:county:solano_ca",
+          "us:county:santa_barbara_ca",
+          "us:county:tulare_ca",
+          "us:county:lake_in",
+          "us:county:allen_in",
+          "us:county:sedgwick_ks",
+          "us:county:fayette_ky",
+          "us:county:east_baton_rouge_la",
+          "us:county:jefferson_la",
+          "us:county:anne_arundel_md",
+          "us:county:baltimore_md",
+          "us:county:macomb_mi",
+          "us:county:kent_mi",
+          "us:county:genesee_mi",
+          "us:county:dakota_mn",
+          "us:county:anoka_mn",
+          "us:county:ramsey_mn",
+          "us:county:camden_nj",
+          "us:county:passaic_nj",
+          "us:county:union_nj",
+          "us:county:morris_nj",
+          "us:county:burlington_nj",
+          "us:county:mercer_nj",
+          "us:county:somerset_nj",
+          "us:county:gloucester_nj",
+          "us:county:albany_ny",
+          "us:county:onondaga_ny",
+          "us:county:orange_ny",
+          "us:county:rockland_ny",
+          "us:county:dutchess_ny",
+          "us:county:saratoga_ny",
+          "us:county:oneida_ny",
+          "us:county:broome_ny",
+          "us:county:guilford_nc",
+          "us:county:forsyth_nc",
+          "us:county:cumberland_nc",
+          "us:county:durham_nc",
+          "us:county:buncombe_nc",
+          "us:county:gaston_nc",
+          "us:county:new_hanover_nc",
+          "us:county:summit_oh",
+          "us:county:lucas_oh",
+          "us:county:stark_oh",
+          "us:county:mahoning_oh",
+          "us:county:butler_oh",
+          "us:county:lorain_oh",
+          "us:county:warren_oh",
+          "us:county:lake_oh",
+          "us:county:marion_or",
+          "us:county:lane_or",
+          "us:county:jackson_or",
+          "us:county:deschutes_or",
+          "us:county:chester_pa",
+          "us:county:lancaster_pa",
+          "us:county:york_pa",
+          "us:county:berks_pa",
+          "us:county:lehigh_pa",
+          "us:county:northampton_pa",
+          "us:county:westmoreland_pa",
+          "us:county:luzerne_pa",
+          "us:county:charleston_sc",
+          "us:county:richland_sc",
+          "us:county:spartanburg_sc",
+          "us:county:horry_sc",
+          "us:county:lexington_sc",
+          "us:county:knox_tn",
+          "us:county:hamilton_tn",
+          "us:county:rutherford_tn",
+          "us:county:williamson_tn",
+          "us:county:montgomery_tx",
+          "us:county:williamson_tx",
+          "us:county:galveston_tx",
+          "us:county:nueces_tx",
+          "us:county:cameron_tx",
+          "us:county:lubbock_tx",
+          "us:county:webb_tx",
+          "us:county:utah_ut",
+          "us:county:davis_ut",
+          "us:county:weber_ut",
+          "us:county:virginia_beach_va",
+          "us:county:prince_william_va",
+          "us:county:chesterfield_va",
+          "us:county:henrico_va",
+          "us:county:loudoun_va",
+          "us:county:spokane_wa",
+          "us:county:clark_wa",
+          "us:county:thurston_wa",
+          "us:county:yakima_wa",
+          "us:county:whatcom_wa",
+          "us:county:brown_wi",
+          "us:county:outagamie_wi",
+          "us:county:winnebago_wi",
+          "us:county:kenosha_wi",
+          "us:county:berkeley_wv",
+          "us:county:monongalia_wv",
+          "us:county:albany_wy",
+          "us:county:campbell_wy",
+          "us:county:baldwin_al",
+          "us:county:madison_al",
+          "us:county:mobile_al",
+          "us:county:shelby_al",
+          "us:county:anchorage_ak",
+          "us:county:fairbanks_north_star_ak",
+          "us:county:matanuska_susitna_ak",
+          "us:county:coconino_az",
+          "us:county:yuma_az",
+          "us:county:yavapai_az",
+          "us:county:mohave_az",
+          "us:county:pulaski_ar",
+          "us:county:washington_ar",
+          "us:county:benton_ar",
+          "us:county:sebastian_ar",
+          "us:county:kern_ca",
+          "us:county:imperial_ca",
+          "us:county:marin_ca",
+          "us:county:napa_ca",
+          "us:county:placer_ca",
+          "us:county:boulder_co",
+          "us:county:larimer_co",
+          "us:county:arapahoe_co",
+          "us:county:jefferson_co",
+          "us:county:adams_co",
+          "us:county:weld_co",
+          "us:county:pueblo_co",
+          "us:county:litchfield_ct",
+          "us:county:middlesex_ct",
+          "us:county:new_castle_de",
+          "us:county:sussex_de",
+          "us:county:kent_de",
+          "us:county:alachua_fl",
+          "us:county:leon_fl",
+          "us:county:marion_fl",
+          "us:county:seminole_fl",
+          "us:county:sarasota_fl",
+          "us:county:manatee_fl",
+          "us:county:collier_fl",
+          "us:county:lee_fl",
+          "us:county:st_johns_fl",
+          "us:county:dekalb_ga",
+          "us:county:chatham_ga",
+          "us:county:cherokee_ga",
+          "us:county:henry_ga",
+          "us:county:maui_hi",
+          "us:county:hawaii_hi",
+          "us:county:ada_id",
+          "us:county:canyon_id",
+          "us:county:kootenai_id",
+          "us:county:winnebago_il",
+          "us:county:st_clair_il",
+          "us:county:madison_il",
+          "us:county:peoria_il",
+          "us:county:hamilton_in",
+          "us:county:st_joseph_in",
+          "us:county:elkhart_in",
+          "us:county:vanderburgh_in",
+          "us:county:polk_ia",
+          "us:county:linn_ia",
+          "us:county:scott_ia",
+          "us:county:johnson_ia",
+          "us:county:shawnee_ks",
+          "us:county:wyandotte_ks",
+          "us:county:douglas_ks",
+          "us:county:kenton_ky",
+          "us:county:boone_ky",
+          "us:county:warren_ky",
+          "us:county:caddo_la",
+          "us:county:st_tammany_la",
+          "us:county:lafayette_la",
+          "us:county:cumberland_me",
+          "us:county:york_me",
+          "us:county:penobscot_me",
+          "us:county:howard_md",
+          "us:county:harford_md",
+          "us:county:frederick_md",
+          "us:county:essex_ma",
+          "us:county:bristol_ma",
+          "us:county:plymouth_ma",
+          "us:county:washtenaw_mi",
+          "us:county:ingham_mi",
+          "us:county:kalamazoo_mi",
+          "us:county:ottawa_mi",
+          "us:county:olmsted_mn",
+          "us:county:stearns_mn",
+          "us:county:st_louis_mn",
+          "us:county:hinds_ms",
+          "us:county:harrison_ms",
+          "us:county:desoto_ms",
+          "us:county:jackson_mo",
+          "us:county:st_charles_mo",
+          "us:county:greene_mo",
+          "us:county:yellowstone_mt",
+          "us:county:missoula_mt",
+          "us:county:new_york_ny",
+          "us:county:kings_ny",
+          "us:county:bronx_ny",
+          "us:county:queens_ny",
+          "us:county:richmond_ny",
+          "us:county:montgomery_al",
+          "us:county:juneau_ak",
+          "us:county:sangamon_il",
+          "us:county:suffolk_ma",
+          "us:county:cole_mo",
+          "us:county:lewis_clark_mt",
+          "us:county:lancaster_ne",
+          "us:county:carson_city_nv",
+          "us:county:merrimack_nh",
+          "us:county:santa_fe_nm",
+          "us:county:burleigh_nd",
+          "us:county:dauphin_pa",
+          "us:county:hughes_sd",
+          "us:county:washington_vt",
+          "us:county:richmond_city_va",
+          "br:receita_federal",
+          "br:stn",
+          "br:inss",
+          "br:sefaz_ac",
+          "br:sefaz_al",
+          "br:sefaz_ap",
+          "br:sefaz_am",
+          "br:sefaz_ba",
+          "br:sefaz_ce",
+          "br:sefaz_df",
+          "br:sefaz_es",
+          "br:sefaz_go",
+          "br:sefaz_ma",
+          "br:sefaz_mt",
+          "br:sefaz_ms",
+          "br:sefaz_mg",
+          "br:sefaz_pb",
+          "br:sefaz_pr",
+          "br:sefaz_pe",
+          "br:sefaz_pi",
+          "br:sefaz_rj",
+          "br:sefaz_rn",
+          "br:sefaz_rs",
+          "br:sefaz_ro",
+          "br:sefaz_rr",
+          "br:sefaz_sc",
+          "br:sefaz_sp",
+          "br:sefaz_se",
+          "br:sefaz_to",
+          "br:iptu_sao_paulo",
+          "br:iptu_rio_de_janeiro",
+          "br:iptu_belo_horizonte",
+          "br:iptu_brasilia",
+          "br:iptu_salvador",
+          "br:iptu_curitiba",
+          "br:iptu_porto_alegre",
+          "br:iptu_campinas",
+          "br:iptu_fortaleza",
+          "br:iptu_recife",
+          "br:iptu_guarulhos",
+          "br:iptu_goiania",
+          "br:iptu_barueri",
+          "br:iptu_sao_bernardo_do_campo",
+          "br:iptu_manaus",
+          "br:iptu_santo_andre",
+          "br:iptu_ribeirao_preto",
+          "br:iptu_santos",
+          "br:iptu_niteroi",
+          "br:iptu_belem",
+          "br:iptu_sao_jose_dos_campos",
+          "br:iptu_sorocaba",
+          "br:iptu_osasco",
+          "br:iptu_florianopolis",
+          "br:iptu_joinville",
+          "br:iptu_jundiai",
+          "br:iptu_sao_luis",
+          "br:iptu_natal",
+          "br:iptu_maceio",
+          "br:iptu_campo_grande",
+          "br:iptu_piracicaba",
+          "br:iptu_londrina",
+          "br:iptu_joao_pessoa",
+          "br:iptu_caxias_do_sul",
+          "br:iptu_uberlandia",
+          "br:iptu_sao_jose_do_rio_preto",
+          "br:iptu_vila_velha",
+          "br:iptu_vitoria",
+          "br:iptu_teresina",
+          "br:iptu_mogi_das_cruzes",
+          "br:iptu_aracaju",
+          "br:iptu_maringa",
+          "br:iptu_diadema",
+          "br:iptu_maua",
+          "br:iptu_campos_dos_goytacazes",
+          "br:iptu_duque_de_caxias",
+          "br:iptu_sao_goncalo",
+          "br:iptu_juiz_de_fora",
+          "br:iptu_blumenau",
+          "br:iptu_bauru",
+          "br:iptu_carapicuiba",
+          "br:iptu_sao_caetano_do_sul",
+          "br:iptu_praia_grande",
+          "br:iptu_taubate",
+          "br:iptu_limeira",
+          "br:iptu_franca",
+          "br:iptu_sao_jose_dos_pinhais",
+          "br:iptu_serra",
+          "br:iptu_porto_velho",
+          "br:iptu_macapa",
+          "br:iptu_feira_de_santana",
+          "br:iptu_contagem",
+          "br:iptu_uberaba",
+          "br:iptu_pelotas",
+          "br:iptu_santa_maria",
+          "br:iptu_cascavel",
+          "br:iptu_suzano",
+          "br:iptu_cotia",
+          "br:iptu_sumare",
+          "br:iptu_sao_carlos",
+          "br:iptu_marilia",
+          "br:iptu_americana",
+          "br:iptu_jacarei",
+          "br:iptu_indaiatuba",
+          "br:iptu_araraquara",
+          "br:iptu_itapevi",
+          "br:iptu_hortolandia",
+          "br:iptu_rio_claro",
+          "br:iptu_presidente_prudente",
+          "br:iptu_itaquaquecetuba",
+          "br:iptu_divinopolis",
+          "br:iptu_montes_claros",
+          "br:iptu_betim",
+          "br:iptu_ipatinga",
+          "br:iptu_petropolis",
+          "br:iptu_volta_redonda",
+          "br:iptu_macae",
+          "br:iptu_cabo_frio",
+          "br:iptu_novo_hamburgo",
+          "br:iptu_canoas",
+          "br:iptu_passo_fundo",
+          "br:iptu_criciuma",
+          "br:iptu_itajai",
+          "br:iptu_chapeco",
+          "br:iptu_ponta_grossa",
+          "br:iptu_foz_do_iguacu",
+          "br:iptu_olinda",
+          "br:iptu_caruaru",
+          "br:iptu_campina_grande",
+          "br:iptu_caucaia",
+          "br:iptu_juazeiro_do_norte",
+          "br:iptu_sobral",
+          "br:iptu_anapolis",
+          "br:iptu_aparecida_de_goiania",
+          "br:iptu_rio_verde",
+          "br:iptu_imperatriz",
+          "br:iptu_sete_lagoas",
+          "br:iptu_santa_luzia",
+          "br:iptu_ibirite",
+          "br:iptu_governador_valadares",
+          "br:iptu_rondonopolis",
+          "br:iptu_dourados",
+          "br:iptu_mossoro",
+          "br:iptu_parnamirim",
+          "br:iptu_petrolina",
+          "br:iptu_paulista",
+          "br:iptu_colombo",
+          "br:iptu_guarapuava",
+          "br:iptu_paranagua",
+          "br:iptu_sao_goncalo_do_amarante",
+          "br:iptu_sao_jose",
+          "br:iptu_palhoca",
+          "br:iptu_lages",
+          "br:iptu_sao_vicente",
+          "br:iptu_guaruja",
+          "br:iptu_taboao_da_serra",
+          "br:iptu_santa_barbara_d_oeste",
+          "br:iptu_francisco_morato",
+          "br:iptu_ferraz_de_vasconcelos",
+          "br:iptu_itu",
+          "br:iptu_braganca_paulista",
+          "br:iptu_pindamonhangaba",
+          "br:iptu_itatiba",
+          "br:iptu_valinhos",
+          "br:iptu_salto",
+          "br:iptu_jau",
+          "br:iptu_botucatu",
+          "br:iptu_atibaia",
+          "br:iptu_santana_de_parnaiba",
+          "br:iptu_araras",
+          "br:iptu_cubatao",
+          "br:iptu_poa",
+          "br:iptu_ribeirao_pires",
+          "br:iptu_jandira",
+          "br:iptu_mogi_guacu",
+          "br:iptu_catanduva",
+          "br:iptu_barretos",
+          "br:iptu_guaratingueta",
+          "br:iptu_ourinhos",
+          "br:iptu_paulinia",
+          "br:iptu_sertaozinho",
+          "br:iptu_birigui",
+          "br:iptu_votorantim",
+          "br:iptu_tatui",
+          "br:iptu_barcarena",
+          "br:iptu_maraba",
+          "br:iptu_parauapebas",
+          "br:iptu_castanhal",
+          "br:iptu_santarem",
+          "br:iptu_ananindeua",
+          "br:iptu_camacari",
+          "br:iptu_lauro_de_freitas",
+          "br:iptu_vitoria_da_conquista",
+          "br:iptu_juazeiro",
+          "br:iptu_itabuna",
+          "br:iptu_ilheus",
+          "br:iptu_jequie",
+          "br:iptu_alagoinhas",
+          "br:iptu_barreiras",
+          "br:iptu_porto_seguro",
+          "br:iptu_teixeira_de_freitas",
+          "br:iptu_linhares",
+          "br:iptu_cachoeiro_de_itapemirim",
+          "br:iptu_sao_mateus",
+          "br:iptu_guarapari",
+          "br:iptu_colatina",
+          "br:iptu_aracruz",
+          "br:iptu_cariacica",
+          "br:iptu_campina_grande_do_sul",
+          "br:iptu_pinhais",
+          "br:iptu_almirante_tamandare",
+          "br:iptu_piraquara",
+          "br:iptu_campo_largo",
+          "br:iptu_araucaria",
+          "br:iptu_toledo",
+          "br:iptu_campo_mourao",
+          "br:iptu_paranavai",
+          "br:iptu_apucarana",
+          "br:iptu_arapongas",
+          "br:iptu_umuarama",
+          "br:iptu_pato_branco",
+          "br:iptu_francisco_beltrao",
+          "br:iptu_cianorte",
+          "br:iptu_telemaco_borba",
+          "br:iptu_castro",
+          "br:iptu_caxias",
+          "br:iptu_timon",
+          "br:iptu_codo",
+          "br:iptu_acailandia",
+          "br:iptu_bacabal",
+          "br:iptu_maracanau",
+          "br:iptu_itapipoca",
+          "br:iptu_maranguape",
+          "br:iptu_crato",
+          "br:iptu_iguatu",
+          "br:iptu_luziania",
+          "br:iptu_aguas_lindas_de_goias",
+          "br:iptu_valparaiso_de_goias",
+          "br:iptu_trindade",
+          "br:iptu_formosa",
+          "br:iptu_itumbiara",
+          "br:iptu_jatai",
+          "br:iptu_catalao",
+          "br:iptu_senador_canedo",
+          "br:iptu_varzea_grande",
+          "br:iptu_sinop",
+          "br:iptu_sorriso",
+          "br:iptu_tangara_da_serra",
+          "br:iptu_tres_lagoas",
+          "br:iptu_corumba",
+          "br:iptu_ponta_pora",
+          "br:iptu_ribas_do_rio_pardo",
+          "br:iptu_araguaina",
+          "br:iptu_gurupi",
+          "br:iptu_porto_nacional",
+          "br:iptu_ji_parana",
+          "br:iptu_ariquemes",
+          "br:iptu_vilhena",
+          "br:iptu_cacoal",
+          "br:iptu_cruzeiro_do_sul",
+          "br:iptu_santana",
+          "br:iptu_laranjal_do_jari",
+          "br:iptu_nossa_senhora_do_socorro",
+          "br:iptu_lagarto",
+          "br:iptu_itabaiana",
+          "br:iptu_arapiraca",
+          "br:iptu_rio_largo",
+          "br:iptu_palmeira_dos_indios",
+          "br:iptu_penedo",
+          "br:iptu_santa_rita",
+          "br:iptu_patos",
+          "br:iptu_bayeux",
+          "br:iptu_parnaiba",
+          "br:iptu_picos",
+          "br:iptu_jaboatao_dos_guararapes",
+          "br:iptu_cabo_de_santo_agostinho",
+          "br:iptu_camaragibe",
+          "br:iptu_garanhuns",
+          "br:iptu_vitoria_de_santo_antao",
+          "br:iptu_sao_lourenco_da_mata",
+          "br:iptu_igarassu",
+          "br:iptu_macaiba",
+          "br:iptu_caico",
+          "br:iptu_santana_do_livramento",
+          "br:iptu_bage",
+          "br:iptu_bento_goncalves",
+          "br:iptu_erechim",
+          "br:iptu_guaiba",
+          "br:iptu_ijui",
+          "br:iptu_cachoeira_do_sul",
+          "br:iptu_esteio",
+          "br:iptu_sapiranga",
+          "br:iptu_viamao",
+          "br:iptu_alvorada",
+          "br:iptu_brusque",
+          "br:iptu_tubarao",
+          "br:iptu_jaragua_do_sul",
+          "br:iptu_balneario_camboriu",
+          "br:iptu_camboriu",
+          "br:iptu_navegantes",
+          "br:iptu_itapema",
+          "br:iptu_gaspar",
+          "br:iptu_indaial",
+          "br:iptu_concordia",
+          "br:iptu_cacador",
+          "br:iptu_rolim_de_moura",
+          "br:iptu_guajara_mirim",
+          "br:iptu_jaru",
+          "br:iptu_santana_do_ipanema",
+          "br:iptu_delmiro_gouveia",
+          "br:iptu_coruripe",
+          "br:iptu_marechal_deodoro",
+          "br:iptu_uniao_dos_palmares",
+          "ca:cra",
+          "ca:rc",
+          "ca:on",
+          "ca:bc",
+          "ca:ab",
+          "ca:mb",
+          "ca:sk",
+          "ca:ns",
+          "ca:nb",
+          "ca:nl",
+          "ca:pe",
+          "ca:nt",
+          "ca:yt",
+          "ca:nu",
+          "ca:city:toronto",
+          "ca:city:montreal",
+          "ca:city:calgary",
+          "ca:city:ottawa",
+          "ca:city:edmonton",
+          "ca:city:winnipeg",
+          "ca:city:mississauga",
+          "ca:city:vancouver",
+          "ca:city:brampton",
+          "ca:city:hamilton",
+          "ca:city:surrey",
+          "ca:city:quebec_city",
+          "ca:city:halifax",
+          "ca:city:laval",
+          "ca:city:london",
+          "ca:city:markham",
+          "ca:city:vaughan",
+          "ca:city:gatineau",
+          "ca:city:saskatoon",
+          "ca:city:kitchener",
+          "ca:city:longueuil",
+          "ca:city:burnaby",
+          "ca:city:windsor",
+          "ca:city:regina",
+          "ca:city:richmond",
+          "ca:city:richmond_hill",
+          "ca:city:oakville",
+          "ca:city:burlington",
+          "ca:city:greater_sudbury",
+          "ca:city:sherbrooke",
+          "ca:city:oshawa",
+          "ca:city:saguenay",
+          "ca:city:levis",
+          "ca:city:barrie",
+          "ca:city:abbotsford",
+          "ca:city:coquitlam",
+          "ca:city:trois_rivieres",
+          "ca:city:st_catharines",
+          "ca:city:cambridge",
+          "ca:city:whitby",
+          "ca:city:guelph",
+          "ca:city:kelowna",
+          "ca:city:kingston",
+          "ca:city:ajax",
+          "ca:city:langley_district",
+          "ca:city:saanich",
+          "ca:city:terrebonne",
+          "ca:city:milton",
+          "ca:city:st_john_s",
+          "ca:city:thunder_bay",
+          "ca:city:waterloo",
+          "ca:city:delta",
+          "ca:city:chatham_kent",
+          "ca:city:red_deer",
+          "ca:city:strathcona_county",
+          "ca:city:brantford",
+          "ca:city:saint_jean_sur_richelieu",
+          "ca:city:cape_breton",
+          "ca:city:lethbridge",
+          "ca:city:clarington",
+          "ca:city:pickering",
+          "ca:city:nanaimo",
+          "ca:city:kamloops",
+          "ca:city:niagara_falls",
+          "ca:city:victoria",
+          "ca:city:brossard",
+          "ca:city:repentigny",
+          "ca:city:newmarket",
+          "ca:city:chilliwack",
+          "ca:city:maple_ridge",
+          "ca:city:peterborough",
+          "ca:city:kawartha_lakes",
+          "ca:city:drummondville",
+          "ca:city:saint_jerome",
+          "ca:city:prince_george",
+          "ca:city:sarnia",
+          "ca:city:wood_buffalo",
+          "ca:city:new_westminster",
+          "ca:city:saint_john",
+          "ca:city:caledon",
+          "ca:city:granby",
+          "ca:city:st_albert",
+          "ca:city:norfolk_county",
+          "ca:city:medicine_hat",
+          "ca:city:grande_prairie",
+          "ca:city:moncton",
+          "ca:city:halton_hills",
+          "ca:city:fredericton",
+          "ca:city:port_coquitlam",
+          "ca:city:mirabel",
+          "ca:city:north_vancouver_district",
+          "ca:city:saint_hyacinthe",
+          "ca:city:welland",
+          "ca:city:belleville",
+          "ca:city:north_bay",
+          "ca:city:blainville",
+          "ca:city:charlottetown",
+          "ca:city:whitehorse",
+          "ca:city:yellowknife",
+          "ca:city:iqaluit"
+        ],
+        "government_entity_blacklist": [
+          "br:00394460005887",
+          "br:00394460040950",
+          "br:29979036000140",
+          "br:04032986000134",
+          "br:12200259000165",
+          "br:23011011000150",
+          "br:04312369000144",
+          "br:13937073000156",
+          "br:07954597000152",
+          "br:00394684000153",
+          "br:27080571000130",
+          "br:01409580000138",
+          "br:06354100000139",
+          "br:03507415000144",
+          "br:15412257000128",
+          "br:18715615000160",
+          "br:05054857000141",
+          "br:08761341000113",
+          "br:76416890000189",
+          "br:10572030000120",
+          "br:06553481000149",
+          "br:42498675000152",
+          "br:08239380000190",
+          "br:87958674000181",
+          "br:04244200000157",
+          "br:02730081000102",
+          "br:82951310000114",
+          "br:46377222000129",
+          "br:13064213000154",
+          "br:01760714000140",
+          "br:46392130000118",
+          "br:42498733000148",
+          "br:18715383000140",
+          "br:00394684000153",
+          "br:13922541000187",
+          "br:76411534000198",
+          "br:92963560000160",
+          "br:46391132000143",
+          "br:07954605000165",
+          "br:10565000000192",
+          "br:46319000000150",
+          "br:01612092000123",
+          "br:46523015000135",
+          "br:46523239000147",
+          "br:04365326000173",
+          "us:530204720",
+          "us:956000927",
+          "us:366004941",
+          "us:746001211",
+          "us:956000934",
+          "us:956000930",
+          "us:756000744",
+          "us:916001252",
+          "us:866000302",
+          "us:596000573",
+          "us:946000531",
+          "us:116002165",
+          "us:756000787",
+          "us:746000450",
+          "us:591065160",
+          "us:956000933",
+          "ca:133691238",
+          "ca:124089201",
+          "ca:107864738",
+          "ca:106692296",
+          "ca:107659427",
+          "ca:107981508",
+          "ca:107788739",
+          "ca:107788572",
+          "ca:107788226",
+          "ca:107851925",
+          "ca:107788416",
+          "ca:108223637",
+          "ca:863897723",
+          "ca:122119935",
+          "ca:118021160",
+          "ca:108083817",
+          "ca:131343840",
+          "ca:108083833",
+          "ca:108223801",
+          "ca:107011280",
+          "ca:130706245",
+          "ca:106808728",
+          "ca:107460917",
+          "ca:108048265",
+          "ca:118021202",
+          "ca:107788895",
+          "ca:118021228",
+          "ca:108083890"
+        ],
+        "bank_providers": [
+          "chase",
+          "wells_fargo",
+          "bank_of_america",
+          "citi",
+          "capital_one",
+          "us_bank",
+          "pnc",
+          "itau",
+          "bradesco",
+          "banco_do_brasil",
+          "santander",
+          "sicredi",
+          "viacredi",
+          "sicoob",
+          "inter",
+          "mercado_pago",
+          "cresol",
+          "rbc",
+          "td",
+          "scotiabank",
+          "bmo",
+          "cibc"
+        ],
+        "pool_assets": [
+          "btc",
+          "atom",
+          "usdt",
+          "usdc",
+          "xmr",
+          "btctest",
+          "usdctest"
+        ],
+        "notary_payees": [],
+        "otc_btc_denom": "btctest",
+        "gov_llc_vote_weight_bps": 0,
+        "gov_founder_vote_weight_bps": 10000,
+        "gov_validators_vote_weight_bps": 0,
+        "dust_reserve_address": "",
+        "redemption_btc_denom": "",
+        "redemption_window_cap_bps": 2500,
+        "redemption_window_days": 30,
+        "reserve_gate_destination_custody": "",
+        "reserve_gate_destination_buyback": "",
+        "reserve_gate_destination_emergency": "",
+        "otc_min_lot_lug": "100000000000000000000",
+        "redemption_twap_min_liquidity": "1000000000",
+        "otc_tranche1_limit_lug": "250000000000000000000000000",
+        "otc_tranche1_price_usd": "0.250000000000000000",
+        "otc_tranche2_limit_lug": "250000000000000000000000000",
+        "otc_tranche2_price_usd": "0.500000000000000000",
+        "redemption_otc_spread_cap_bps": 0,
+        "redemption_twap_fast_band_bps": 2500
+      },
+      "used_document_hashes": [],
+      "used_payment_ids": [],
+      "used_proof_irs_tokens": [],
+      "chain_start_time": "0",
+      "founder_vesting_start": "0",
+      "savings_locks": [],
+      "savings_locks_seq": "0",
+      "pool_pairs": [],
+      "lp_positions": [],
+      "pool_lp_shares_seq": "0",
+      "escrow_trades": [],
+      "escrow_seq": "0",
+      "otc_vault": {
+        "accumulated_lug": "0",
+        "retained_assets": [],
+        "total_lug_burned": "0",
+        "otc_sold_total": "0"
+      },
+      "btc_reserve": [],
+      "mining_cap_daily_buckets": [],
+      "presale_positions": [],
+      "presale_positions_seq": "0",
+      "presale_committed": "0",
+      "presale_released": "0",
+      "presale_vesting_epoch": "",
+      "usd_oracle_snapshot": {
+        "chf_usd": "0",
+        "eur_usd": "0",
+        "gbp_usd": "0",
+        "block_height": "0",
+        "updated_at": "0",
+        "brl_usd": "0",
+        "cad_usd": "0",
+        "btc_usd": "0"
+      },
+      "last_fixing_day": "",
+      "last_fixing_snapshot": {
+        "chf_usd": "0",
+        "eur_usd": "0",
+        "gbp_usd": "0",
+        "block_height": "0",
+        "updated_at": "0",
+        "brl_usd": "0",
+        "cad_usd": "0",
+        "btc_usd": "0"
+      },
+      "usd_oracle_daily": [],
+      "notary_payee_added_at": [],
+      "notary_spend_window_from": "0",
+      "notary_spend_window_spent": "",
+      "last_drip_epoch": "",
+      "founder_vesting_held": "0",
+      "atom_locks": [],
+      "reserve_gate_proposals": [],
+      "reserve_gate_seq": "0",
+      "redemption_window": {
+        "key": "",
+        "value": "0"
+      },
+      "reserve_gate_power": [],
+      "oracle_paused": false,
+      "twap_accumulator": {
+        "pair_denom": "",
+        "cumulative_price": "0",
+        "last_update_time": "0",
+        "last_price": "0"
+      },
+      "twap_observations": [],
+      "redemption_window_opening": "0"
+    },
+    "nft": {
+      "classes": [],
+      "entries": []
+    },
+    "params": null,
+    "runtime": null,
+    "slashing": {
+      "params": {
+        "signed_blocks_window": "100",
+        "min_signed_per_window": "0.500000000000000000",
+        "downtime_jail_duration": "600s",
+        "slash_fraction_double_sign": "0.050000000000000000",
+        "slash_fraction_downtime": "0.010000000000000000"
+      },
+      "signing_infos": [],
+      "missed_blocks": []
+    },
+    "staking": {
+      "params": {
+        "unbonding_time": "1814400s",
+        "max_validators": 100,
+        "max_entries": 7,
+        "historical_entries": 10000,
+        "bond_denom": "uluggom",
+        "min_commission_rate": "0.000000000000000000"
+      },
+      "last_total_power": "0",
+      "last_validator_powers": [],
+      "validators": [],
+      "delegations": [],
+      "unbonding_delegations": [],
+      "redelegations": [],
+      "exported": false
+    },
+    "transfer": {
+      "port_id": "transfer",
+      "denoms": [],
+      "params": {
+        "send_enabled": true,
+        "receive_enabled": true
+      },
+      "total_escrowed": []
+    },
+    "upgrade": {},
+    "vesting": {}
+  },
+  "consensus": {
+    "params": {
+      "block": {
+        "max_bytes": "22020096",
+        "max_gas": "25000000"
+      },
+      "evidence": {
+        "max_age_num_blocks": "100000",
+        "max_age_duration": "172800000000000",
+        "max_bytes": "1048576"
+      },
+      "validator": {
+        "pub_key_types": [
+          "ed25519"
+        ]
+      },
+      "version": {
+        "app": "0"
+      },
+      "abci": {
+        "vote_extensions_enable_height": "0"
+      }
+    }
+  }
+}

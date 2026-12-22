@@ -1,2 +1,3 @@
+ac71cf7ed0e13ca362ebf1d63d4dcbc3e70a6b93ae39d5bb01e05a86bbe5c64b  genesis.json
 e3f90f8ad3214cd83490df7a210ee2b0208a99a1f2a9895e009c17360a1f757a  genesis-draft.json
 f31c6fbad782edba1ba8cdedc3cc22061ad2beba275978bf81f300ac9a241c14  luggomd
